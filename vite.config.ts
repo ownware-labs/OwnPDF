@@ -8,6 +8,6 @@ export default defineConfig({
   plugins: [react(), pdfjsFiles(), serviceWorker()],
   worker: { format: 'es' },
   build: { target: 'es2023', assetsInlineLimit: 0, chunkSizeWarningLimit: 1200, modulePreload: { polyfill: false } },
-  server: { port: 5230, strictPort: true, host: '127.0.0.1' },
+  server: { port: 5232, strictPort: true, host: '127.0.0.1' },
   preview: { port: 5231, strictPort: true, host: '127.0.0.1' },
 });
