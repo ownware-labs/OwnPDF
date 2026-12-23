@@ -1,0 +1,77 @@
+# Contributing
+
+Thank you for your help. Bug reports, translations and new tools are welcome.
+
+## Report a problem
+
+Say which tool, browser and file type you used, and what you expected. Do not attach private documents. A small file that you made for the report is best. For a security problem, read [SECURITY.md](SECURITY.md) first.
+
+## Set up
+
+```sh
+npm ci
+npm run dev
+```
+
+Before you open a pull request, all of these must pass:
+
+```sh
+npm run lint
+npm test
+npm run licenses -- --check
+npm run build
+npm run e2e
+```
+
+`BROWSERS=firefox,webkit npm run e2e` runs the browser tests in other engines. The sample files are made by `tests/fixtures/make.ts` at the first run.
+
+## How the code is arranged
+
+Every file has one job and belongs to one of four layers.
+
+| | Computes only | Connects things |
+| --- | --- | --- |
+| Not the screen | **Logic**: `src/core`, `src/i18n`, `src/tools/*/tool.ts` | **Connector**: `src/engines`, `src/storage` |
+| The screen | **UI**: `src/shell`, `src/tools/*/Panel.tsx`, `Icon.tsx` | **UI connector**: `src/shell-connect` |
+
+Logic and UI never import a connector, and never use the network, the clock, random numbers or browser objects. `npm run lint` checks this. Logic tests need no mocks.
+
+A job runs like this:
+
+1. A tool looks at the open files and settings, and returns a **plan**. A plan is plain data, such as "page 3 of file A, turned by 90 degrees".
+2. `src/engines/job.worker.ts` carries out the plan in its own worker. Cancel ends the worker.
+3. A second engine opens each new PDF and counts its pages before the user gets it.
+
+## Add a tool
+
+Make a folder `src/tools/<id>/` with these files:
+
+| File | Content |
+| --- | --- |
+| `tool.ts` | The manifest, the default settings and the function that returns a plan |
+| `words.ts` | Name, search words and texts in English, Bahasa Malaysia and Simplified Chinese |
+| `Icon.tsx` | A drawing with the parts from `src/shell/iconParts.tsx`: white is the user's page, green is the result, yellow is a cut or mark |
+| `Panel.tsx` | The settings, if there are any |
+| `index.ts` | `export default defineTool({ logic, words, Icon, Panel })` |
+
+The home page, the search and the "continue with" list find the tool by themselves.
+
+A tool is finished when:
+
+- unit tests cover its plan
+- browser tests run it with every sample file, with the network off
+- each new PDF opens in pdf.js and passes `qpdf --check`
+- a bad file gives a clear message
+- its limits are in `docs/FEATURES.md`
+
+A tool that does not work yet stays out of the app. No placeholder buttons.
+
+## Dependencies and other projects
+
+- Ask in an issue before you add a dependency. `npm run licenses` refuses GPL, AGPL and LGPL packages. Some packages call such a program without saying so, so check that too.
+- Everything ships with the app: fonts, WebAssembly and data. No CDN, no telemetry.
+- Write your own code. Do not copy code, texts, icons or designs from other PDF tools.
+
+## License of your work
+
+By sending a contribution, you agree that it gets the Apache-2.0 license of this project.

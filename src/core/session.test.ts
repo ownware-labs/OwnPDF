@@ -23,6 +23,11 @@ describe('open files', () => {
     expect(session.files.map((file) => file.id)).toEqual(['b']);
     expect(session.notice).toBe('one-file-only');
   });
+  it('keeps page numbers that were typed while the file opened', () => {
+    const session = run(emptySession, use({ maxFiles: 1 }), add(['a']), { type: 'pick-text', text: '2-3' }, { type: 'opened', id: 'a', facts: facts(4) });
+    expect(pickedPages(session.items)).toEqual([2, 3]);
+    expect(pickFieldText(session)).toBe('2-3');
+  });
   it('keeps the first file when the next tool takes only one', () => {
     const session = run(open(['a', 1], ['b', 2]), { type: 'shift-file', id: 'b', by: -1 }, use({ maxFiles: 1, writesFile: true }));
     expect(ids(session)).toBe('b:1 b:2');

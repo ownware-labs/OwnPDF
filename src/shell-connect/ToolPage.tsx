@@ -36,12 +36,13 @@ export function ToolPage({ t, lang, tool, work, phone, over, onChoose }: { t: Wo
   useEffect(() => heading.current?.querySelector('h1')?.focus({ preventScroll: true }), [manifest.id]);
 
   const waiting = files.filter((file) => file.status === 'problem').length;
+  const opening = files.some((file) => file.status === 'opening');
   const outputs = countOutputs(plan);
   const pickProblem = pickFieldProblem(session);
   const shown = session.failure ? new Problem(session.failure.code, session.failure.detail) : problem;
   const text = shown && t.problem[shown.code];
   const counts = { files: docs.length, pages: items.length, picked: items.filter((item) => item.picked).length, outputs };
-  const count = files.length ? [t.countFiles(files.length), waiting ? t.needAttention(waiting) : t.countPages(items.length)].join(t.comma) : null;
+  const count = files.length ? [t.countFiles(files.length), waiting ? t.needAttention(waiting) : opening ? t.opening : t.countPages(items.length)].join(t.comma) : null;
   const planName = plan && (plan.kind === 'assemble' || plan.kind === 'images-to-pdf') ? plan.outputs[0]?.name.replace(/\.pdf$/, '') : undefined;
   const pages = session.view === 'pages';
   const View = pages ? PagesMat : FilesMat;

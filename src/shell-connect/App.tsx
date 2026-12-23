@@ -1,6 +1,7 @@
 import { Component, Suspense, lazy, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { Lang } from '../core/tool.ts';
-import { HTML_LANG, WORDS, pickLang, type Words } from '../i18n/words.ts';
+import { HTML_LANG, WORDS, pickLang } from '../i18n/languages.ts';
+import type { Words } from '../i18n/words.ts';
 import { TopBar } from '../shell/TopBar.tsx';
 import { startOffline } from '../storage/offline.ts';
 import { loadSettings, saveSettings } from '../storage/settings.ts';

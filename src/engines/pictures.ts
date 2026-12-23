@@ -21,7 +21,7 @@ export async function renderPages(plan: Extract<Plan, { kind: 'render' }>, files
     for (const page of file.pages) {
       report.progress(out.length, total);
       const name = withExtension(doc.pageCount > 1 ? `${file.baseName} ${padPage(page, doc.pageCount)}` : file.baseName, plan.format);
-      out.push({ name, blob: await encode(doc.render(page, plan.dpi / 72), type), pages: null });
+      out.push({ name, blob: await encode(await doc.render(page, plan.dpi / 72), type), pages: null });
     }
     doc.close();
   }

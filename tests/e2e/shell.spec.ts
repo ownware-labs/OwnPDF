@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 import { expectSound, tags } from '../check.ts';
 import { expect, image, pdf, test } from './app.ts';
@@ -26,6 +27,26 @@ test('home: an open file shows only the tools that take it', async ({ app }) => 
   await expect(app.page.getByText('1 file, 1 page')).toBeVisible();
   await app.page.goBack();
   await expect(app.page.getByRole('heading', { name: 'photo.jpg' })).toBeVisible();
+});
+
+test('no file gets lost when files arrive one after another', async ({ app }) => {
+  await app.open('merge');
+  const data = readFileSync(pdf('small')).toString('base64');
+  await app.page.evaluate(async (text) => {
+    const bytes = Uint8Array.from(atob(text), (letter) => letter.charCodeAt(0));
+    for (let i = 0; i < 40; i += 1) {
+      const dataTransfer = new DataTransfer();
+      dataTransfer.items.add(new File([bytes], `part ${i}.pdf`));
+      document.querySelector('main')!.dispatchEvent(new DragEvent('drop', { dataTransfer, bubbles: true, cancelable: true }));
+      // Different waits hit different moments between the drawing of the screen and the work after it.
+      if (i % 4 === 1) await new Promise((resolve) => { setTimeout(resolve, i % 7); });
+      if (i % 4 === 2) await new Promise((resolve) => { requestAnimationFrame(resolve); });
+      if (i % 4 === 3) await new Promise((resolve) => { const channel = new MessageChannel(); channel.port1.onmessage = resolve; channel.port2.postMessage(0); });
+    }
+  }, data);
+  await expect(app.page.getByText('40 files, 200 pages')).toBeVisible();
+  await app.run('Merge 40 files');
+  expect((await expectSound((await app.file()).bytes)).text).toHaveLength(200);
 });
 
 test('the Back button moves between tools with an open file', async ({ app }) => {
@@ -70,6 +91,7 @@ test('works with the keyboard alone', async ({ app }) => {
 });
 
 test('a job can be cancelled and started again', async ({ app }) => {
+  await app.needsPictures();
   await app.open('pdf-to-images', pdf('long'));
   await app.page.getByLabel('Resolution').selectOption('300');
   await app.button('Make 240 images').click();
@@ -80,7 +102,7 @@ test('a job can be cancelled and started again', async ({ app }) => {
   await expect(app.page.getByText('long 007.jpg')).toBeVisible();
 });
 
-test('reader: move, find, zoom and print', async ({ app }) => {
+test('reader: move, find and zoom', async ({ app }) => {
   const { page } = app;
   await app.open('read', pdf('long'));
   await expect(page.getByText('LONG-1', { exact: true })).toBeVisible();
@@ -93,12 +115,25 @@ test('reader: move, find, zoom and print', async ({ app }) => {
   await page.keyboard.press('Enter');
   await expect(page.getByText('LONG-3', { exact: true })).toBeVisible();
   await app.button('Zoom in').click();
+});
 
-  await app.open('delete');
+test('reader: prints every page', async ({ app }) => {
+  await app.needsPictures();
+  const { page } = app;
   await app.open('read', pdf('mixed'));
   await page.evaluate(() => { window.print = () => { document.title = `printed ${document.querySelectorAll('.print-pages img').length}`; }; });
   await app.button('Print').click();
   await expect(page).toHaveTitle('printed 4');
+});
+
+test('reader: works in a browser without the newest functions', async ({ app }) => {
+  const { page } = app;
+  await page.addInitScript(() => {
+    for (const [owner, name] of [[Map.prototype, 'getOrInsertComputed'], [Math, 'sumPrecise'], [Promise, 'try'], [Uint8Array, 'fromBase64'], [Uint8Array.prototype, 'toHex']] as const) Reflect.deleteProperty(owner, name);
+  });
+  await page.reload();
+  await app.open('read', pdf('chinese'));
+  await expect(page.getByText('合同第一页')).toBeVisible();
 });
 
 test('phone: no sideways scrolling, in every language', async ({ app }) => {

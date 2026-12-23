@@ -175,9 +175,12 @@ function change(session: Session, action: Action): Session {
       return { ...session, files: [first], items: [], outName: null, pickText: null, anchor: null, notice: added.length > 1 ? 'one-file-only' : null };
     }
     case 'opening': return { ...session, files: withFile(session, action.id, { status: 'opening', problem: null }) };
-    case 'opened':
+    case 'opened': {
       if (!session.files.some((file) => file.id === action.id)) return session;
-      return settle(session, action.id, action.facts);
+      const next = settle(session, action.id, action.facts);
+      // The user can type page numbers before the file is ready.
+      return next.pickText === null ? next : pickByText(next, next.pickText);
+    }
     case 'open-failed': return { ...session, files: withFile(session, action.id, { status: 'problem', problem: action.problem }) };
     case 'remove-file':
       return {

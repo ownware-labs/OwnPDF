@@ -1,5 +1,6 @@
 import { LANGS, type Lang } from '../core/tool.ts';
-import { WORDS, type Words } from '../i18n/words.ts';
+import { WORDS } from '../i18n/languages.ts';
+import type { Words } from '../i18n/words.ts';
 import { Glyph } from './glyphs.tsx';
 
 export type Theme = 'light' | 'dark';

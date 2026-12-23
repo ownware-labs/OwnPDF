@@ -7,3 +7,4 @@ tests/fixtures/files/
 test-results/
 playwright-report/
 .spike/
+.claude/

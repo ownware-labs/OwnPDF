@@ -1,0 +1,23 @@
+# Security
+
+## Report a problem
+
+Use "Report a vulnerability" in the Security tab of this repository. The report stays private until a fix is ready. Do not open a public issue for it, and do not attach private documents.
+
+Fixes go into the newest release only.
+
+## What OwnPDF promises
+
+- **No upload.** Files are read and written inside the browser. A Content Security Policy blocks requests to other hosts, and the browser tests check for them.
+- **No tracking.** There is no telemetry, no account and no cookie. Only the language and the color choice are stored on the device.
+- **Passwords are not kept.** They stay in memory while a file is open. OwnPDF never guesses a password.
+- **No scripts from PDF files.** JavaScript inside a PDF is never run.
+- **Deleted pages are really gone.** A test searches the new file for the text of the deleted page.
+- **The launcher answers this computer only.** It listens on `localhost` and gives out only the `app` folder.
+
+## What it cannot promise
+
+- PDF files are complex, and the engines (PDFium, qpdf and pdf.js) can have bugs. They run as WebAssembly or JavaScript inside the browser's sandbox.
+- Browser extensions can read pages and files that you open. Use a clean browser profile for very private documents.
+- If you use OwnPDF from a website, you trust that host to give you the real app. Your own copy from the ZIP file avoids this. Each release has a SHA-256 checksum.
+- Removing a page is not the same as redaction. Redaction is planned and is not in the app yet.

@@ -65,6 +65,7 @@ for (const [tool, job] of Object.entries(JOBS)) {
 }
 
 test('PDF to images works with every sample', async ({ app }) => {
+  await app.needsPictures();
   for (const [sample, pages] of SAMPLES) {
     await test.step(sample, async () => {
       await open(app, 'pdf-to-images', sample);

@@ -44,6 +44,27 @@ async function chinese(): Promise<PDFDocument> {
   return pdf;
 }
 
+/** Chinese text that names a font, but does not contain it. Many office programs write such files. */
+function withoutFont(): string {
+  const text = [...'合同第一页'].map((letter) => letter.charCodeAt(0).toString(16).padStart(4, '0')).join('');
+  const stream = `BT /F1 40 Tf 60 700 Td <${text}> Tj ET`;
+  const objects = [
+    '<< /Type /Catalog /Pages 2 0 R >>', '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>',
+    `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`,
+    '<< /Type /Font /Subtype /Type0 /BaseFont /SimSun /Encoding /UniGB-UCS2-H /DescendantFonts [6 0 R] >>',
+    '<< /Type /Font /Subtype /CIDFontType2 /BaseFont /SimSun /CIDSystemInfo << /Registry (Adobe) /Ordering (GB1) /Supplement 2 >> /FontDescriptor 7 0 R /DW 1000 >>',
+    '<< /Type /FontDescriptor /FontName /SimSun /Flags 6 /FontBBox [0 -141 1000 859] /ItalicAngle 0 /Ascent 859 /Descent -141 /CapHeight 700 /StemV 80 >>',
+  ];
+  let file = '%PDF-1.7\n';
+  const table = objects.map((body, i) => {
+    const at = String(file.length).padStart(10, '0');
+    file += `${i + 1} 0 obj\n${body}\nendobj\n`;
+    return `${at} 00000 n \n`;
+  });
+  return `${file}xref\n0 8\n0000000000 65535 f \n${table.join('')}trailer\n<< /Size 8 /Root 1 0 R >>\nstartxref\n${file.length}\n%%EOF\n`;
+}
+
 /** Mixed sizes, a page that is stored sideways, and a page with a smaller visible area. */
 async function mixed(): Promise<PDFDocument> {
   const pdf = await text('MIXED', 4, [[595.28, 841.89], [841.89, 1190.55], [226.77, 467.72], [612, 792]]);
@@ -73,6 +94,7 @@ export async function makeFixtures(): Promise<void> {
   save('long.pdf', await (await text('LONG', 240)).save());
   save('scanned.pdf', await (await scanned()).save());
   save('chinese.pdf', await (await chinese()).save());
+  save('chinese-no-font.pdf', withoutFont());
   save('mixed.pdf', await (await mixed()).save());
   save('form.pdf', await (await form()).save());
   const lock = async (...args: string[]): Promise<Uint8Array> => {

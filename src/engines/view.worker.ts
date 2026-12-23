@@ -42,7 +42,7 @@ async function thumb(id: string, page: number, width: number): Promise<ImageBitm
   const doc = pdfs.get(id);
   if (doc) {
     const size = doc.pageSize(page);
-    return createImageBitmap(doc.render(page, width / size.width));
+    return createImageBitmap(await doc.render(page, width / size.width));
   }
   const image = images.get(id);
   if (!image) return null;

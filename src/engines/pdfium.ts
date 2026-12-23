@@ -3,6 +3,7 @@ import wasmUrl from '@embedpdf/pdfium/pdfium.wasm?url';
 import { canPrint, guardOf } from '../core/access.ts';
 import { Problem } from '../core/errors.ts';
 import type { FileFacts, PageFacts } from '../core/types.ts';
+import { fontWasMissed, installFont, loadFont } from './cjkFont.ts';
 
 const ERROR_PASSWORD = 4;
 const RENDER_ANNOTATIONS = 0x01;
@@ -21,6 +22,7 @@ async function load(): Promise<WrappedPdfiumModule> {
   const response = await fetch(wasmUrl);
   const pdfium = await init({ wasmBinary: await response.arrayBuffer() });
   pdfium.PDFiumExt_Init();
+  installFont(pdfium);
   return pdfium;
 }
 
@@ -33,19 +35,43 @@ export const getPdfium = (): Promise<WrappedPdfiumModule> => (loading ??= load()
 export class PdfiumDoc {
   readonly pageCount: number;
   private readonly lib: WrappedPdfiumModule;
-  private readonly doc: number;
   private readonly data: number;
-  private readonly formInfo: number;
-  private readonly form: number;
+  private readonly length: number;
+  private readonly password: string;
+  private doc = 0;
+  private formInfo = 0;
+  private form = 0;
+  private needsFont = false;
 
-  private constructor(lib: WrappedPdfiumModule, doc: number, data: number) {
+  private constructor(lib: WrappedPdfiumModule, data: number, length: number, password: string) {
     this.lib = lib;
-    this.doc = doc;
     this.data = data;
-    this.pageCount = lib.FPDF_GetPageCount(doc);
+    this.length = length;
+    this.password = password;
+    this.pageCount = this.start();
+  }
+
+  private start(): number {
+    const { lib } = this;
+    this.doc = lib.FPDF_LoadMemDocument(this.data, this.length, this.password);
+    const locked = !this.doc && lib.FPDF_GetLastError() === ERROR_PASSWORD;
+    const count = this.doc ? lib.FPDF_GetPageCount(this.doc) : 0;
+    if (count < 1) {
+      if (this.doc) lib.FPDF_CloseDocument(this.doc);
+      lib.pdfium.wasmExports.free(this.data);
+      throw new Problem(locked ? (this.password ? 'wrong-password' : 'locked') : 'damaged');
+    }
     this.formInfo = lib.PDFiumExt_OpenFormFillInfo();
-    this.form = lib.PDFiumExt_InitFormFillEnvironment(doc, this.formInfo);
+    this.form = lib.PDFiumExt_InitFormFillEnvironment(this.doc, this.formInfo);
     lib.FPDF_SetFormFieldHighlightAlpha(this.form, 0);
+    return count;
+  }
+
+  private stop(): void {
+    this.lib.PDFiumExt_ExitFormFillEnvironment(this.form);
+    this.lib.PDFiumExt_CloseFormFillInfo(this.formInfo);
+    this.lib.FPDF_CloseDocument(this.doc);
+    this.doc = 0;
   }
 
   static async open(bytes: Uint8Array, password: string): Promise<PdfiumDoc> {
@@ -53,18 +79,12 @@ export class PdfiumDoc {
     const data = lib.pdfium.wasmExports.malloc(bytes.length);
     if (!data) throw new Problem('out-of-memory');
     heap(lib).set(bytes, data);
-    const doc = lib.FPDF_LoadMemDocument(data, bytes.length, password);
-    if (doc && lib.FPDF_GetPageCount(doc) > 0) return new PdfiumDoc(lib, doc, data);
-    const locked = !doc && lib.FPDF_GetLastError() === ERROR_PASSWORD;
-    if (doc) lib.FPDF_CloseDocument(doc);
-    lib.pdfium.wasmExports.free(data);
-    throw new Problem(locked ? (password ? 'wrong-password' : 'locked') : 'damaged');
+    return new PdfiumDoc(lib, data, bytes.length, password);
   }
 
   close(): void {
-    this.lib.PDFiumExt_ExitFormFillEnvironment(this.form);
-    this.lib.PDFiumExt_CloseFormFillInfo(this.formInfo);
-    this.lib.FPDF_CloseDocument(this.doc);
+    if (!this.doc) return;
+    this.stop();
     this.lib.pdfium.wasmExports.free(this.data);
   }
 
@@ -120,7 +140,23 @@ export class PdfiumDoc {
   }
 
   /** Draws a page on white. The scale is in pixels for one PDF point. */
-  render(page: number, scale: number): ImageData {
+  async render(page: number, scale: number): Promise<ImageData> {
+    for (;;) {
+      if (!this.doc) throw new Problem('job-failed', 'closed');
+      const image = this.draw(page, scale);
+      this.needsFont = fontWasMissed() || this.needsFont;
+      if (!this.needsFont) return image;
+      await loadFont();
+      // PDFium remembers a missing font for as long as the document is open. Another call may have opened it again already.
+      if (this.needsFont && this.doc) {
+        this.stop();
+        this.start();
+        this.needsFont = false;
+      }
+    }
+  }
+
+  private draw(page: number, scale: number): ImageData {
     return this.withPage(page, (handle) => {
       const width = Math.max(1, Math.round(this.lib.FPDF_GetPageWidthF(handle) * scale));
       const height = Math.max(1, Math.round(this.lib.FPDF_GetPageHeightF(handle) * scale));

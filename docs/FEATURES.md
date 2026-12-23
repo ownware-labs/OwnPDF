@@ -13,12 +13,12 @@ Source: live capture of ilovepdf.com and smallpdf.com on 2026-12-23. iLovePDF li
 
 | Feature | iLovePDF | Smallpdf | Options shown | Our library | Phase | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| Merge PDF | Yes | Yes | iL: drag order, sort by name. S: Files view and Pages view, rotate, duplicate, delete, mix PDF, images and Office files | qpdf WASM | 1 | Not started |
-| Split PDF | Yes | Yes | iL: by range (custom, fixed, smart), by pages, by size (Pro), merge ranges into one file. S: cut points between pages, split after every N pages | qpdf WASM | 1 | Not started |
-| Extract pages | Yes | Yes | iL: a mode of Split. S: a mode of Split | qpdf WASM | 1 | Not started |
-| Delete pages | Yes | Yes | iL: click pages, Shift for a range, text field such as `1,5-8` | qpdf WASM | 1 | Not started |
-| Organize pages | Yes | Yes | iL: drag, add files, sort by number, reset. S: rotate, duplicate, delete, add documents | qpdf WASM | 1 | Not started |
-| Rotate PDF | Yes | Yes | iL: left, right, per file, reset all. S: panel not opened | qpdf WASM | 1 | Not started |
+| Merge PDF | Yes | Yes | iL: drag order, sort by name. S: Files view and Pages view, rotate, duplicate, delete, mix PDF, images and Office files | qpdf WASM | 1 | Weak |
+| Split PDF | Yes | Yes | iL: by range (custom, fixed, smart), by pages, by size (Pro), merge ranges into one file. S: cut points between pages, split after every N pages | qpdf WASM | 1 | Done |
+| Extract pages | Yes | Yes | iL: a mode of Split. S: a mode of Split | qpdf WASM | 1 | Done |
+| Delete pages | Yes | Yes | iL: click pages, Shift for a range, text field such as `1,5-8` | qpdf WASM | 1 | Done |
+| Organize pages | Yes | Yes | iL: drag, add files, sort by number, reset. S: rotate, duplicate, delete, add documents | qpdf WASM | 1 | Done |
+| Rotate PDF | Yes | Yes | iL: left, right, per file, reset all. S: panel not opened | qpdf WASM | 1 | Done |
 | Crop PDF | Yes | Yes | iL: draw area, all pages or current page, reset. S: selected page or all pages | @cantoo/pdf-lib | 2 | Not started |
 | Scan to PDF | Yes | Yes | iL: phone camera linked by QR code. S: mobile app | Browser camera API + own code | 3 | Not started |
 
@@ -35,7 +35,7 @@ Source: live capture of ilovepdf.com and smallpdf.com on 2026-12-23. iLovePDF li
 
 | Feature | iLovePDF | Smallpdf | Options shown | Our library | Phase | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| JPG, PNG, BMP, GIF, TIFF to PDF | JPG | Yes | iL: names only JPG; orientation, page size (fit, A4, US Letter), margin (none, small, big), merge all. S: page size, orientation, margins, separate PDFs | @cantoo/pdf-lib, utif2 for TIFF | 1 | Not started |
+| JPG, PNG, WebP, BMP, GIF, TIFF to PDF | JPG | Yes | iL: names only JPG; orientation, page size (fit, A4, US Letter), margin (none, small, big), merge all. S: page size, orientation, margins, separate PDFs | @cantoo/pdf-lib, utif2 for TIFF | 1 | Weak |
 | Word to PDF | Yes | Yes | Panel not opened | LibreOffice WASM | 3 | Not started |
 | Excel to PDF | Yes | Yes | Panel not opened | LibreOffice WASM | 3 | Not started |
 | PowerPoint to PDF | Yes | Yes | Panel not opened | LibreOffice WASM | 3 | Not started |
@@ -51,9 +51,9 @@ Source: live capture of ilovepdf.com and smallpdf.com on 2026-12-23. iLovePDF li
 
 | Feature | iLovePDF | Smallpdf | Options shown | Our library | Phase | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| PDF to JPG | Yes | Yes | iL: page to JPG or extract images, normal or high quality. S: converts at once, ZIP download | PDFium WASM | 1 | Not started |
-| PDF to PNG | No | Yes | Panel not opened | PDFium WASM | 1 | Not started |
-| Extract images | Part | Part | iL: a mode of PDF to JPG | PDFium WASM | 1 | Not started |
+| PDF to JPG | Yes | Yes | iL: page to JPG or extract images, normal or high quality. S: converts at once, ZIP download | PDFium WASM | 1 | Weak |
+| PDF to PNG | No | Yes | Panel not opened | PDFium WASM | 1 | Weak |
+| Extract images | Part | Part | iL: a mode of PDF to JPG | PDFium WASM | 1 | Weak |
 | PDF to Word | Yes | Yes | iL: no OCR, or OCR (Pro). S: basic, OCR (Pro) | pdf.js text + own layout code + docx | 3 | Not started |
 | PDF to Excel | Yes | Yes | iL: no OCR or OCR (Pro), one sheet or multiple sheets | pdf.js text + own table code + own XLSX writer on fflate | 3 | Not started |
 | PDF to PowerPoint | Yes | Yes | Panel not opened | PDFium WASM + pptxgenjs | 3 | Not started |
@@ -73,7 +73,7 @@ Source: live capture of ilovepdf.com and smallpdf.com on 2026-12-23. iLovePDF li
 | Create forms | Yes | No | iL: add text field, checkbox, multiple choice, list. Automatic field detection is Pro | @cantoo/pdf-lib | 2 | Not started |
 | Flatten PDF | No | Yes | S: lock annotations, or turn every page into an image | PDFium WASM | 2 | Not started |
 | Edit existing text | Pro | Pro | A separate "Edit" mode on both sites | PDFium WASM | 4 | Not started |
-| PDF reader | No | Yes | S: view, print | pdf.js | 1 | Not started |
+| PDF reader | No | Yes | S: view, print | pdf.js | 1 | Weak |
 
 ## Security and signing
 
@@ -91,8 +91,8 @@ Source: live capture of ilovepdf.com and smallpdf.com on 2026-12-23. iLovePDF li
 
 | Feature | iLovePDF | Smallpdf | Options shown | Our library | Phase | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| Batch processing | Yes | Yes | Add more files in most tools, ZIP result | Own code | 1 | Not started |
-| Send result to the next tool | Not checked | Yes | iL: result page not opened. S: "Or continue in" with a tool list | Own code | 1 | Not started |
+| Batch processing | Yes | Yes | Add more files in most tools, ZIP result | Own code | 1 | Done |
+| Send result to the next tool | Not checked | Yes | iL: result page not opened. S: "Or continue in" with a tool list | Own code | 1 | Done |
 | Universal converter | No | Yes | S: one drop area, picks the converter by file type | Own code | 3 | Not started |
 | Saved workflows | Yes | No | iL: chain of tools, reusable | Own code | 5 | Not started |
 
@@ -109,9 +109,50 @@ Source: live capture of ilovepdf.com and smallpdf.com on 2026-12-23. iLovePDF li
 
 OCR is included. It runs on the user's machine and only reads characters from a scan.
 
-## Known limits before we start
+## Limits of the finished tools
 
-These limits are expected from the design. Each one is measured in its phase and this section is updated.
+Phase 1 was tested on 2026-12-23. "Weak" in the tables means that one of these limits applies.
+
+**All tools that write a PDF**
+
+1. A digital signature in the original is no longer valid in the new file, because the file changed.
+2. The new file has no password, also when the original had one. The result page says so.
+3. A file that its owner restricted needs the owner password before a tool changes it. The reader opens it without.
+4. A file with a broken index is rebuilt and the result page says so. A file that is cut off in the middle cannot be opened. Repair comes in Phase 3.
+
+**Merge**
+
+5. The new file gets one bookmark for each source file. Bookmarks inside the source files are not kept.
+
+**Images to PDF**
+
+6. HEIC photos cannot be opened, because the known decoder has the LGPL license. Save them as JPG first.
+7. An animated GIF or WebP gives one page with its first picture.
+
+**PDF to JPG, PNG and thumbnails**
+
+8. Chinese text without its own font is drawn with one bundled font, so it can look different. Korean and rare letters without their own font can stay blank. The text inside a new PDF is not affected.
+9. One picture can have 16,384 pixels on a side and 200 million pixels in total. A larger one is refused with a message.
+
+**Extract images**
+
+10. JPG pictures are saved without a change. All other pictures are saved as PNG, without their transparency.
+11. Drawings made of lines are not pictures and are not saved.
+
+**Reader**
+
+12. Forms are shown, but cannot be filled in yet. That comes in Phase 2.
+13. Printing sends each page as a picture with 200 dpi. The paper looks the same, but a "PDF printer" gives a file without text.
+
+**Browsers and languages**
+
+14. The app is tested in current versions of Chromium, Firefox and WebKit, the engine of Safari. Browsers that are more than about two years old may fail. The image tools and printing were not run in WebKit, because its Windows build lacks a function that Safari has. Nothing was tested on a real iPhone or Mac.
+15. The Chinese screen text uses the font of the device.
+16. The size of a file is limited by the memory of the browser. On a desktop PC, a PDF of 990 MB with 660 pages opened in 1.4 seconds and was rotated in 32 seconds. Phones have much less memory and were not measured.
+
+## Limits that we expect in later phases
+
+Each one is measured in its phase and then moves to the section above.
 
 1. **HTML to PDF** takes an HTML file, a ZIP, or pasted HTML. It cannot take a website URL, because a browser page may not read other websites. LibreOffice also supports only part of modern CSS.
 2. **PDF to Word, Excel and PowerPoint** rebuild a layout from positioned text. Simple documents convert well. Complex layouts will be weaker than on the paid sites.
@@ -120,4 +161,3 @@ These limits are expected from the design. Each one is measured in its phase and
 5. **HWP and Apple Pages** support is uncertain. If the test in Phase 3 fails, the tool is removed, not faked.
 6. **Certificate signature** has no trusted timestamp, because a timestamp needs an online service.
 7. **Request signatures** works by file. You send the prepared PDF yourself, the other person signs it in OwnPDF, and sends it back.
-8. **Large files** are limited by browser memory. A WASM engine can address 4 GB at most, and phones allow much less.

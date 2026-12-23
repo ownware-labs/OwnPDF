@@ -1,6 +1,16 @@
 import { readFileSync } from 'node:fs';
+import type { Page } from '@playwright/test';
 import { CORNERS, colorsAt, expectSound, rawText, tags } from '../check.ts';
 import { expect, image, pdf, test } from './app.ts';
+
+/** Counts the dark pixels in one part of a picture: left, top, width, height. */
+const darkPixels = (page: Page, bytes: Uint8Array, box: [number, number, number, number]) => page.evaluate(async ([data, [x, y, width, height]]) => {
+  const bitmap = await createImageBitmap(new Blob([Uint8Array.from(atob(data), (c) => c.charCodeAt(0))]));
+  const canvas = new OffscreenCanvas(width, height);
+  const context = canvas.getContext('2d')!;
+  context.drawImage(bitmap, -x, -y);
+  return context.getImageData(0, 0, width, height).data.filter((value, i) => i % 4 === 0 && value < 120).length;
+}, [Buffer.from(bytes).toString('base64'), box] as const);
 
 test('merge: order, bookmarks and images', async ({ app }) => {
   await app.open('merge', pdf('small'), pdf('other'), image('phone-photo.jpg'));
@@ -131,6 +141,7 @@ test('rotate: whole files and single pages, also when a page is stored sideways'
 });
 
 test('images to PDF: every format, the right way up', async ({ app }) => {
+  await app.needsPictures();
   await app.open('images-to-pdf', ...['photo.jpg', 'phone-photo.jpg', 'clear.png', 'picture.webp', 'scan.tif', 'drawing.bmp', 'dot.gif'].map(image));
   await app.button('Rotate right: photo.jpg').click();
   await app.run('Make PDF');
@@ -146,6 +157,7 @@ test('images to PDF: every format, the right way up', async ({ app }) => {
 });
 
 test('images to PDF: A4 with a margin, one file for each image', async ({ app }) => {
+  await app.needsPictures();
   await app.open('images-to-pdf', image('photo.jpg'), image('clear.png'));
   await app.page.getByLabel('Page size').selectOption({ label: 'A4' });
   await app.page.getByLabel('Margin').selectOption({ label: '2 cm' });
@@ -158,6 +170,7 @@ test('images to PDF: A4 with a margin, one file for each image', async ({ app })
 });
 
 test('PDF to PNG: chosen pages, right size, form values included', async ({ app }) => {
+  await app.needsPictures();
   await app.open('pdf-to-images', pdf('form'));
   await app.page.getByLabel(/^PNG/).check();
   await app.page.getByLabel('Resolution').selectOption('300');
@@ -168,17 +181,22 @@ test('PDF to PNG: chosen pages, right size, form values included', async ({ app 
   const view = new DataView(bytes.buffer);
   expect([view.getUint32(16), view.getUint32(20)]).toEqual([2480, 3508]);
   // The filled field is at 60..310 pt from the left and 300..330 pt from the bottom.
-  const dark = await app.page.evaluate(async (data) => {
-    const bitmap = await createImageBitmap(new Blob([new Uint8Array(data)]));
-    const canvas = new OffscreenCanvas(1000, 100);
-    const context = canvas.getContext('2d')!;
-    context.drawImage(bitmap, -270, -(3508 - 1365), bitmap.width, bitmap.height);
-    return context.getImageData(0, 0, 1000, 100).data.filter((value, i) => i % 4 === 0 && value < 120).length;
-  }, [...bytes]);
-  expect(dark).toBeGreaterThan(500);
+  expect(await darkPixels(app.page, bytes, [270, 2143, 1000, 100])).toBeGreaterThan(500);
+});
+
+test('PDF to PNG: Chinese text without its font is not lost', async ({ app }) => {
+  await app.needsPictures();
+  await app.open('pdf-to-images', pdf('chinese-no-font'), pdf('chinese'));
+  await app.page.getByLabel(/^PNG/).check();
+  await app.page.getByLabel('Resolution').selectOption('96');
+  await app.run('Make 3 images');
+  const { files } = await app.zip();
+  // The words are 60 pt from the left, 700 pt from the bottom and 40 pt high.
+  for (const name of ['chinese-no-font.png', 'chinese 1.png']) expect(await darkPixels(app.page, files[name]!, [80, 130, 270, 70]), name).toBeGreaterThan(800);
 });
 
 test('extract images: saves each picture once and keeps the original JPG', async ({ app }) => {
+  await app.needsPictures();
   await app.open('extract-images', pdf('scanned'));
   await app.run('Save pictures');
   const { files } = await app.zip();

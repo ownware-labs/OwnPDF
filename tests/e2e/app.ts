@@ -40,6 +40,10 @@ export class App {
   button(name: string | RegExp) {
     return this.page.getByRole('button', { name, exact: typeof name === 'string' });
   }
+  /** Skips a test that makes pictures. Safari can do that, but the WebKit build for Windows cannot. */
+  async needsPictures(): Promise<void> {
+    base.skip(!(await this.page.evaluate(() => 'OffscreenCanvas' in window)), 'This browser build has no OffscreenCanvas');
+  }
   /** Leaves a result and closes all files. */
   async startAgain(): Promise<void> {
     await this.button('Start again with other files').click();
@@ -69,7 +73,7 @@ export class App {
 }
 
 export const test = base.extend<{ app: App }>({
-  app: async ({ page, context, baseURL }, use) => {
+  app: async ({ page, context, baseURL, browserName }, use) => {
     const outside: string[] = [];
     const errors: string[] = [];
     page.on('request', (request) => {
@@ -79,7 +83,8 @@ export const test = base.extend<{ app: App }>({
     page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
     await page.goto('./');
     await expect(page.getByText('Works offline')).toBeVisible({ timeout: 20_000 });
-    await context.setOffline(true);
+    // In WebKit this switch also blocks the service worker. There, only offline.spec.ts tests the lost network.
+    if (browserName !== 'webkit') await context.setOffline(true);
     await use(new App(page));
     expect(outside, 'requests to other hosts').toEqual([]);
     expect(errors, 'errors in the browser console').toEqual([]);

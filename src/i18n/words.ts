@@ -1,8 +1,5 @@
 import type { ProblemCode } from '../core/errors.ts';
-import type { Category, Lang } from '../core/tool.ts';
-import { en } from './en.ts';
-import { ms } from './ms.ts';
-import { zh } from './zh.ts';
+import type { Category } from '../core/tool.ts';
 
 /** Every text of the shell. Each tool brings its own words in its folder. */
 export interface Words {
@@ -26,15 +23,4 @@ export interface Words {
   category: Record<Category, string>;
   problem: Record<ProblemCode, { title: string; help: string }>;
   updateReady: string; reload: string; errorTitle: string; errorHelp: string;
-}
-
-export const WORDS: Record<Lang, Words> = { en, ms, zh };
-export const HTML_LANG: Record<Lang, string> = { en: 'en', ms: 'ms', zh: 'zh-CN' };
-
-export function pickLang(wanted: readonly string[]): Lang {
-  for (const tag of wanted) {
-    const base = tag.toLowerCase().split('-')[0];
-    if (base === 'en' || base === 'ms' || base === 'zh') return base;
-  }
-  return 'en';
 }

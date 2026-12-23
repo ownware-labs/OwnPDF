@@ -14,6 +14,7 @@ export function useWork() {
   const rules = useRef(OPEN_RULES);
   const known = useRef(new Set<string>());
   const outputs = useRef(new Map<string, OutputFile>());
+  const shown = useRef(new Set<string>());
   const job = useRef<RunningJob | null>(null);
 
   const load = useCallback((id: string) => {
@@ -74,17 +75,15 @@ export function useWork() {
   const cancel = useCallback(() => job.current?.cancel(), []);
   const output = useCallback((id: string) => outputs.current.get(id), []);
 
-  // Free the memory of files and results that the screen no longer shows.
+  // Free the memory of files and results that the screen no longer shows. An id counts only after the screen has shown it once:
+  // this can run between the arrival of a new file and its first drawing.
   useEffect(() => {
-    const files = new Set(session.files.map((file) => file.id));
-    for (const id of known.current) {
-      if (files.has(id)) continue;
+    const now = new Set([...session.files, ...(session.result?.files ?? [])].map((file) => file.id));
+    for (const id of now) shown.current.add(id);
+    for (const id of shown.current) {
+      if (now.has(id)) continue;
+      shown.current.delete(id);
       known.current.delete(id);
-      view.forget(id);
-    }
-    const results = new Set(session.result?.files.map((file) => file.id));
-    for (const id of outputs.current.keys()) {
-      if (results.has(id)) continue;
       outputs.current.delete(id);
       view.forget(id);
     }

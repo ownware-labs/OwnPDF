@@ -1,8 +1,8 @@
-import * as pdfjs from 'pdfjs-dist';
-import PdfWorker from 'pdfjs-dist/build/pdf.worker.min.mjs?worker';
-// This import must come after pdfjs-dist: the viewer finds the library through a global.
-import { EventBus, PDFFindController, PDFLinkService, PDFViewer } from 'pdfjs-dist/web/pdf_viewer.mjs';
-import 'pdfjs-dist/web/pdf_viewer.css';
+import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
+import PdfWorker from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?worker';
+// The legacy build also works in browsers that lack the newest functions. The viewer must come second: it finds the library through a global.
+import { EventBus, PDFFindController, PDFLinkService, PDFViewer } from 'pdfjs-dist/legacy/web/pdf_viewer.mjs';
+import 'pdfjs-dist/legacy/web/pdf_viewer.css';
 
 const PRINT_SCALE = 200 / 72;
 const files = new URL('vendor/pdfjs/', document.baseURI).href;
