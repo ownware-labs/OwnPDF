@@ -1,0 +1,123 @@
+# OwnPDF feature list
+
+Source: live capture of ilovepdf.com and smallpdf.com on 2026-12-23. iLovePDF lists 33 tools in its menu plus a workflow builder. Smallpdf lists 48 tools.
+
+**How to read the table**
+
+- **iLovePDF / Smallpdf:** `Yes`, `No` (not in the tool list), `Pro` (visible, but behind a paid plan), `Part` (inside another tool), `Not checked`.
+- **Options shown:** what the sites display after a synthetic test file is loaded, plus options named on the tool page. `iL` = iLovePDF, `S` = Smallpdf. "Panel not opened" means the tool exists but its options were not captured.
+- **Our library:** the planned engine. "Own code" means original code in this repository.
+- **Status:** `Not started`, `In progress`, `Done`, `Weak` (works with a limit listed below).
+
+## Organize
+
+| Feature | iLovePDF | Smallpdf | Options shown | Our library | Phase | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| Merge PDF | Yes | Yes | iL: drag order, sort by name. S: Files view and Pages view, rotate, duplicate, delete, mix PDF, images and Office files | qpdf WASM | 1 | Not started |
+| Split PDF | Yes | Yes | iL: by range (custom, fixed, smart), by pages, by size (Pro), merge ranges into one file. S: cut points between pages, split after every N pages | qpdf WASM | 1 | Not started |
+| Extract pages | Yes | Yes | iL: a mode of Split. S: a mode of Split | qpdf WASM | 1 | Not started |
+| Delete pages | Yes | Yes | iL: click pages, Shift for a range, text field such as `1,5-8` | qpdf WASM | 1 | Not started |
+| Organize pages | Yes | Yes | iL: drag, add files, sort by number, reset. S: rotate, duplicate, delete, add documents | qpdf WASM | 1 | Not started |
+| Rotate PDF | Yes | Yes | iL: left, right, per file, reset all. S: panel not opened | qpdf WASM | 1 | Not started |
+| Crop PDF | Yes | Yes | iL: draw area, all pages or current page, reset. S: selected page or all pages | @cantoo/pdf-lib | 2 | Not started |
+| Scan to PDF | Yes | Yes | iL: phone camera linked by QR code. S: mobile app | Browser camera API + own code | 3 | Not started |
+
+## Optimize
+
+| Feature | iLovePDF | Smallpdf | Options shown | Our library | Phase | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| Compress PDF | Yes | Yes | iL: extreme, recommended, less. S: basic, moderate (Pro), strong (Pro), estimated new size | PDFium WASM + @jsquash/jpeg + qpdf WASM | 2 | Not started |
+| Compress to a target size | No | No | Not found as a tool on either site. Requested in the brief | Same as Compress, with a search loop | 2 | Not started |
+| Repair PDF | Yes | No | iL: no options | qpdf WASM, PDFium as fallback | 3 | Not started |
+| OCR PDF | Yes | Yes | iL: standard or advanced (Pro), auto rotate, deskew, dewarp, output color, up to 3 languages. S: panel not opened | tesseract.js + @cantoo/pdf-lib | 3 | Not started |
+
+## Convert to PDF
+
+| Feature | iLovePDF | Smallpdf | Options shown | Our library | Phase | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| JPG, PNG, BMP, GIF, TIFF to PDF | JPG | Yes | iL: names only JPG; orientation, page size (fit, A4, US Letter), margin (none, small, big), merge all. S: page size, orientation, margins, separate PDFs | @cantoo/pdf-lib, utif2 for TIFF | 1 | Not started |
+| Word to PDF | Yes | Yes | Panel not opened | LibreOffice WASM | 3 | Not started |
+| Excel to PDF | Yes | Yes | Panel not opened | LibreOffice WASM | 3 | Not started |
+| PowerPoint to PDF | Yes | Yes | Panel not opened | LibreOffice WASM | 3 | Not started |
+| ODT, ODS, ODP to PDF | No | Yes | Panel not opened | LibreOffice WASM | 3 | Not started |
+| RTF, TXT, CSV to PDF | No | Yes | Panel not opened | LibreOffice WASM | 3 | Not started |
+| EPUB to PDF | No | Yes | Panel not opened | LibreOffice WASM | 3 | Not started |
+| HTML to PDF | Yes | Yes | iL: website URL only. S: panel not opened | LibreOffice WASM, browser print as second path | 3 | Not started |
+| HWP to PDF | No | Yes | Panel not opened | @ohah/hwpjs | 3 | Not started |
+| Apple Pages to PDF | No | Yes | Panel not opened | LibreOffice WASM, or the preview PDF inside the file | 3 | Not started |
+| ZIP to PDF | No | Yes | Panel not opened | fflate + the converters above | 3 | Not started |
+
+## Convert from PDF
+
+| Feature | iLovePDF | Smallpdf | Options shown | Our library | Phase | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| PDF to JPG | Yes | Yes | iL: page to JPG or extract images, normal or high quality. S: converts at once, ZIP download | PDFium WASM | 1 | Not started |
+| PDF to PNG | No | Yes | Panel not opened | PDFium WASM | 1 | Not started |
+| Extract images | Part | Part | iL: a mode of PDF to JPG | PDFium WASM | 1 | Not started |
+| PDF to Word | Yes | Yes | iL: no OCR, or OCR (Pro). S: basic, OCR (Pro) | pdf.js text + own layout code + docx | 3 | Not started |
+| PDF to Excel | Yes | Yes | iL: no OCR or OCR (Pro), one sheet or multiple sheets | pdf.js text + own table code + own XLSX writer on fflate | 3 | Not started |
+| PDF to PowerPoint | Yes | Yes | Panel not opened | PDFium WASM + pptxgenjs | 3 | Not started |
+| PDF to PDF/A | Pro | Yes | iL: levels 1b, 1a, 2b, 2u, 2a, 3b, 3u, 3a, allow downgrade | Own code on @cantoo/pdf-lib | 3 | Not started |
+| PDF to Markdown | Yes | No | iL: no options, labelled AI. Ours uses rules, not AI | pdf.js text + own code | 3 | Not started |
+| PDF to text | No | No | Requested in the brief | pdf.js | 3 | Not started |
+
+## Edit
+
+| Feature | iLovePDF | Smallpdf | Options shown | Our library | Phase | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| Add text, image, shape | Yes | Yes | iL: text, image, shape with size, font, color. S: same tools in one editor | @cantoo/pdf-lib | 2 | Not started |
+| Draw, highlight, comment | Part | Yes | iL: freehand. S: draw, highlight, sticky note | @cantoo/pdf-lib | 2 | Not started |
+| Page numbers | Yes | Yes | iL: single or facing pages, position, margin, first number, page range, text pattern `Page {n} of {p}`, font. S: 6 positions, margins, start number | @cantoo/pdf-lib | 2 | Not started |
+| Watermark | Yes | Yes | iL: text or image, position grid, mosaic, transparency, rotation, page range, over or below content. S: text, font, size, color, opacity | @cantoo/pdf-lib | 2 | Not started |
+| Fill forms | Yes | Yes | iL: Fill Form mode. S: panel not opened | @cantoo/pdf-lib | 2 | Not started |
+| Create forms | Yes | No | iL: add text field, checkbox, multiple choice, list. Automatic field detection is Pro | @cantoo/pdf-lib | 2 | Not started |
+| Flatten PDF | No | Yes | S: lock annotations, or turn every page into an image | PDFium WASM | 2 | Not started |
+| Edit existing text | Pro | Pro | A separate "Edit" mode on both sites | PDFium WASM | 4 | Not started |
+| PDF reader | No | Yes | S: view, print | pdf.js | 1 | Not started |
+
+## Security and signing
+
+| Feature | iLovePDF | Smallpdf | Options shown | Our library | Phase | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| Protect PDF | Yes | Yes | iL: password, repeat password. S: same, 128-bit AES. Ours: 256-bit AES plus permissions | qpdf WASM | 2 | Not started |
+| Unlock PDF | Yes | Yes | Panel not opened. Ours always asks for the password | qpdf WASM | 2 | Not started |
+| Redact PDF | Yes | Yes | iL: mark text, search text, mark pages. S: mark areas | PDFium WASM (`EPDFPage_ApplyRedactions`) | 4 | Not started |
+| Compare PDF | Yes | No | iL: text differences or content overlay, scroll sync, search, change report download | pdf.js + diff + pixelmatch | 3 | Not started |
+| Sign PDF | Yes | Yes | iL: simple signature, only me or several people. S: draw, type or upload, initials, date, text, checkbox | signature_pad + @cantoo/pdf-lib | 2 | Not started |
+| Certificate signature | Pro | No | iL: "Digital Signature" | @signpdf/signpdf + node-forge | 4 | Not started |
+| Request signatures | Yes | Yes | iL: several people, by email. S: moved to Sign.com | Own code, by file exchange | 5 | Not started |
+
+## General
+
+| Feature | iLovePDF | Smallpdf | Options shown | Our library | Phase | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| Batch processing | Yes | Yes | Add more files in most tools, ZIP result | Own code | 1 | Not started |
+| Send result to the next tool | Not checked | Yes | iL: result page not opened. S: "Or continue in" with a tool list | Own code | 1 | Not started |
+| Universal converter | No | Yes | S: one drop area, picks the converter by file type | Own code | 3 | Not started |
+| Saved workflows | Yes | No | iL: chain of tools, reusable | Own code | 5 | Not started |
+
+## Not included
+
+| Item | Site | Reason |
+| --- | --- | --- |
+| AI Summarizer, Translate PDF | iLovePDF | Owner decision: no AI features |
+| AI Assistant, Chat with PDF, AI Summarizer, Translate PDF, Question Generator | Smallpdf | Owner decision: no AI features |
+| Smart redact, automatic form field detection | iLovePDF | AI features |
+| Google Drive, Dropbox and OneDrive import or export, share links, accounts | Both | Need a cloud service |
+| Phone-to-browser scan by QR code | iLovePDF | Needs a relay server. Open OwnPDF on the phone and use its camera instead |
+| Dewarp for OCR | iLovePDF | No suitable library reviewed yet |
+
+OCR is included. It runs on the user's machine and only reads characters from a scan.
+
+## Known limits before we start
+
+These limits are expected from the design. Each one is measured in its phase and this section is updated.
+
+1. **HTML to PDF** takes an HTML file, a ZIP, or pasted HTML. It cannot take a website URL, because a browser page may not read other websites. LibreOffice also supports only part of modern CSS.
+2. **PDF to Word, Excel and PowerPoint** rebuild a layout from positioned text. Simple documents convert well. Complex layouts will be weaker than on the paid sites.
+3. **PDF to PDF/A** targets level 2b first. Level "a" needs a tagged document structure, which cannot be created reliably from an untagged file.
+4. **Edit existing text** works one line or text run at a time. Paragraphs do not reflow. An embedded font often lacks new letters, so a bundled font replaces it.
+5. **HWP and Apple Pages** support is uncertain. If the test in Phase 3 fails, the tool is removed, not faked.
+6. **Certificate signature** has no trusted timestamp, because a timestamp needs an online service.
+7. **Request signatures** works by file. You send the prepared PDF yourself, the other person signs it in OwnPDF, and sends it back.
+8. **Large files** are limited by browser memory. A WASM engine can address 4 GB at most, and phones allow much less.
