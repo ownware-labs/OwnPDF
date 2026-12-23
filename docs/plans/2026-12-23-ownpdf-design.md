@@ -73,7 +73,8 @@ Files live in memory only. OwnPDF stores settings and workflows, never documents
 | docx, pptxgenjs, fflate, signature_pad, utif2, @ohah/hwpjs | current | MIT | file writers and readers |
 | @signpdf/signpdf + node-forge | 4.1.0 / 1.4.5 | MIT / BSD-3-Clause (chosen from the dual license) | certificate signature |
 | diff, pixelmatch, @jsquash/jpeg | current | BSD-3-Clause, ISC, Apache-2.0 | compare, compress |
-| Noto Sans SC, Liberation, Carlito, Caladea | to confirm | to confirm (expected OFL or Apache-2.0) | bundled fonts |
+| @embedpdf/fonts-sc (Noto Sans Hans) | 1.0.0 | OFL-1.1 | draws Chinese text that has no font of its own |
+| Liberation, Carlito, Caladea | to confirm | to confirm (expected OFL or Apache-2.0) | bundled fonts for later phases |
 
 Choices worth knowing:
 
