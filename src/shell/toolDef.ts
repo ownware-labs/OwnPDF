@@ -1,0 +1,28 @@
+import type { ComponentType } from 'react';
+import type { Action } from '../core/session.ts';
+import type { Lang, ToolLogic, ToolWords } from '../core/tool.ts';
+import type { Doc } from '../core/types.ts';
+
+/** A tool is one folder in src/tools. Its index.ts exports one ToolDef. */
+
+export interface PanelProps<O extends object> {
+  options: O;
+  set: (patch: Partial<O>) => void;
+  lang: Lang;
+  docs: Doc[];
+  send: (action: Action) => void;
+}
+
+export interface ToolDef {
+  logic: ToolLogic<object>;
+  words: Record<Lang, ToolWords>;
+  Icon: ComponentType;
+  Panel: ComponentType<PanelProps<object>> | null;
+}
+
+/** Checks the types of one tool, then forgets the exact option type so that all tools fit in one list. */
+export function defineTool<O extends object>(tool: {
+  logic: ToolLogic<O>; words: Record<Lang, ToolWords>; Icon: ComponentType; Panel: ComponentType<PanelProps<O>> | null;
+}): ToolDef {
+  return tool as unknown as ToolDef;
+}

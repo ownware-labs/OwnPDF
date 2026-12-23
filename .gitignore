@@ -1,3 +1,9 @@
 docs/research/
 node_modules/
 dist/
+release/
+public/vendor/
+tests/fixtures/files/
+test-results/
+playwright-report/
+.spike/

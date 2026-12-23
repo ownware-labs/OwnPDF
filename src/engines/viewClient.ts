@@ -1,0 +1,136 @@
+import { Problem } from '../core/errors.ts';
+import type { FileFacts } from '../core/types.ts';
+import type { ViewReply, ViewRequest, ViewValue } from './protocol.ts';
+
+/** Talks to the view worker. Opening a file goes first; page pictures wait in a queue, newest first. */
+
+type Send = ViewRequest extends infer R ? (R extends { call: number } ? Omit<R, 'call'> : never) : never;
+interface Waiting { id: string; page: number; width: number; signal: AbortSignal; done: (bitmap: ImageBitmap | null) => void }
+
+const MAX_CACHED_PIXELS = 40_000_000;
+const MAX_ACTIVE = 2;
+
+class ViewClient {
+  private worker: Worker | null = null;
+  private calls = new Map<number, { resolve: (value: ViewValue) => void; reject: (problem: Problem) => void }>();
+  private nextCall = 1;
+  private sources = new Map<string, { blob: Blob; password: string }>();
+  private opened = new Map<string, Promise<FileFacts>>();
+  private waiting: Waiting[] = [];
+  private active = 0;
+  private cache = new Map<string, ImageBitmap>();
+
+  /** Remembers a file, so that its pages can be drawn when the screen needs them. */
+  register(id: string, blob: Blob, password: string): void {
+    this.sources.set(id, { blob, password });
+  }
+
+  source(id: string): { blob: Blob; password: string } | undefined {
+    return this.sources.get(id);
+  }
+
+  open(id: string): Promise<FileFacts> {
+    const source = this.sources.get(id);
+    if (!source) return Promise.reject(new Problem('job-failed', 'unknown file'));
+    const opening = this.call({ type: 'open', id, blob: source.blob, password: source.password }) as Promise<FileFacts>;
+    this.opened.set(id, opening);
+    opening.catch(() => this.opened.delete(id));
+    return opening;
+  }
+
+  forget(id: string): void {
+    this.sources.delete(id);
+    for (const [key, bitmap] of this.cache) {
+      if (key.startsWith(`${id}/`)) {
+        bitmap.close();
+        this.cache.delete(key);
+      }
+    }
+    if (this.opened.delete(id)) void this.call({ type: 'close', id }).catch(() => undefined);
+  }
+
+  /** The caller must draw the bitmap at once: the cache may close it later. */
+  thumb(id: string, page: number, width: number, signal: AbortSignal): Promise<ImageBitmap | null> {
+    const key = `${id}/${page}/${width}`;
+    const known = this.cache.get(key);
+    if (known) {
+      this.cache.delete(key);
+      this.cache.set(key, known);
+      return Promise.resolve(known);
+    }
+    return new Promise((done) => {
+      this.waiting.push({ id, page, width, signal, done });
+      void this.pump();
+    });
+  }
+
+  private async pump(): Promise<void> {
+    if (this.active >= MAX_ACTIVE) return;
+    const next = this.waiting.pop();
+    if (!next) return;
+    if (next.signal.aborted) {
+      next.done(null);
+      return this.pump();
+    }
+    this.active += 1;
+    try {
+      await (this.opened.get(next.id) ?? this.open(next.id));
+      const bitmap = (await this.call({ type: 'thumb', id: next.id, page: next.page, width: next.width })) as ImageBitmap | null;
+      if (bitmap) this.keep(`${next.id}/${next.page}/${next.width}`, bitmap);
+      next.done(bitmap);
+    } catch {
+      next.done(null);
+    } finally {
+      this.active -= 1;
+      void this.pump();
+    }
+  }
+
+  private keep(key: string, bitmap: ImageBitmap): void {
+    this.cache.get(key)?.close();
+    this.cache.set(key, bitmap);
+    let pixels = [...this.cache.values()].reduce((sum, item) => sum + item.width * item.height, 0);
+    for (const [old, item] of this.cache) {
+      if (pixels <= MAX_CACHED_PIXELS || old === key) break;
+      pixels -= item.width * item.height;
+      item.close();
+      this.cache.delete(old);
+    }
+  }
+
+  private call(request: Send): Promise<ViewValue> {
+    const worker = (this.worker ??= this.start());
+    const call = this.nextCall++;
+    return new Promise((resolve, reject) => {
+      this.calls.set(call, { resolve, reject });
+      worker.postMessage({ ...request, call } as ViewRequest);
+    });
+  }
+
+  private start(): Worker {
+    const worker = new Worker(new URL('./view.worker.ts', import.meta.url), { type: 'module' });
+    worker.onmessage = (event: MessageEvent<ViewReply>) => {
+      const reply = event.data;
+      const waiting = this.calls.get(reply.call);
+      this.calls.delete(reply.call);
+      if ('value' in reply) return waiting?.resolve(reply.value);
+      const problem = new Problem(reply.problem, reply.detail);
+      waiting?.reject(problem);
+      // After a crash the engine cannot be trusted. A new worker opens the files again when needed.
+      if (problem.code === 'job-failed' || problem.code === 'out-of-memory') this.restart(problem);
+    };
+    worker.onerror = (event) => this.restart(new Problem('job-failed', event.message));
+    return worker;
+  }
+
+  private restart(problem: Problem): void {
+    this.worker?.terminate();
+    this.worker = null;
+    this.opened.clear();
+    const lost = [...this.calls.values()];
+    this.calls.clear();
+    for (const { reject } of lost) reject(problem);
+  }
+}
+
+export const view = new ViewClient();

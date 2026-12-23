@@ -1,0 +1,59 @@
+import { formatPages } from './ranges.ts';
+import type { Bookmark, PageRef } from './types.ts';
+
+/** Where a page comes from, after images and blank pages became small PDF files. */
+export interface SourcePage { path: string; page: number }
+export interface SourceFile { path: string; password: string }
+
+const passwordArgs = (password: string): string[] => (password ? [`--password=${password}`] : []);
+
+/** "3 1-4" style page selection. Neighbours from the same file share one segment. */
+export function pageArgs(pages: SourcePage[], passwords: ReadonlyMap<string, string>): string[] {
+  const runs: { path: string; pages: number[] }[] = [];
+  for (const { path, page } of pages) {
+    const last = runs[runs.length - 1];
+    if (last?.path === path) last.pages.push(page);
+    else runs.push({ path, pages: [page] });
+  }
+  return runs.flatMap((run) => [run.path, ...passwordArgs(passwords.get(run.path) ?? ''), formatPages(run.pages, ',')]);
+}
+
+/** One option for each angle, with the page numbers of the new file. */
+export function rotateArgs(pages: PageRef[]): string[] {
+  return ([90, 180, 270] as const).flatMap((turn) => {
+    const numbers = pages.flatMap((page, i) => ('turn' in page && page.turn === turn ? [i + 1] : []));
+    return numbers.length ? [`--rotate=+${turn}:${formatPages(numbers, ',')}`] : [];
+  });
+}
+
+/** With a primary file its title, outline and form data stay. Without one the new file starts empty. */
+export function assembleArgs(primary: SourceFile | null, pages: string[], rotations: string[], out: string): string[] {
+  const start = primary ? [...passwordArgs(primary.password), '--decrypt', primary.path] : ['--empty'];
+  return [...start, '--pages', ...pages, '--', ...rotations, '--object-streams=generate', out];
+}
+
+type QpdfObject = { value?: Record<string, unknown> };
+export interface QpdfJson { pages: { object: string }[]; qpdf: [{ maxobjectid: number }, Record<string, QpdfObject>] }
+
+/** Builds the change file that adds a flat outline to a PDF. Input and output are qpdf JSON version 2. */
+export function outlineUpdate(json: QpdfJson, bookmarks: Bookmark[]): object {
+  const [{ maxobjectid }, objects] = json.qpdf;
+  const rootRef = objects.trailer?.value?.['/Root'];
+  const root = objects[`obj:${String(rootRef)}`]?.value;
+  if (!root || !bookmarks.length) throw new Error('No document root');
+  const ref = (n: number) => `${maxobjectid + 1 + n} 0 R`;
+  const entries = bookmarks.map((mark, i) => [`obj:${ref(i + 1)}`, {
+    value: {
+      '/Title': `u:${mark.title}`, '/Parent': ref(0), '/Dest': [json.pages[mark.page - 1]!.object, '/Fit'],
+      ...(i > 0 && { '/Prev': ref(i) }), ...(i < bookmarks.length - 1 && { '/Next': ref(i + 2) }),
+    },
+  }]);
+  const outline = { '/Type': '/Outlines', '/First': ref(1), '/Last': ref(bookmarks.length), '/Count': bookmarks.length };
+  return {
+    version: 2,
+    qpdf: [{ jsonversion: 2, pdfversion: '1.7', maxobjectid: maxobjectid + bookmarks.length + 1 }, {
+      [`obj:${String(rootRef)}`]: { value: { ...root, '/Outlines': ref(0) } },
+      [`obj:${ref(0)}`]: { value: outline }, ...Object.fromEntries(entries),
+    }],
+  };
+}

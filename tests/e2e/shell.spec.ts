@@ -1,0 +1,141 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expectSound, tags } from '../check.ts';
+import { expect, image, pdf, test } from './app.ts';
+
+test('home: search in three languages, and drop files anywhere', async ({ app }) => {
+  const { page } = app;
+  await page.getByRole('searchbox').fill('cut');
+  await expect(app.tools()).toHaveText(['Split']);
+  await page.getByRole('searchbox').fill('zzz');
+  await expect(page.getByText('No tool matches that word')).toBeVisible();
+  await page.getByRole('searchbox').fill('');
+  await page.getByLabel('Language').selectOption('zh');
+  await page.getByRole('searchbox').fill('旋转');
+  await expect(app.tools()).toHaveText(['旋转']);
+  await page.reload();
+  await expect(page.getByRole('heading', { name: '处理 PDF，无需上传' })).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'zh-CN');
+  await app.drop(pdf('one'));
+  await expect(page.getByRole('heading', { name: 'one.pdf' })).toBeVisible();
+});
+
+test('home: an open file shows only the tools that take it', async ({ app }) => {
+  await app.add(image('photo.jpg'));
+  await expect(app.tools()).toHaveText(['Merge', 'Organize pages', 'Images']);
+  await app.page.getByRole('button', { name: 'Images' }).click();
+  await expect(app.page.getByText('1 file, 1 page')).toBeVisible();
+  await app.page.goBack();
+  await expect(app.page.getByRole('heading', { name: 'photo.jpg' })).toBeVisible();
+});
+
+test('the Back button moves between tools with an open file', async ({ app }) => {
+  const { page } = app;
+  await app.open('extract', pdf('small'));
+  for (const tool of ['pdf-to-images', 'images-to-pdf', 'split', 'merge']) await app.open(tool);
+  await expect(app.button('Merge files')).toBeDisabled();
+  for (const name of ['Split', 'Images', 'JPG or PNG', 'Extract pages']) {
+    await page.goBack();
+    await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
+  }
+  await expect(page.getByText('1 file, 5 pages')).toBeVisible();
+});
+
+test('a result goes straight to the next tool', async ({ app }) => {
+  await app.open('split', pdf('small'));
+  await app.button('Cut after page 2').click();
+  await app.run('Split into 2 files');
+  await app.button('Merge').click();
+  await expect(app.page.getByText('2 files, 5 pages')).toBeVisible();
+  await app.button('Move later: small 1-2.pdf').click();
+  await app.run('Merge 2 files');
+  expect(tags(await expectSound((await app.file()).bytes))).toEqual(['SMALL-3', 'SMALL-4', 'SMALL-5', 'SMALL-1', 'SMALL-2']);
+});
+
+test('works with the keyboard alone', async ({ app }) => {
+  const { page } = app;
+  await app.open('delete', pdf('small'));
+  await expect(page.getByRole('heading', { name: 'Delete pages' })).toBeFocused();
+  const tabTo = async (name: string) => {
+    for (let i = 0; i < 40; i += 1) {
+      await page.keyboard.press('Tab');
+      if (await app.button(name).evaluate((element) => element === document.activeElement).catch(() => false)) return;
+    }
+    throw new Error(`Tab does not reach "${name}"`);
+  };
+  await tabTo('Page 4');
+  await page.keyboard.press('Space');
+  await tabTo('Delete 1 page');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { name: 'Pages deleted' })).toBeFocused();
+});
+
+test('a job can be cancelled and started again', async ({ app }) => {
+  await app.open('pdf-to-images', pdf('long'));
+  await app.page.getByLabel('Resolution').selectOption('300');
+  await app.button('Make 240 images').click();
+  await app.button('Cancel').click();
+  await expect(app.button('Make 240 images')).toBeEnabled();
+  await app.page.getByLabel('Pages', { exact: true }).fill('7');
+  await app.run('Make 1 image');
+  await expect(app.page.getByText('long 007.jpg')).toBeVisible();
+});
+
+test('reader: move, find, zoom and print', async ({ app }) => {
+  const { page } = app;
+  await app.open('read', pdf('long'));
+  await expect(page.getByText('LONG-1', { exact: true })).toBeVisible();
+  await page.keyboard.press('Control+f');
+  await expect(page.getByLabel('Find in this file')).toBeFocused();
+  await page.keyboard.type('LONG-120');
+  await expect(page.getByText('1 / 1')).toBeVisible();
+  await expect(page.getByLabel('Page', { exact: true })).toHaveValue('120');
+  await page.getByLabel('Page', { exact: true }).fill('3');
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('LONG-3', { exact: true })).toBeVisible();
+  await app.button('Zoom in').click();
+
+  await app.open('delete');
+  await app.open('read', pdf('mixed'));
+  await page.evaluate(() => { window.print = () => { document.title = `printed ${document.querySelectorAll('.print-pages img').length}`; }; });
+  await app.button('Print').click();
+  await expect(page).toHaveTitle('printed 4');
+});
+
+test('phone: no sideways scrolling, in every language', async ({ app }) => {
+  const { page } = app;
+  await page.setViewportSize({ width: 360, height: 740 });
+  for (const lang of ['en', 'ms', 'zh']) {
+    await page.locator('.top-end select').selectOption(lang);
+    for (const tool of ['', 'merge', 'split', 'extract', 'organize', 'rotate', 'pdf-to-images', 'read']) {
+      await app.open(tool);
+      if (tool === 'merge') await page.locator('input[type=file]').setInputFiles([pdf('mixed'), pdf('locked')]);
+      await page.waitForTimeout(150);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth), `${lang} ${tool}`).toBeLessThanOrEqual(360);
+    }
+  }
+});
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`accessibility rules hold in ${colorScheme} mode`, async ({ app }) => {
+    const { page } = app;
+    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+    const scan = async (name: string) => {
+      const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).exclude('.pdfViewer').analyze();
+      expect(violations.map((found) => `${name}: ${found.id} ${found.nodes.map((node) => node.target.join(' ')).slice(0, 3).join(', ')}`)).toEqual([]);
+    };
+    await scan('home');
+    await app.open('merge', pdf('small'), pdf('other'), pdf('locked'), pdf('damaged'));
+    await scan('merge');
+    await app.open('organize');
+    await app.button('Page 1').click();
+    await scan('organize');
+    await app.open('split');
+    await scan('split');
+    await app.button('Cut after page 2').click();
+    await app.run('Split into 2 files');
+    await scan('result');
+    await app.open('read', pdf('small'));
+    await expect(page.getByText('SMALL-1')).toBeVisible();
+    await scan('read');
+  });
+}

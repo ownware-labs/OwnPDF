@@ -1,0 +1,23 @@
+/** Every problem a user can meet. The text for each code lives in src/i18n. */
+
+export const PROBLEMS = [
+  'unsupported', 'wrong-kind', 'empty-file', 'damaged', 'locked', 'wrong-password', 'restricted', 'too-large',
+  'no-files', 'one-more-file', 'files-need-attention', 'files-opening',
+  'pick-pages', 'cannot-remove-all', 'bad-range', 'range-outside', 'no-cuts', 'bad-number',
+  'nothing-turned', 'nothing-changed', 'no-images', 'unprotected', 'rebuilt', 'page-over-limit', 'page-too-big', 'job-failed', 'check-failed', 'out-of-memory',
+] as const;
+
+export type ProblemCode = (typeof PROBLEMS)[number];
+
+export class Problem extends Error {
+  readonly code: ProblemCode;
+  readonly detail: string;
+  constructor(code: ProblemCode, detail = '') {
+    super(detail ? `${code}: ${detail}` : code);
+    this.code = code;
+    this.detail = detail;
+  }
+}
+
+export const isProblemCode = (value: unknown): value is ProblemCode =>
+  typeof value === 'string' && (PROBLEMS as readonly string[]).includes(value);

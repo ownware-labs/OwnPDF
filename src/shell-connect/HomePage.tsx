@@ -1,0 +1,51 @@
+import { formatBytes, paperName } from '../core/format.ts';
+import { matScale } from '../core/scale.ts';
+import { sessionDocs } from '../core/session.ts';
+import { fitsTool, type Lang } from '../core/tool.ts';
+import type { Words } from '../i18n/words.ts';
+import { EmptyHero, FileHero, ToolIndex } from '../shell/Home.tsx';
+import { Paper } from '../shell/Mat.tsx';
+import { FileProblem } from '../shell/Tiles.tsx';
+import { TOOLS } from '../tools/registry.ts';
+import { PageThumb } from './PageThumb.tsx';
+import type { Work } from './useWork.ts';
+
+/** The home page shows every tool. With open files it shows only the tools that take them. */
+export function HomePage({ t, lang, work, query, over, phone, onChoose, onOpen }: {
+  t: Words; lang: Lang; work: Work; query: string; over: boolean; phone: boolean; onChoose: () => void; onOpen: (id: string) => void;
+}) {
+  const { session, send, unlock } = work;
+  const { files } = session;
+  const docs = sessionDocs(session);
+  // A file with a problem is most often a locked PDF, so it counts as one here.
+  const kinds = new Set(files.map((file) => file.facts?.kind ?? 'pdf'));
+  const tools = files.length ? TOOLS.filter((tool) => fitsTool(tool.logic.manifest, kinds)) : TOOLS;
+  const bad = files.find((file) => file.status === 'problem');
+  const first = docs[0];
+  const sheet = first?.pages[0];
+  const scale = matScale(sheet ? [sheet] : [], 45, phone ? 176 : 300);
+  const pages = docs.reduce((sum, doc) => sum + doc.pages.length, 0);
+  const size = files.reduce((sum, file) => sum + file.size, 0);
+  const other = <button type="button" className="plain" onClick={() => { send({ type: 'clear' }); onChoose(); }}>{t.otherFile}</button>;
+  return (
+    <main className="wrap">
+      {!files.length ? <EmptyHero t={t} over={over} onChoose={onChoose} /> : (
+        <FileHero over={over} title={bad ? bad.name : files.length === 1 ? files[0]!.name : t.countFiles(files.length)}
+          sheet={first && sheet && !bad ? <Paper page={sheet} turn={0} scale={scale} sheets={pages}><PageThumb fileId={first.id} page={1} width={sheet.width * scale.pxPerPoint} /></Paper> : null}>
+          {bad ? (
+            <div className="hero-problem">
+              <FileProblem t={t} problem={bad.problem ?? 'damaged'} onPassword={(password) => unlock(bad.id, password)}
+                actions={<button type="button" className="plain" onClick={() => send({ type: 'remove-file', id: bad.id })}>{t.remove}</button>} />
+            </div>
+          ) : (
+            <>
+              <p role="status">{first ? `${[t.countPages(pages), docs.length === 1 && sheet && paperName(sheet.width, sheet.height), formatBytes(size)].filter(Boolean).join(t.comma)}. ${t.toolsForFile}` : t.opening}</p>
+              <div className="hero-actions">{other}</div>
+            </>
+          )}
+        </FileHero>
+      )}
+      <ToolIndex t={t} lang={lang} tools={tools} query={query} onOpen={onOpen} />
+    </main>
+  );
+}

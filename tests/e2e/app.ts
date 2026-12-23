@@ -1,0 +1,87 @@
+import { readFileSync } from 'node:fs';
+import { basename, join } from 'node:path';
+import { expect, test as base, type Page } from '@playwright/test';
+import { unzipSync } from 'fflate';
+import { FILES, IMAGES } from '../fixtures/make.ts';
+
+export { expect };
+export const pdf = (name: string) => join(FILES, `${name}.pdf`);
+export const image = (name: string) => join(IMAGES, name);
+
+/** The app as a user sees it, after its first visit, with the network off. */
+export class App {
+  readonly page: Page;
+  constructor(page: Page) {
+    this.page = page;
+  }
+  async open(tool: string, ...files: string[]): Promise<void> {
+    await this.page.goto(`./#/${tool}`);
+    if (files.length) await this.add(...files);
+  }
+  async add(...files: string[]): Promise<void> {
+    await this.page.locator('input[type=file]').setInputFiles(files);
+    await expect(this.page.getByText('Opening', { exact: true })).toHaveCount(0);
+  }
+  /** Drops files on the page, as a user does from a folder window. */
+  async drop(...files: string[]): Promise<void> {
+    const parts = files.map((path) => ({ name: basename(path), data: readFileSync(path).toString('base64') }));
+    const transfer = await this.page.evaluateHandle((items) => {
+      const data = new DataTransfer();
+      for (const { name, data: text } of items) data.items.add(new File([Uint8Array.from(atob(text), (c) => c.charCodeAt(0))], name));
+      return data;
+    }, parts);
+    await this.page.locator('main').dispatchEvent('dragover', { dataTransfer: transfer });
+    await this.page.locator('main').dispatchEvent('drop', { dataTransfer: transfer });
+  }
+  /** The names of the tools on the home page, without the letters that some icons show. */
+  tools() {
+    return this.page.locator('.tool > span:last-child');
+  }
+  button(name: string | RegExp) {
+    return this.page.getByRole('button', { name, exact: typeof name === 'string' });
+  }
+  /** Leaves a result and closes all files. */
+  async startAgain(): Promise<void> {
+    await this.button('Start again with other files').click();
+    await expect(this.button('Choose files')).toBeVisible();
+  }
+  /** Runs the tool and waits for the result page. */
+  async run(name: string | RegExp): Promise<void> {
+    await this.button(name).click();
+    const ready = this.page.getByRole('heading', { name: /(is|are) ready$/ });
+    const failed = this.page.getByRole('alert');
+    await expect(ready.or(failed)).toBeVisible({ timeout: 30_000 });
+    expect(await failed.allTextContents(), 'error message on the screen').toEqual([]);
+  }
+  private async saved(button: string | RegExp): Promise<{ name: string; bytes: Uint8Array }> {
+    const waiting = this.page.waitForEvent('download');
+    await this.button(button).click();
+    const download = await waiting;
+    return { name: download.suggestedFilename(), bytes: new Uint8Array(readFileSync(await download.path())) };
+  }
+  file() {
+    return this.saved('Download');
+  }
+  async zip(): Promise<{ name: string; files: Record<string, Uint8Array> }> {
+    const { name, bytes } = await this.saved('Download all as ZIP');
+    return { name, files: unzipSync(bytes) };
+  }
+}
+
+export const test = base.extend<{ app: App }>({
+  app: async ({ page, context, baseURL }, use) => {
+    const outside: string[] = [];
+    const errors: string[] = [];
+    page.on('request', (request) => {
+      if (/^https?:/.test(request.url()) && !request.url().startsWith(baseURL!)) outside.push(request.url());
+    });
+    page.on('pageerror', (error) => errors.push(error.message));
+    page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
+    await page.goto('./');
+    await expect(page.getByText('Works offline')).toBeVisible({ timeout: 20_000 });
+    await context.setOffline(true);
+    await use(new App(page));
+    expect(outside, 'requests to other hosts').toEqual([]);
+    expect(errors, 'errors in the browser console').toEqual([]);
+  },
+});
