@@ -48,7 +48,10 @@ export class Reader {
   }
 
   goTo(page: number): void {
-    if (page >= 1 && page <= this.viewer.pagesCount) this.viewer.currentPageNumber = page;
+    if (!Number.isInteger(page) || page < 1 || page > this.viewer.pagesCount) return;
+    // The last search still waits to scroll to its match when that page has no text yet. It must not pull the reader back.
+    this.finder._scrollMatches = false;
+    this.viewer.currentPageNumber = page;
   }
   step(by: -1 | 1): void { this.goTo(this.viewer.currentPageNumber + by); }
   zoom(by: -1 | 1): void { if (by > 0) this.viewer.increaseScale(); else this.viewer.decreaseScale(); }

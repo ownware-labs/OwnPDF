@@ -114,6 +114,11 @@ test('reader: move, find and zoom', async ({ app }) => {
   await page.getByLabel('Page', { exact: true }).fill('3');
   await page.keyboard.press('Enter');
   await expect(page.getByText('LONG-3', { exact: true })).toBeVisible();
+  for (const wrong of ['abc', '2.5', '999']) {
+    await page.getByLabel('Page', { exact: true }).fill(wrong);
+    await page.keyboard.press('Enter');
+  }
+  await expect(page.getByText('LONG-3', { exact: true })).toBeVisible();
   await app.button('Zoom in').click();
 });
 
@@ -161,12 +166,17 @@ test('phone: the tools of the editor fit, and a finger can draw', async ({ app }
   await expectSound((await app.file()).bytes);
 });
 
+const PHASE_3 = ['ocr', 'repair', 'scan', 'compare', 'word-to-pdf', 'any-to-pdf', 'pdf-to-word', 'pdf-to-excel', 'pdf-to-powerpoint', 'pdf-to-text', 'pdf-to-markdown', 'pdf-to-pdfa'];
+
 test('phone: no sideways scrolling, in every language', async ({ app }) => {
   const { page } = app;
+  test.setTimeout(90_000);
+  // The tools for Office files ask for their pack.
+  await page.context().setOffline(false);
   await page.setViewportSize({ width: 360, height: 740 });
   for (const lang of ['en', 'ms', 'zh']) {
     await page.locator('.top-end select').selectOption(lang);
-    for (const tool of ['', 'merge', 'split', 'extract', 'organize', 'rotate', 'pdf-to-images', 'read', 'crop', 'compress', 'edit', 'fill-forms', 'create-forms', 'page-numbers', 'watermark', 'flatten', 'protect', 'unlock', 'sign']) {
+    for (const tool of ['', 'merge', 'split', 'extract', 'organize', 'rotate', 'pdf-to-images', 'read', 'crop', 'compress', 'edit', 'fill-forms', 'create-forms', 'page-numbers', 'watermark', 'flatten', 'protect', 'unlock', 'sign', ...PHASE_3]) {
       await app.open(tool);
       if (tool === 'merge') await page.locator('input[type=file]').setInputFiles([pdf('mixed'), pdf('locked')]);
       if (tool === 'crop') await app.add(pdf('questions'));
@@ -223,5 +233,28 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await page.getByLabel('Your name').fill('Mei');
     await app.button('Put on the page').click();
     await scan('selected mark');
+  });
+
+  test(`accessibility rules hold in the conversion tools in ${colorScheme} mode`, async ({ app }) => {
+    const { page } = app;
+    test.setTimeout(90_000);
+    await page.context().setOffline(false);
+    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+    const scan = async (name: string) => {
+      await page.waitForTimeout(200);
+      const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+      expect.soft(violations.map((found) => `${name}: ${found.id} ${found.nodes.map((node) => node.html.slice(0, 160)).slice(0, 3).join(', ')}`)).toEqual([]);
+    };
+    for (const tool of PHASE_3) {
+      await app.open(tool);
+      await scan(`${tool}, start`);
+    }
+    await app.open('pdf-to-text', pdf('risky'));
+    for (const tool of PHASE_3.filter((name) => !['scan', 'compare', 'word-to-pdf', 'any-to-pdf'].includes(name))) {
+      await app.open(tool);
+      await scan(tool);
+    }
+    await app.run('Make PDF/A');
+    await scan('result with notes');
   });
 }

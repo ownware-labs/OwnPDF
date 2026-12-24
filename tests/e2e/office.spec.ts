@@ -157,6 +157,32 @@ test('files that cannot be used say why, and do not stop the others', async ({ a
   expect(await words((await app.file()).bytes)).toContain('Ink, blue');
 });
 
+test('an Apple file gives the PDF inside it, and a locked file says what to do', async ({ app }) => {
+  await start(app, 'any-to-pdf');
+  // The upper folder of the old Office format, with the two names that a locked file has.
+  const locked = new Uint8Array(1536);
+  const view = new DataView(locked.buffer);
+  locked.set([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]);
+  for (const [at, value] of [[24, 0x3e], [26, 3], [28, 0xfffe], [30, 9], [32, 6]] as const) view.setUint16(at, value, true);
+  for (const [at, value] of [[44, 1], [48, 1], [56, 4096], [60, -2], [68, -2], [76, 0]] as const) view.setInt32(at, value, true);
+  locked.fill(255, 80, 1024);
+  view.setInt32(512, -3, true);
+  view.setInt32(516, -2, true);
+  for (const [i, name] of ['Root Entry', 'EncryptionInfo', 'EncryptedPackage'].entries()) {
+    const entry = 1024 + i * 128;
+    [...name].forEach((letter, at) => view.setUint16(entry + at * 2, letter.charCodeAt(0), true));
+    view.setUint16(entry + 64, name.length * 2 + 2, true);
+    locked[entry + 66] = i ? 2 : 5;
+  }
+  await give(app.page, upload('letter.pages', zipSync({ 'QuickLook/Preview.pdf': bytes(pdf('small')), 'Index/Document.iwa': strToU8('x') })), upload('secret.docx', locked));
+  await expect(app.page.locator('.file', { hasText: 'secret.docx' })).toContainText(/password/i);
+  await app.page.locator('.file', { hasText: 'secret.docx' }).getByRole('button', { name: 'Remove' }).click();
+  await app.run(/^Make/);
+  const { name, bytes: made } = await app.file();
+  expect(name).toBe('letter.pdf');
+  expect((await expectSound(made)).text[0]).toContain('SMALL-1');
+});
+
 test('on a simple host the pack loads on request, survives a restart, and works without a network', async ({ browser, browserName }) => {
   test.skip(browserName !== 'chromium', 'Only Chromium treats a name under localhost as this computer');
   const host = await plainHost();
