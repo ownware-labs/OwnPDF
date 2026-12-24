@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { readCff } from '../fonts/cff.ts';
 import type { QpdfJson } from '../qpdfArgs.ts';
 import { toArchive } from './archive.ts';
-import { cleanPage, cleanRoot, keepNotes } from './clean.ts';
+import { cleanPage, cleanRoot, hasGoodSize, keepNotes } from './clean.ts';
 import { Colors, isGoodProfile } from './colors.ts';
 import { isPlainJpx } from './jpx.ts';
 import type { Level } from './level.ts';
@@ -128,6 +128,18 @@ describe('the clean-up', () => {
     expect(objects.dict('8 0 R')).toMatchObject({ '/Contents': 'u:Hello', '/F': 28 });
     expect(objects.dict('8 0 R')).not.toHaveProperty('/Popup');
     expect(Object.keys(page)).not.toContain('/AA');
+  });
+  it('gives a page its own copy of what it takes from its parent', () => {
+    const objects = build('', {}, { '2 0 R': { '/Type': '/Pages', '/Kids': ['3 0 R'], '/Rotate': 90, '/Parent': '5 0 R', '/MediaBox': [0, 0, 9, 9] }, '5 0 R': { '/CropBox': [1, 1, 8, 8] } });
+    const page = objects.dict('3 0 R')!;
+    cleanPage(objects, page);
+    expect(page).toMatchObject({ '/Rotate': 90, '/CropBox': [1, 1, 8, 8], '/MediaBox': [0, 0, 595, 842] });
+  });
+  it('knows the sizes that the standard allows', () => {
+    const check = (page: Dict) => { const objects = build('', {}, {}, {}, page); return [hasGoodSize(objects, objects.dict('3 0 R')!), '/TrimBox' in objects.dict('3 0 R')!]; };
+    expect(check({ '/TrimBox': [0, 0, 100, 100] })).toEqual([true, true]);
+    expect(check({ '/TrimBox': [0, 0, 1, 100] })).toEqual([true, false]);
+    expect(check({ '/MediaBox': [0, 0, 20_000, 100] })).toEqual([false, false]);
   });
   it('lets a note stay apart from the page', () => {
     const objects = build('', {}, { '5 0 R': { '/Subtype': '/Text', '/Rect': [0, 0, 9, 9], '/AP': {} }, '6 0 R': { '/Subtype': '/Square', '/Rect': [0, 0, 9, 9], '/AP': {} } });

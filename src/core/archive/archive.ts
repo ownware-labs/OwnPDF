@@ -1,4 +1,4 @@
-import { cleanPage, cleanRoot } from './clean.ts';
+import { cleanPage, cleanRoot, hasGoodSize } from './clean.ts';
 import { Colors } from './colors.ts';
 import { FontCheck } from './fontCheck.ts';
 import type { Level } from './level.ts';
@@ -37,7 +37,7 @@ export function toArchive(objects: PdfObjects, pages: Value[], { level, now, sta
   const faults = pages.map((ref) => {
     const page = objects.dict(ref)!;
     cleanPage(objects, page);
-    return check.check(page);
+    return hasGoodSize(objects, page) ? check.check(page) : 'content';
   });
   check.prune();
   root['/Metadata'] = objects.add({ '/Type': '/Metadata', '/Subtype': '/XML' }, bytes(archiveXmp(about, level, now)));

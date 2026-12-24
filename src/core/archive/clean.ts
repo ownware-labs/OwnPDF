@@ -41,7 +41,35 @@ function settleNote(objects: PdfObjects, note: Dict): void {
   Object.assign(note, { '/AP': { '/N': drawing }, '/F': PRINTS + KEEPS_SIZE });
 }
 
+const FROM_PARENT = ['/Resources', '/MediaBox', '/CropBox', '/Rotate'];
+/** The shortest and the longest side that the standard allows, in points. */
+const [SHORTEST, LONGEST] = [3, 14_400];
+
+const copyOf = (value: Value): Value => JSON.parse(JSON.stringify(value)) as Value;
+
+/** A page can take some settings from the list that it belongs to. Here it gets its own copy. */
+function takeFromParent(objects: PdfObjects, page: Dict): void {
+  for (const key of FROM_PARENT) {
+    let parent = objects.dict(page['/Parent']);
+    for (let i = 0; i < OLDEST_TREE && parent && page[key] === undefined; i += 1) {
+      if (parent[key] !== undefined) page[key] = copyOf(parent[key]);
+      parent = objects.dict(parent['/Parent']);
+    }
+  }
+}
+
+/** False: the page is too small or too large for an archive file. */
+export function hasGoodSize(objects: PdfObjects, page: Dict): boolean {
+  const fits = (key: string): boolean => {
+    const [left = 0, bottom = 0, right = 0, top = 0] = objects.list(page[key]).map((value) => objects.number(value) ?? 0);
+    return [Math.abs(right - left), Math.abs(top - bottom)].every((side) => side >= SHORTEST && side <= LONGEST);
+  };
+  for (const key of ['/TrimBox', '/BleedBox', '/ArtBox']) if (page[key] && !fits(key)) delete page[key];
+  return fits('/MediaBox') && (!page['/CropBox'] || fits('/CropBox'));
+}
+
 export function cleanPage(objects: PdfObjects, page: Dict): void {
+  takeFromParent(objects, page);
   for (const key of Object.keys(page)) if (!PAGE_KEYS.has(key)) delete page[key];
   const links = objects.list(page['/Annots']).filter((value) => {
     const link = objects.dict(value);
