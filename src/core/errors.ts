@@ -13,6 +13,7 @@ export const PROBLEMS = [
   'pick-language', 'has-text', 'nothing-read', 'hard-to-read',
   'no-fault', 'repaired', 'pages-lost', 'pages-weak',
   'comparing', 'no-changes',
+  'pages-drawn', 'files-dropped', 'archive-failed',
   'no-paper', 'camera-refused', 'camera-missing', 'camera-busy',
 ] as const;
 

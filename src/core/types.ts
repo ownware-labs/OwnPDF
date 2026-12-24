@@ -1,3 +1,4 @@
+import type { Level } from './archive/level.ts';
 import type { Comparison } from './compare/comparison.ts';
 import type { Squeeze } from './compress.ts';
 import type { ExportTarget } from './export/target.ts';
@@ -122,6 +123,7 @@ export type Plan =
   | { kind: 'export'; outputs: FileOutput[]; target: ExportTarget; archive: string }
   /** "turn": pages that stand on their side are turned upright. */
   | { kind: 'ocr'; outputs: FileOutput[]; languages: OcrLanguage[]; which: OcrPages; turn: boolean; archive: string }
+  | { kind: 'archive'; outputs: FileOutput[]; level: Level; archive: string }
   | { kind: 'repair'; outputs: FileOutput[]; archive: string }
   | { kind: 'compare'; outputs: [CompareOutput]; archive: string }
   /** "straighten": finds the paper in each photo and makes it a straight page. */

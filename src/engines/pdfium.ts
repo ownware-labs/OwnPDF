@@ -169,8 +169,8 @@ export class PdfiumDoc {
     }
   }
 
-  /** Draws a page on white. The scale is in pixels for one PDF point. "without" leaves out the level text. */
-  async render(page: number, scale: number, without?: 'text'): Promise<ImageData> {
+  /** Draws a page on white. The scale is in pixels for one PDF point. "without" leaves out the level text, or the notes and comments. */
+  async render(page: number, scale: number, without?: 'text' | 'comments'): Promise<ImageData> {
     for (;;) {
       if (!this.doc) throw new Problem('job-failed', 'closed');
       const image = this.draw(page, scale, without);
@@ -186,9 +186,9 @@ export class PdfiumDoc {
     }
   }
 
-  private draw(page: number, scale: number, without?: 'text'): ImageData {
+  private draw(page: number, scale: number, without?: 'text' | 'comments'): ImageData {
     return this.withPage(page, (handle) => {
-      if (without) hidePageText(this.lib, this.doc, handle);
+      if (without === 'text') hidePageText(this.lib, this.doc, handle);
       const width = Math.max(1, Math.round(this.lib.FPDF_GetPageWidthF(handle) * scale));
       const height = Math.max(1, Math.round(this.lib.FPDF_GetPageHeightF(handle) * scale));
       if (width > MAX_SIDE || height > MAX_SIDE || width * height > MAX_PIXELS) throw new Problem('page-too-big', `page ${page}`);
@@ -196,9 +196,9 @@ export class PdfiumDoc {
       if (!bitmap) throw new Problem('out-of-memory');
       try {
         this.lib.FPDFBitmap_FillRect(bitmap, 0, 0, width, height, 0xffffffff);
-        this.lib.FPDF_RenderPageBitmap(bitmap, handle, 0, 0, width, height, 0, RENDER_ANNOTATIONS | RENDER_RGBA);
+        this.lib.FPDF_RenderPageBitmap(bitmap, handle, 0, 0, width, height, 0, (without === 'comments' ? 0 : RENDER_ANNOTATIONS) | RENDER_RGBA);
         // The call above leaves out form fields and their values.
-        this.lib.FPDF_FFLDraw(this.form, bitmap, handle, 0, 0, width, height, 0, RENDER_ANNOTATIONS | RENDER_RGBA);
+        if (without !== 'comments') this.lib.FPDF_FFLDraw(this.form, bitmap, handle, 0, 0, width, height, 0, RENDER_ANNOTATIONS | RENDER_RGBA);
         const at = this.lib.FPDFBitmap_GetBuffer(bitmap);
         return new ImageData(new Uint8ClampedArray(heap(this.lib).slice(at, at + width * height * 4).buffer), width, height);
       } finally {

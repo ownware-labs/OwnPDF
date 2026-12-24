@@ -1,4 +1,5 @@
 import type { Plan } from '../core/types.ts';
+import { writeArchive } from './archive.ts';
 import { assemble, imagesToPdf, splitSize } from './assemble.ts';
 import { writeReport } from './compareReport.ts';
 import { compress } from './compress.ts';
@@ -38,6 +39,7 @@ function carryOut({ plan, files, pictures, home }: Extract<JobRequest, { type: '
     case 'office': return documentsToPdf(plan, files, home, report);
     case 'export': return exportFiles(plan, files, report);
     case 'ocr': return readScans(plan, files, report);
+    case 'archive': return writeArchive(plan, files, report);
     case 'repair': return repair(plan, files, report);
     case 'compare': return writeReport(plan, files, report);
     case 'scan': return scanPhotos(plan, files, report);

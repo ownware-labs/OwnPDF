@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { crc32, deflateSync } from 'node:zlib';
-import { PDFDocument, PDFName, PDFString, StandardFonts, degrees, rgb } from '@cantoo/pdf-lib';
+import { PDFDict, PDFDocument, PDFName, PDFString, StandardFonts, cmyk, degrees, rgb, type PDFPage } from '@cantoo/pdf-lib';
 import fontkit from '@cantoo/fontkit';
 import { qpdf } from '../qpdf.ts';
 
@@ -301,6 +301,37 @@ async function comments(): Promise<PDFDocument> {
   return pdf;
 }
 
+/** Uses much that an archive file must not hold: scripts, an attached file, a font that is not inside, print colors and layers without a name. */
+async function risky(): Promise<PDFDocument> {
+  const pdf = await text('RISKY', 4);
+  const { context } = pdf;
+  pdf.registerFontkit(fontkit as unknown as Parameters<PDFDocument['registerFontkit']>[0]);
+  const own = await pdf.embedFont(readFileSync('node_modules/@expo-google-fonts/noto-sans/400Regular/NotoSans_400Regular.ttf'), { subset: true });
+  const [first, second, third, fourth] = pdf.getPages() as [PDFPage, PDFPage, PDFPage, PDFPage];
+  first.drawText('Résumé with an own font', { x: 40, y: 300, size: 18, font: own });
+  second.drawRectangle({ x: 40, y: 200, width: 200, height: 100, color: cmyk(0.1, 0.9, 0.8, 0), opacity: 0.5 });
+  const add = (page: PDFPage, content: string) => page.node.addContentStream(context.register(context.stream(content)));
+  const list = (page: PDFPage, kind: string, name: string, value: object) => {
+    const resources = page.node.Resources()!;
+    const entries = resources.lookupMaybe(PDFName.of(kind), PDFDict) ?? context.obj({});
+    entries.set(PDFName.of(name), context.obj(value as never));
+    resources.set(PDFName.of(kind), entries);
+  };
+  list(third, 'Font', 'Lost', { Type: 'Font', Subtype: 'Type1', BaseFont: 'Lostfont', Encoding: 'WinAnsiEncoding', FirstChar: 32, LastChar: 126, Widths: Array.from({ length: 95 }, () => 600) });
+  add(third, 'BT /Lost 20 Tf 40 300 Td (LOSTFONT words) Tj ET');
+  const layer = context.register(context.obj({ Type: 'OCG', Name: PDFString.of('Draft') }));
+  list(fourth, 'Properties', 'Layer', layer);
+  add(fourth, '/OC /Layer BDC 0 0 1 rg 40 200 90 60 re f EMC');
+  const link = (action: object) => context.register(context.obj({ Type: 'Annot', Subtype: 'Link', Rect: [40, 40, 200, 60], A: action as never }));
+  fourth.node.set(PDFName.of('Annots'), context.obj([link({ S: 'URI', URI: PDFString.of('https://example.org/') }), link({ S: 'JavaScript', JS: PDFString.of('app.alert(1)') })]));
+  pdf.catalog.set(PDFName.of('OCProperties'), context.obj({ OCGs: [layer], D: { Order: [], AS: [] } }));
+  pdf.catalog.set(PDFName.of('OpenAction'), context.obj({ S: 'JavaScript', JS: PDFString.of('app.alert(2)') }));
+  pdf.addJavaScript('start', 'app.alert(3)');
+  await pdf.attach(new TextEncoder().encode('The text of the attached file'), 'notes.txt', { mimeType: 'text/plain', description: 'Notes', creationDate: new Date(0), modificationDate: new Date(0) });
+  pdf.setAuthor('Meranti & Sons');
+  return pdf;
+}
+
 async function heavy(): Promise<PDFDocument> {
   const pdf = await text('HEAVY', 2);
   const large = await pdf.embedPng(photo(1500, 2000));
@@ -331,6 +362,7 @@ export async function makeFixtures(): Promise<void> {
   save('heavy.pdf', await (await heavy()).save());
   save('colours.pdf', colours());
   save('comments.pdf', await (await comments()).save());
+  save('risky.pdf', await (await risky()).save());
   const lock = async (...args: string[]): Promise<Uint8Array> => {
     const own = args.filter((arg) => arg !== '--object-streams=disable');
     return (await qpdf({ 'in.pdf': small }, ['in.pdf', ...(own.length < args.length ? ['--object-streams=disable'] : []), '--encrypt', ...own, '--', 'out.pdf'])).out!;

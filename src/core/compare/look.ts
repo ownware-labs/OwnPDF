@@ -14,7 +14,7 @@ const FEWEST = 3;
 const MOST = 60;
 
 /** Reads the darkest and lightest value around a pixel. A letter that moved by a part of a pixel stays between them. */
-function isNear({ width, height, data }: Pixels, x: number, y: number, channel: number, value: number): boolean {
+function isNear({ width, height, data }: Pixels, x: number, y: number, channel: number, value: number, least: number): boolean {
   let [low, high] = [255, 0];
   for (let j = y - 1; j <= y + 1; j += 1) {
     for (let i = x - 1; i <= x + 1; i += 1) {
@@ -23,16 +23,16 @@ function isNear({ width, height, data }: Pixels, x: number, y: number, channel: 
       if (other > high) high = other;
     }
   }
-  return value >= low - LEAST && value <= high + LEAST;
+  return value >= low - least && value <= high + least;
 }
 
-function isSame(a: Pixels, b: Pixels, x: number, y: number): boolean {
+function isSame(a: Pixels, b: Pixels, x: number, y: number, least: number): boolean {
   const at = x < a.width && y < a.height ? (y * a.width + x) * 4 : -1;
   const other = x < b.width && y < b.height ? (y * b.width + x) * 4 : -1;
   for (let channel = 0; channel < 3; channel += 1) {
     const one = at < 0 ? 255 : a.data[at + channel]!;
     const two = other < 0 ? 255 : b.data[other + channel]!;
-    if (Math.abs(one - two) > LEAST && !(isNear(b, x, y, channel, one) && isNear(a, x, y, channel, two))) return false;
+    if (Math.abs(one - two) > least && !(isNear(b, x, y, channel, one, least) && isNear(a, x, y, channel, two, least))) return false;
   }
   return true;
 }
@@ -71,12 +71,12 @@ function merged(boxes: Area[]): Area[] {
   return out;
 }
 
-/** The places that look different, in points. "scale" is the number of pixels for one point. */
-export function differentAreas(a: Pixels, b: Pixels, scale: number): Area[] {
+/** The places that look different, in points. "scale" is the number of pixels for one point. A color can differ by "least" steps of 255. */
+export function differentAreas(a: Pixels, b: Pixels, scale: number, least = LEAST): Area[] {
   const [width, height] = [Math.max(a.width, b.width), Math.max(a.height, b.height)];
   const [cols, rows] = [Math.ceil(width / SQUARE), Math.ceil(height / SQUARE)];
   const counts = new Uint16Array(cols * rows);
-  for (let y = 0; y < height; y += 1) for (let x = 0; x < width; x += 1) if (!isSame(a, b, x, y)) counts[Math.floor(y / SQUARE) * cols + Math.floor(x / SQUARE)]! += 1;
+  for (let y = 0; y < height; y += 1) for (let x = 0; x < width; x += 1) if (!isSame(a, b, x, y, least)) counts[Math.floor(y / SQUARE) * cols + Math.floor(x / SQUARE)]! += 1;
   const boxes = merged(boxesOf(counts, cols, rows));
   const few = boxes.length > MOST ? [boxes.reduce(both)] : boxes;
   const side = SQUARE / scale;

@@ -10,11 +10,11 @@ import { OUT, checked, eachWhole } from './sources.ts';
 const QUALITY = 88;
 const DRAWN = '/drawn.pdf';
 
-/** Makes form answers and comments a fixed part of the page. Links stay. */
-export function flattenMarks(qpdf: Qpdf, path: string): Uint8Array<ArrayBuffer> {
+/** Makes form answers and comments a fixed part of the page. Links stay. "change" is a change file that comes first. */
+export function flattenMarks(qpdf: Qpdf, path: string, change?: string): Uint8Array<ArrayBuffer> {
   const { acroform } = readJson(qpdf, path, ['--json-key=acroform']);
   // Some files leave the drawing of their answers to the reader. qpdf must draw them first.
-  qpdf.run([path, ...(acroform?.needappearances ? ['--generate-appearances'] : []), '--flatten-annotations=all', '--object-streams=generate', OUT]);
+  qpdf.run([path, ...(change ? [`--update-from-json=${change}`] : []), ...(acroform?.needappearances ? ['--generate-appearances'] : []), '--flatten-annotations=all', '--object-streams=generate', OUT]);
   return qpdf.read(OUT);
 }
 
