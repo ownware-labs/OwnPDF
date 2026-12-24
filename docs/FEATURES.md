@@ -175,7 +175,7 @@ Phase 1 was tested on 2026-12-23, and Phases 2 and 3 on 2026-12-24. "Weak" in th
 
 **Compare**
 
-34. "Words" compares the text. It does not see changes of fonts or colors. Text that moved shows as removed and added. Scans need "Make text searchable" first.
+34. "Words" compares the text. It does not see changes of fonts or colors. Text that only runs on to the next page is no difference. A paragraph that moved to another place shows as removed and added. Scans need "Make text searchable" first.
 35. "Look" compares page by page, so text that moved to another page shows as different. The tool has no search box for the text of the two files.
 36. In the report, a letter that no bundled font has shows as "?".
 
