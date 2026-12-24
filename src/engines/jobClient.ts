@@ -1,9 +1,10 @@
 import { Problem } from '../core/errors.ts';
-import type { JobNote, JobReply, JobRequest, OutputFile } from './protocol.ts';
+import type { Note } from '../core/session.ts';
+import type { JobReply, JobRequest, OutputFile } from './protocol.ts';
 
 export interface RunningJob {
   /** Resolves to null when the user cancels. */
-  result: Promise<{ files: OutputFile[]; notes: JobNote[] } | null>;
+  result: Promise<{ files: OutputFile[]; notes: Note[] } | null>;
   cancel: () => void;
 }
 
@@ -11,7 +12,7 @@ export interface RunningJob {
 export function startJob(request: JobRequest, onProgress: (done: number, total: number) => void): RunningJob {
   const worker = new Worker(new URL('./job.worker.ts', import.meta.url), { type: 'module' });
   let cancel = () => {};
-  const result = new Promise<{ files: OutputFile[]; notes: JobNote[] } | null>((resolve, reject) => {
+  const result = new Promise<{ files: OutputFile[]; notes: Note[] } | null>((resolve, reject) => {
     cancel = () => resolve(null);
     worker.onmessage = (event: MessageEvent<JobReply>) => {
       const reply = event.data;

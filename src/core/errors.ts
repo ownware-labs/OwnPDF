@@ -1,7 +1,7 @@
 /** Every problem a user can meet. The text for each code lives in src/i18n. */
 
 export const PROBLEMS = [
-  'unsupported', 'wrong-kind', 'empty-file', 'damaged', 'locked', 'wrong-password', 'restricted', 'too-large',
+  'unsupported', 'wrong-kind', 'empty-file', 'damaged', 'needs-repair', 'locked', 'wrong-password', 'restricted', 'too-large',
   'no-files', 'one-more-file', 'files-need-attention', 'files-opening',
   'pick-pages', 'cannot-remove-all', 'bad-range', 'range-outside', 'no-cuts', 'bad-number',
   'nothing-turned', 'nothing-changed', 'no-images', 'unprotected', 'rebuilt', 'page-over-limit', 'page-too-big', 'job-failed', 'check-failed', 'out-of-memory',
@@ -11,6 +11,7 @@ export const PROBLEMS = [
   'reading-fields', 'no-fields', 'nothing-filled', 'answer-long', 'already-small', 'over-target',
   'no-text', 'some-no-text', 'no-tables', 'slides-pictures',
   'pick-language', 'has-text', 'nothing-read', 'hard-to-read',
+  'no-fault', 'repaired', 'pages-lost', 'pages-weak',
 ] as const;
 
 export type ProblemCode = (typeof PROBLEMS)[number];

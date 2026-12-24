@@ -19,6 +19,8 @@ export interface FileFacts {
   pages: PageFacts[];
   guard: Guard;
   printable: boolean;
+  /** The file is damaged. Its pages come from the parts that are left, and only a tool that mends files can use it. */
+  rescued?: boolean;
 }
 
 /** A file that is open and ready for a tool. */
@@ -114,4 +116,5 @@ export type Plan =
   | { kind: 'office'; outputs: OfficeOutput[]; settings: OfficeSettings; archive: string }
   | { kind: 'export'; outputs: FileOutput[]; target: ExportTarget; archive: string }
   /** "turn": pages that stand on their side are turned upright. */
-  | { kind: 'ocr'; outputs: FileOutput[]; languages: OcrLanguage[]; which: OcrPages; turn: boolean; archive: string };
+  | { kind: 'ocr'; outputs: FileOutput[]; languages: OcrLanguage[]; which: OcrPages; turn: boolean; archive: string }
+  | { kind: 'repair'; outputs: FileOutput[]; archive: string };

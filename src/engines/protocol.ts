@@ -1,5 +1,6 @@
 import type { ProblemCode } from '../core/errors.ts';
 import type { FormField } from '../core/forms.ts';
+import type { Note } from '../core/session.ts';
 import type { FileFacts, FileFormat, FileKind, Plan } from '../core/types.ts';
 
 /** Messages between the page and its two kinds of worker. */
@@ -17,16 +18,15 @@ export interface JobFile { id: string; name: string; kind: FileKind; format: Fil
 export interface JobPicture { id: string; blob: Blob }
 /** "password" opens the new file. "before" is the size of the original, for a tool that makes files smaller. */
 export interface OutputFile { name: string; blob: Blob; pages: number | null; password?: string; before?: number }
-export interface JobNote { code: ProblemCode; detail: string }
 /** "home" is the address of the app. The Office pack is below it. */
 export type JobRequest = { type: 'run'; plan: Plan; files: JobFile[]; pictures: JobPicture[]; home: string } | { type: 'zip'; files: OutputFile[] };
 export type JobReply =
   | { type: 'progress'; done: number; total: number }
-  | { type: 'done'; files: OutputFile[]; notes: JobNote[] }
+  | { type: 'done'; files: OutputFile[]; notes: Note[] }
   | { type: 'failed'; problem: ProblemCode; detail: string };
 
 /** What a job reports while it runs. */
 export interface JobReport {
   progress: (done: number, total: number) => void;
-  note: (code: ProblemCode, detail: string) => void;
+  note: (code: ProblemCode, detail: string, about?: Pick<Note, 'pages' | 'count'>) => void;
 }

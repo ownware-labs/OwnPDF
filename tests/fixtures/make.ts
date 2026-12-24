@@ -278,6 +278,18 @@ export async function makeFixtures(): Promise<void> {
   save('wrong-table.pdf', Buffer.from(Buffer.from(plain).toString('latin1').replace(/startxref\n\d+/, 'startxref\n7'), 'latin1'));
   const locked = Buffer.from(await lock(`--user-password=${USER_PASSWORD}`, `--owner-password=${OWNER_PASSWORD}`, '--bits=256', '--object-streams=disable')).toString('latin1');
   save('locked-wrong-table.pdf', Buffer.from(locked.replace(/startxref\n\d+/, 'startxref\n7'), 'latin1'));
+  // Files that a download left without their end. One keeps its objects in the open, the other packs them for the web.
+  const cut = async (name: string, share: number, ...args: string[]) => {
+    const { out } = await qpdf({ 'in.pdf': readFileSync(join(FILES, `${name}.pdf`)) }, ['in.pdf', ...args, 'out.pdf']);
+    save(`cut-${name}.pdf`, out!.slice(0, Math.floor(out!.length * share)));
+  };
+  await cut('chinese', 0.6, '--object-streams=disable');
+  await cut('long', 0.6, '--object-streams=generate', '--linearize');
+  await cut('form', 0.99, '--object-streams=disable');
+  // The index is right, but some bytes in the middle of a picture are wrong.
+  const spoiled = Buffer.from(readFileSync(join(FILES, 'colours.pdf')));
+  spoiled.fill(0x55, spoiled.indexOf('/Subtype /Image') + 260, spoiled.indexOf('/Subtype /Image') + 300);
+  save('spoiled.pdf', spoiled);
   save('empty.pdf', '');
   save('notes.txt.pdf', 'This is not a PDF file.');
   save('done', '');

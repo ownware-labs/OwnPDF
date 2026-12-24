@@ -33,6 +33,8 @@ export interface Manifest {
   writesFile: boolean;
   /** The user can name the new file when there is only one. */
   nameable: boolean;
+  /** The tool takes damaged files. */
+  mends?: boolean;
   /** The tool needs the Office pack, which the user loads once. */
   needsOffice?: boolean;
 }

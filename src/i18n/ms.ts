@@ -24,6 +24,7 @@ export const ms: Words = {
     'wrong-kind': { title: 'Alat ini tidak dapat menggunakan jenis fail ini', help: 'Buang fail ini, atau buka dengan alat lain.' },
     'empty-file': { title: 'Fail ini kosong', help: 'Tiada data di dalamnya. Salin semula dari tempat asalnya.' },
     damaged: { title: 'Fail ini rosak', help: 'Kandungannya tidak dapat dibaca. Salin atau muat turun semula jika boleh.' },
+    'needs-repair': { title: 'Fail ini rosak', help: 'Sebahagian halamannya masih ada. Buka dengan Baiki PDF untuk menyelamatkannya.' },
     locked: { title: 'Fail ini ada kata laluan', help: 'Masukkan kata laluan untuk menambah fail. OwnPDF tidak menyimpannya.' },
     'wrong-password': { title: 'Kata laluan itu tidak membuka fail ini', help: 'Semak huruf besar dan cuba lagi.' },
     restricted: { title: 'Pemilik mengehadkan fail ini', help: 'Anda boleh membacanya. Untuk membuat fail baharu daripadanya, masukkan kata laluan pemilik.' },
@@ -84,6 +85,10 @@ export const ms: Words = {
     'has-text': { title: 'Fail ini sudah ada teks', help: 'Anda sudah boleh mencari dan menyalinnya. Untuk membaca perkataan dalam gambarnya juga, pilih semua halaman.' },
     'nothing-read': { title: 'Tiada teks dapat dibaca', help: 'Gambar itu mungkin tiada teks, menggunakan bahasa yang tidak dipilih, atau tulisan tangan.' },
     'hard-to-read': { title: 'Sesetengah halaman sukar dibaca', help: 'Semak perkataannya sebelum digunakan. Imbasan yang lebih jelas memberi teks yang lebih baik.' },
+    'no-fault': { title: 'Fail ini tiada kerosakan', help: 'Semua bahagiannya dapat dibaca. Fail baharu ialah salinan yang bersih. Jika program PDF anda masih menolaknya, fail itu mungkin memerlukan kata laluan atau program yang lebih baharu.' },
+    repaired: { title: 'Fail telah dibaiki', help: 'Fail ini rosak, tetapi semua halamannya masih ada. Semak fail baharu sebelum anda memadam fail asal.' },
+    'pages-lost': { title: 'Sesetengah halaman hilang', help: 'Halaman itu tidak lagi ada di dalam fail yang rosak. Cari salinan lain jika anda memerlukannya.' },
+    'pages-weak': { title: 'Sesetengah halaman tidak lengkap', help: 'Teks, huruf atau gambar mungkin hilang pada halaman itu.' },
   },
   archiveSkipped: 'Sebahagian fail dalam fail ZIP ditinggalkan, kerana OwnPDF tidak dapat membaca jenisnya.',
   office: {

@@ -8,7 +8,9 @@ import { flatten } from './flatten.ts';
 import { readScans } from './ocr.ts';
 import { documentsToPdf } from './office.ts';
 import { extractPictures, renderPages } from './pictures.ts';
-import type { JobNote, JobReply, JobReport, JobRequest, OutputFile } from './protocol.ts';
+import type { Note } from '../core/session.ts';
+import type { JobReply, JobReport, JobRequest, OutputFile } from './protocol.ts';
+import { repair } from './repair.ts';
 import { secure } from './security.ts';
 import { crop, stamp } from './stamp.ts';
 import { zipFiles } from './zip.ts';
@@ -34,6 +36,7 @@ function carryOut({ plan, files, pictures, home }: Extract<JobRequest, { type: '
     case 'office': return documentsToPdf(plan, files, home, report);
     case 'export': return exportFiles(plan, files, report);
     case 'ocr': return readScans(plan, files, report);
+    case 'repair': return repair(plan, files, report);
   }
 }
 
@@ -42,14 +45,14 @@ const losesProtection = (plan: Plan, files: OutputFile[]): boolean => plan.kind 
 
 self.onmessage = async (event: MessageEvent<JobRequest>) => {
   const request = event.data;
-  const notes: JobNote[] = [];
+  const notes: Note[] = [];
   try {
     if (request.type === 'zip') {
       const blob = await zipFiles(request.files, progress);
       send({ type: 'done', files: [{ name: '', blob, pages: null }], notes });
       return;
     }
-    const files = await carryOut(request, { progress, note: (code, detail) => void notes.push({ code, detail }) });
+    const files = await carryOut(request, { progress, note: (code, detail, about) => void notes.push({ code, detail, ...about }) });
     if (losesProtection(request.plan, files)) for (const file of request.files) if (file.guarded) notes.push({ code: 'unprotected', detail: file.name });
     send({ type: 'done', files, notes });
   } catch (error) {

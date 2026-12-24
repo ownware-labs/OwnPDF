@@ -8,6 +8,8 @@ export interface Qpdf {
   remove: (path: string) => void;
   /** Runs one command. Exit code 3 means "done, with warnings". Anything else above zero throws. */
   run: (args: string[]) => void;
+  /** "weak": qpdf can read the file, but it found faults. */
+  check: (path: string, password: string) => 'good' | 'weak' | 'bad';
   /** Reads every object of a file. */
   canRead: (path: string, password: string) => boolean;
 }
@@ -28,13 +30,20 @@ export async function openQpdf(): Promise<Qpdf> {
   } finally {
     Object.assign(console, { log, error });
   }
-  const run = (args: string[]): void => {
+  const call = (args: string[]): number => {
     lines.length = 0;
-    const code = module.callMain(args);
+    return module.callMain(args);
+  };
+  const run = (args: string[]): void => {
+    const code = call(args);
     if (code !== 0 && code !== 3) throw new Problem('damaged', lines.slice(-3).join(' | ').replaceAll(/\S*this\.program: /g, ''));
   };
   return {
     run,
+    check(path, password) {
+      const code = call([`--password=${password}`, '--check', path]);
+      return code === 0 ? 'good' : code === 3 ? 'weak' : 'bad';
+    },
     canRead(path, password) {
       try {
         run([`--password=${password}`, path, '/probe.pdf']);

@@ -27,6 +27,7 @@ export const en: Words = {
     'wrong-kind': { title: 'This tool cannot use this type of file', help: 'Remove it, or open it with another tool.' },
     'empty-file': { title: 'This file is empty', help: 'It holds no data. Copy it again from where it came from.' },
     damaged: { title: 'This file is damaged', help: 'Its contents cannot be read. Copy or download it again if you can.' },
+    'needs-repair': { title: 'This file is damaged', help: 'Some of its pages are still there. Open it with Repair PDF to save them.' },
     locked: { title: 'This file has a password', help: 'Enter it to add the file. OwnPDF does not store it.' },
     'wrong-password': { title: 'That password does not open the file', help: 'Check capital letters and try again.' },
     restricted: { title: 'The owner restricted this file', help: 'You can read it. To make a new file from it, enter the owner password.' },
@@ -87,6 +88,10 @@ export const en: Words = {
     'has-text': { title: 'This file already has text', help: 'You can search and copy it now. To read the words in its pictures too, choose the option for all pages.' },
     'nothing-read': { title: 'No text could be read', help: 'The pictures may hold no text, a language that is not chosen, or handwriting.' },
     'hard-to-read': { title: 'Some pages were hard to read', help: 'Check the words before you use them. A sharper scan gives better text.' },
+    'no-fault': { title: 'This file has no fault', help: 'All its parts can be read. The new file is a clean copy. If your PDF program still refuses it, the file may need a password or a newer program.' },
+    repaired: { title: 'The file is repaired', help: 'It had faults, but all its pages are there. Look at the new file before you delete the original.' },
+    'pages-lost': { title: 'Some pages are lost', help: 'They are not in the damaged file any more. Look for another copy if you need them.' },
+    'pages-weak': { title: 'Some pages are not complete', help: 'Text, letters or pictures can be missing on them.' },
   },
   archiveSkipped: 'Some files in the ZIP file were left out, because OwnPDF cannot read their type.',
   office: {

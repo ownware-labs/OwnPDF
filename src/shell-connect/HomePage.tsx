@@ -22,6 +22,7 @@ export function HomePage({ t, lang, work, query, over, phone, onChoose, onOpen }
   const kinds = new Set(files.map((file) => file.facts?.kind ?? 'pdf'));
   const tools = files.length ? TOOLS.filter((tool) => fitsTool(tool.logic.manifest, kinds)) : TOOLS;
   const bad = files.find((file) => file.status === 'problem');
+  const mender = TOOLS.find((tool) => tool.logic.manifest.mends);
   const first = docs[0];
   const sheet = first?.pages[0];
   const scale = matScale(sheet ? [sheet] : [], 45, phone ? 176 : 300);
@@ -37,7 +38,10 @@ export function HomePage({ t, lang, work, query, over, phone, onChoose, onOpen }
           {bad ? (
             <div className="hero-problem">
               <FileProblem t={t} problem={bad.problem ?? 'damaged'} onPassword={(password) => unlock(bad.id, password)}
-                actions={<button type="button" className="plain" onClick={() => send({ type: 'remove-file', id: bad.id })}>{t.remove}</button>} />
+                actions={<>
+                  {mender && bad.problem === 'needs-repair' && <button type="button" className="go" onClick={() => onOpen(mender.logic.manifest.id)}>{mender.words[lang].name}</button>}
+                  <button type="button" className="plain" onClick={() => send({ type: 'remove-file', id: bad.id })}>{t.remove}</button>
+                </>} />
             </div>
           ) : (
             <>

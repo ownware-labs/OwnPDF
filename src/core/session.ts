@@ -17,9 +17,11 @@ export interface FileEntry {
   facts: FileFacts | null;
 }
 
+/** What the user must know about a new file. "detail" is the name of the source file. */
+export interface Note { code: ProblemCode; detail: string; pages?: number[]; count?: number }
 /** "before" is the size of the original, for a tool that makes files smaller. */
 export interface ResultFile { id: string; name: string; size: number; pages: number | null; before?: number }
-export interface Result { files: ResultFile[]; archive: string; notes: { code: ProblemCode; detail: string }[] }
+export interface Result { files: ResultFile[]; archive: string; notes: Note[] }
 export type MatView = 'files' | 'pages';
 
 export interface Session {
@@ -43,11 +45,11 @@ export interface Session {
 
 /** What the open tool needs from a file. The home page takes every file and writes none. */
 export interface ToolRules {
-  writesFile: boolean; accepts: FileKind[]; maxFiles: number | null;
+  writesFile: boolean; mends: boolean; accepts: FileKind[]; maxFiles: number | null;
   /** The options describe one file, such as marks on its pages. Another file starts with these. Null: the options are settings and stay. */
   fresh: object | null;
 }
-export const OPEN_RULES: ToolRules = { writesFile: false, accepts: FILE_KINDS, maxFiles: null, fresh: null };
+export const OPEN_RULES: ToolRules = { writesFile: false, mends: false, accepts: FILE_KINDS, maxFiles: null, fresh: null };
 
 export type Action =
   | { type: 'add'; files: { id: string; name: string; size: number }[] }
@@ -148,7 +150,8 @@ function dropEmptyFiles(session: Session): Session {
 
 /** The one place that decides if an open file can be used. A tool that writes needs full access. */
 function settle(session: Session, id: string, facts: FileFacts): Session {
-  const problem = !session.rules.accepts.includes(facts.kind) ? 'wrong-kind' : session.rules.writesFile && facts.guard === 'restricted' ? 'restricted' : null;
+  const { accepts, mends, writesFile } = session.rules;
+  const problem = !accepts.includes(facts.kind) ? 'wrong-kind' : facts.rescued && !mends ? 'needs-repair' : writesFile && facts.guard === 'restricted' ? 'restricted' : null;
   if (problem) {
     return {
       ...session, files: withFile(session, id, { status: 'problem', problem, facts }),

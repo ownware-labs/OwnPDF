@@ -24,6 +24,7 @@ export const zh: Words = {
     'wrong-kind': { title: '此工具不能使用这种文件', help: '请移除它，或用其他工具打开。' },
     'empty-file': { title: '此文件是空的', help: '文件中没有数据，请从来源重新复制。' },
     damaged: { title: '此文件已损坏', help: '无法读取内容。如有可能，请重新复制或下载。' },
+    'needs-repair': { title: '此文件已损坏', help: '部分页面仍然存在。请用“修复 PDF”打开以保存这些页面。' },
     locked: { title: '此文件有密码', help: '输入密码即可添加。OwnPDF 不会保存密码。' },
     'wrong-password': { title: '密码不正确', help: '请检查大小写后重试。' },
     restricted: { title: '所有者限制了此文件', help: '你可以阅读它。要用它生成新文件，请输入所有者密码。' },
@@ -84,6 +85,10 @@ export const zh: Words = {
     'has-text': { title: '此文件已有文字', help: '现在就可以搜索和复制。如需识别其中图片上的文字，请选择“所有页面”。' },
     'nothing-read': { title: '没有识别到文字', help: '图片中可能没有文字、使用了未选择的语言，或是手写内容。' },
     'hard-to-read': { title: '部分页面难以识别', help: '使用前请检查文字。扫描件越清晰，结果越好。' },
+    'no-fault': { title: '此文件没有问题', help: '所有内容都能读取，新文件是一份干净的副本。如果您的 PDF 程序仍无法打开，可能需要密码或更新的程序。' },
+    repaired: { title: '文件已修复', help: '文件有损坏，但所有页面都在。删除原文件前，请先检查新文件。' },
+    'pages-lost': { title: '部分页面已丢失', help: '损坏的文件中已没有这些页面。如果需要，请寻找其他副本。' },
+    'pages-weak': { title: '部分页面不完整', help: '这些页面上可能缺少文字、字体或图片。' },
   },
   archiveSkipped: 'ZIP 中有些文件被略过，因为 OwnPDF 无法读取其类型。',
   office: {

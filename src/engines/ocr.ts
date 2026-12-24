@@ -63,7 +63,8 @@ export async function readScans(plan: OcrPlan, files: JobFile[], report: JobRepo
           report.note(problem, file.name);
           return await checked(output.name, qpdf.read(path), doc.pageCount);
         }
-        if (read.some(({ lines }) => isDoubtful(lines)) || [...found.values()].some(({ stopped }) => stopped)) report.note('hard-to-read', file.name);
+        const hard = [...found].flatMap(([page, { lines, stopped }]) => (stopped || isDoubtful(lines) ? [page] : [])).sort((a, b) => a - b);
+        if (hard.length) report.note('hard-to-read', file.name, { pages: hard });
         return await checked(output.name, await addText(qpdf, path, found, doc), doc.pageCount);
       } finally {
         doc.close();

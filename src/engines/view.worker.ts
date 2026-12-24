@@ -4,8 +4,9 @@ import type { FileFacts } from '../core/types.ts';
 import { bytesOf } from './bytes.ts';
 import { asProblem } from './failure.ts';
 import { imageFacts, openImage, type OpenImage } from './images.ts';
-import { PdfiumDoc } from './pdfium.ts';
+import type { PdfiumDoc } from './pdfium.ts';
 import type { OpenRequest, Unpacked, ViewReply, ViewRequest, ViewValue } from './protocol.ts';
+import { openOrRescue } from './repair.ts';
 import { checkDocument, unpackFiles } from './unpack.ts';
 
 /** Keeps the open files and draws their pages for the screen. It never writes a file. */
@@ -30,10 +31,10 @@ async function open({ id, name, blob, password }: OpenRequest): Promise<FileFact
   if (format === 'zip') return unpackFiles(bytes);
   if (format === 'pdf') {
     // The old copy stays open until the new one works: a wrong owner password must not lose the file.
-    const doc = await PdfiumDoc.open(bytes, password);
+    const { doc, facts } = await openOrRescue(bytes, password);
     close(id);
     pdfs.set(id, doc);
-    return doc.facts();
+    return facts;
   }
   const kind = kindOf(format);
   if (!hasPages(kind)) {

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { formatBytes, savedPercent } from '../core/format.ts';
-import type { Result, ResultFile } from '../core/session.ts';
+import { formatPages } from '../core/ranges.ts';
+import type { Note, Result, ResultFile } from '../core/session.ts';
 import type { Lang } from '../core/tool.ts';
 import type { Words } from '../i18n/words.ts';
 import { Glyph } from './glyphs.tsx';
@@ -9,6 +10,9 @@ import type { ToolDef } from './toolDef.ts';
 
 const SHOWN = 100;
 const sizeText = (t: Words, { size, before }: ResultFile): string => (before ? t.smaller(formatBytes(size), formatBytes(before), savedPercent(before, size)) : formatBytes(size));
+
+const aboutFile = (t: Words, { detail, pages, count }: Note): string =>
+  [`${t.forFile}: ${detail}`, count && t.countPages(count), pages && `${t.pages}: ${formatPages(pages)}`].filter(Boolean).join(t.comma);
 
 export function ResultPanel({ t, lang, result, next, zip, onDownload, onDownloadAll, onNext, onBack, onAgain }: {
   t: Words; lang: Lang; result: Result; next: ToolDef[]; zip: ReactNode;
@@ -38,7 +42,7 @@ export function ResultPanel({ t, lang, result, next, zip, onDownload, onDownload
         </ul>
       )}
       {notes.map((note) => (
-        <p key={`${note.code} ${note.detail}`} className="note"><strong>{t.problem[note.code].title}.</strong> {t.problem[note.code].help} {note.detail && <span>{t.forFile}: {note.detail}</span>}</p>
+        <p key={`${note.code} ${note.detail}`} className="note"><strong>{t.problem[note.code].title}.</strong> {t.problem[note.code].help} {note.detail && <span>{aboutFile(t, note)}</span>}</p>
       ))}
       <div className="side-go">{zip ?? <button type="button" className="go" onClick={() => (only ? onDownload(only) : onDownloadAll())}>{only ? t.download : t.downloadAll}</button>}</div>
       {next.length > 0 && <div className="next"><h3>{t.continueWith}</h3><ul>{next.map((tool) => <ToolButton key={tool.logic.manifest.id} tool={tool} lang={lang} onOpen={onNext} />)}</ul></div>}
