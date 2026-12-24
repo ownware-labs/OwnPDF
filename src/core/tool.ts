@@ -1,6 +1,7 @@
 import { fileOrder } from './arrange.ts';
 import { Problem, type ProblemCode } from './errors.ts';
-import { baseName, withExtension } from './fileNames.ts';
+import { baseName, uniqueNames, withExtension } from './fileNames.ts';
+import type { Mark, ShapeName } from './marks.ts';
 import type { FileEntry, MatView } from './session.ts';
 import type { Doc, FileKind, PageItem, PageRef, Plan } from './types.ts';
 
@@ -9,6 +10,9 @@ export type Lang = (typeof LANGS)[number];
 
 export const CATEGORIES = ['organize', 'improve', 'to-pdf', 'from-pdf', 'edit', 'protect', 'repeat'] as const;
 export type Category = (typeof CATEGORIES)[number];
+
+export type MarkTool = 'text' | 'picture' | ShapeName | 'draw' | 'note' | 'signature' | 'initials' | 'date' | 'field-text' | 'field-check' | 'field-radio' | 'field-choice';
+export type Editor = { kind: 'marks'; tools: MarkTool[] } | { kind: 'crop' } | { kind: 'form' };
 
 export interface Manifest {
   id: string;
@@ -21,6 +25,8 @@ export interface Manifest {
   views: MatView[];
   /** What a click on a page does. */
   pageMode: 'arrange' | 'turn' | 'pick' | 'cut' | 'show';
+  /** Opens one large page to work on, instead of the mat with all pages. */
+  editor?: Editor;
   /** False only for the reader. */
   writesFile: boolean;
   /** The user can name the new file when there is only one. */
@@ -56,6 +62,8 @@ export interface ToolLogic<O extends object> {
   plan: (input: PlanInput<O>) => Plan;
   /** What the options mean for the pages on the mat. */
   marks?: (items: PageItem[], options: O) => PageMarks;
+  /** What the tool will draw on each page, for the pictures on the mat. The key is the id of the page item. */
+  preview?: (docs: Doc[], options: O) => ReadonlyMap<string, Mark[]>;
 }
 
 export interface PageMarks {
@@ -72,6 +80,12 @@ export const defaultName = (docs: Pick<Doc, 'name'>[], suffix: string): string =
 
 export const pdfName = (input: Pick<PlanInput<object>, 'outName' | 'docs' | 'suffix'>): string =>
   withExtension(input.outName?.trim() || defaultName(input.docs, input.suffix), 'pdf');
+
+/** One new name for each file. The user can name the new file when there is only one. */
+export function eachPdfName(input: Pick<PlanInput<object>, 'outName' | 'docs' | 'suffix'>): string[] {
+  if (input.docs.length === 1) return [pdfName(input)];
+  return uniqueNames(input.docs.map((doc) => withExtension(defaultName([doc], input.suffix), 'pdf')));
+}
 
 export const toRef = (item: PageItem): PageRef => ({ fileId: item.fileId, page: item.page, turn: item.turn });
 
@@ -94,10 +108,13 @@ export function makePlan<O extends object>(tool: ToolLogic<O>, files: FileEntry[
 /** Zero means that the number is not known before the work is done. */
 export function countOutputs(plan: Plan | null): number {
   if (!plan) return 0;
-  if (plan.kind === 'assemble' || plan.kind === 'images-to-pdf') return plan.outputs.length;
+  if ('outputs' in plan) return plan.outputs.length;
   if (plan.kind === 'render') return plan.files.reduce((sum, file) => sum + file.pages.length, 0);
   return 0;
 }
+
+/** The name of the first new file, when the plan already knows it. */
+export const firstName = (plan: Plan | null): string | null => (plan && 'outputs' in plan ? (plan.outputs[0]?.name.replace(/\.pdf$/, '') ?? null) : null);
 
 export const itemsOf = (items: PageItem[], fileId: string): PageItem[] => items.filter((item) => item.fileId === fileId);
 
@@ -117,9 +134,16 @@ export function fitsTool(manifest: Manifest, kinds: ReadonlySet<FileKind>): bool
   return [...kinds].every((kind) => manifest.accepts.includes(kind));
 }
 
-/** Tools to offer after a result, in menu order. Several files need a tool that takes several. */
+/** Tools to offer after a result: the first one of each group of the menu, then the second one, and so on. Several files need a tool that takes several. */
 export function nextTools<T extends { logic: { manifest: Manifest } }>(tools: T[], currentId: string, kind: FileKind, count: number, limit: number): T[] {
-  return tools.filter(({ logic: { manifest } }) =>
-    manifest.id !== currentId && manifest.accepts.includes(kind) && (count === 1 || manifest.maxFiles === null) && (kind === 'pdf' || manifest.accepts.length === 1 || count > 1),
-  ).slice(0, limit);
+  const fitting = tools.filter(({ logic: { manifest } }) =>
+    manifest.id !== currentId && manifest.accepts.includes(kind) && (count === 1 || manifest.maxFiles === null) && (kind === 'pdf' || manifest.accepts.length === 1 || count > 1));
+  const seen = new Map<Category, number>();
+  const placed = fitting.map((tool) => {
+    const { category } = tool.logic.manifest;
+    const place = seen.get(category) ?? 0;
+    seen.set(category, place + 1);
+    return { tool, place };
+  });
+  return placed.sort((a, b) => a.place - b.place).slice(0, limit).map(({ tool }) => tool);
 }

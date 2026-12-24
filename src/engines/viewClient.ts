@@ -1,4 +1,5 @@
 import { Problem } from '../core/errors.ts';
+import type { FormField } from '../core/forms.ts';
 import type { FileFacts } from '../core/types.ts';
 import type { ViewReply, ViewRequest, ViewValue } from './protocol.ts';
 
@@ -36,6 +37,12 @@ class ViewClient {
     this.opened.set(id, opening);
     opening.catch(() => this.opened.delete(id));
     return opening;
+  }
+
+  /** The form fields of a PDF. */
+  async fields(id: string): Promise<FormField[]> {
+    await (this.opened.get(id) ?? this.open(id));
+    return (await this.call({ type: 'fields', id })) as FormField[];
   }
 
   forget(id: string): void {

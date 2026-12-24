@@ -82,7 +82,7 @@ test('split by size keeps each file under the limit', async ({ app }) => {
   const parts = Object.values((await app.zip()).files);
   expect(parts.length).toBeGreaterThan(1);
   for (const part of parts) expect(part.length).toBeLessThanOrEqual(30_000);
-  const all = (await Promise.all(parts.map(expectSound))).flatMap(tags);
+  const all = (await Promise.all(parts.map((bytes) => expectSound(bytes)))).flatMap(tags);
   expect(all).toEqual(Array.from({ length: 240 }, (_, i) => `LONG-${i + 1}`));
 });
 

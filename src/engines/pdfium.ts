@@ -2,6 +2,7 @@ import { init, type WrappedPdfiumModule } from '@embedpdf/pdfium';
 import wasmUrl from '@embedpdf/pdfium/pdfium.wasm?url';
 import { canPrint, guardOf } from '../core/access.ts';
 import { Problem } from '../core/errors.ts';
+import type { FormField, FormKind } from '../core/forms.ts';
 import type { FileFacts, PageFacts } from '../core/types.ts';
 import { fontWasMissed, installFont, loadFont } from './cjkFont.ts';
 
@@ -15,6 +16,14 @@ const MAX_SIDE = 16_384;
 const MAX_PIXELS = 200_000_000;
 
 export interface Picture { width: number; height: number; jpeg: Uint8Array<ArrayBuffer> | null; pixels: () => ImageData }
+
+/** Where a picture is on a page. "path" leads to it through groups. "bytes" is its stored length. */
+export interface PictureSpot { page: number; path: number[]; width: number; height: number; bytes: number; shown: PageFacts }
+type Matrix = [number, number, number, number];
+
+const WIDGET = 20;
+const FORM_KINDS: Record<number, FormKind> = { 2: 'check', 3: 'radio', 4: 'choice', 5: 'list', 6: 'text' };
+const FLAG = { readOnly: 1, required: 2, multiline: 1 << 12, secret: 1 << 13, edit: 1 << 18, many: 1 << 21 };
 
 let loading: Promise<WrappedPdfiumModule> | null = null;
 
@@ -32,6 +41,9 @@ const heap = (lib: WrappedPdfiumModule): Uint8Array => (lib.pdfium as unknown as
 export const getPdfium = (): Promise<WrappedPdfiumModule> => (loading ??= load());
 
 /** One open document. Call close() when it is no longer needed: its memory is outside the reach of JavaScript. */
+/** The PDFium numbers of a sticky note, a link, the window of a comment, and a form field. */
+const KEEPS_ITS_LOOK = new Set([1, 2, 16, 20]);
+
 export class PdfiumDoc {
   readonly pageCount: number;
   private readonly lib: WrappedPdfiumModule;
@@ -103,6 +115,22 @@ export class PdfiumDoc {
     } finally {
       this.lib.PDFiumExt_CloseFileWriter(writer);
     }
+  }
+
+  /** Draws comments that leave their look to the reader, such as a highlight. Returns true when there was one. A sticky note stays as it is, because its words are not on the page. */
+  drawComments(): boolean {
+    let drawn = false;
+    for (let page = 1; page <= this.pageCount; page += 1) {
+      this.withPage(page, (handle) => {
+        for (let i = this.lib.FPDFPage_GetAnnotCount(handle) - 1; i >= 0; i -= 1) {
+          const comment = this.lib.FPDFPage_GetAnnot(handle, i);
+          if (!comment) continue;
+          if (!KEEPS_ITS_LOOK.has(this.lib.FPDFAnnot_GetSubtype(comment)) && !this.lib.FPDFAnnot_HasKey(comment, 'AP')) drawn = this.lib.EPDFAnnot_GenerateAppearance(comment) || drawn;
+          this.lib.FPDFPage_CloseAnnot(comment);
+        }
+      });
+    }
+    return drawn;
   }
 
   facts(): FileFacts {
@@ -201,6 +229,97 @@ export class PdfiumDoc {
     const [width, height] = [this.lib.pdfium.getValue(size, 'i32'), this.lib.pdfium.getValue(size + 4, 'i32')];
     this.lib.pdfium.wasmExports.free(size);
     if (known) await visit({ width, height, jpeg: this.rawJpeg(object), pixels: () => this.imagePixels(object) });
+  }
+
+  /** Every picture on a page, with its size on paper. */
+  pictureSpots(page: number): PictureSpot[] {
+    const { malloc, free } = this.lib.pdfium.wasmExports;
+    const buffer = malloc(24);
+    const out: PictureSpot[] = [];
+    const visit = (object: number, path: number[], [a, b, c, d]: Matrix): void => {
+      const type = this.lib.FPDFPageObj_GetType(object);
+      if (type !== OBJECT_IMAGE && type !== OBJECT_FORM) return;
+      if (!this.lib.FPDFPageObj_GetMatrix(object, buffer)) return;
+      const [e, f, g, h] = [0, 4, 8, 12].map((at) => this.lib.pdfium.getValue(buffer + at, 'float')) as Matrix;
+      const matrix: Matrix = [e * a + f * c, e * b + f * d, g * a + h * c, g * b + h * d];
+      if (type === OBJECT_FORM) {
+        const count = path.length < 8 ? this.lib.FPDFFormObj_CountObjects(object) : 0;
+        for (let i = 0; i < count; i += 1) visit(this.lib.FPDFFormObj_GetObject(object, i), [...path, i], matrix);
+      } else if (this.lib.FPDFImageObj_GetImagePixelSize(object, buffer, buffer + 4)) {
+        const [width, height] = [this.lib.pdfium.getValue(buffer, 'i32'), this.lib.pdfium.getValue(buffer + 4, 'i32')];
+        out.push({ page, path, width, height, bytes: this.lib.FPDFImageObj_GetImageDataRaw(object, 0, 0), shown: { width: Math.hypot(matrix[0], matrix[1]), height: Math.hypot(matrix[2], matrix[3]) } });
+      }
+    };
+    try {
+      this.withPage(page, (handle) => {
+        const count = this.lib.FPDFPage_CountObjects(handle);
+        for (let i = 0; i < count; i += 1) visit(this.lib.FPDFPage_GetObject(handle, i), [i], [1, 0, 0, 1]);
+      });
+    } finally {
+      free(buffer);
+    }
+    return out;
+  }
+
+  private withPicture<T>({ page, path }: PictureSpot, work: (object: number) => T): T {
+    return this.withPage(page, (handle) => work(path.slice(1).reduce((object, i) => this.lib.FPDFFormObj_GetObject(object, i), this.lib.FPDFPage_GetObject(handle, path[0]!))));
+  }
+  picturePixels(spot: PictureSpot): ImageData { return this.withPicture(spot, (object) => this.imagePixels(object)); }
+  /** The stored JPEG, or nothing for another format. */
+  jpegHead(spot: PictureSpot): Uint8Array { return this.withPicture(spot, (object) => this.rawJpeg(object)) ?? new Uint8Array(); }
+
+  /** Every place in the form where a user can answer. */
+  fields(): FormField[] {
+    const out: FormField[] = [];
+    for (let page = 1; page <= this.pageCount; page += 1) {
+      this.withPage(page, (handle) => {
+        const size = { width: this.lib.FPDF_GetPageWidthF(handle), height: this.lib.FPDF_GetPageHeightF(handle) };
+        const count = this.lib.FPDFPage_GetAnnotCount(handle);
+        for (let i = 0; i < count; i += 1) {
+          const annotation = this.lib.FPDFPage_GetAnnot(handle, i);
+          const field = annotation && this.lib.FPDFAnnot_GetSubtype(annotation) === WIDGET ? this.readField(annotation, handle, page, size) : null;
+          if (field) out.push({ ...field, key: `${page}:${i}` });
+          this.lib.FPDFPage_CloseAnnot(annotation);
+        }
+      });
+    }
+    // All buttons of a radio question share one answer: the number of the button that is on.
+    const chosen = new Map(out.flatMap((field) => (field.type === 'radio' && field.answer !== -1 ? [[field.name, field.answer] as const] : [])));
+    return out.map((field) => (field.type === 'radio' ? { ...field, answer: chosen.get(field.name) ?? -1 } : field));
+  }
+
+  private readField(annotation: number, handle: number, page: number, size: PageFacts): Omit<FormField, 'key'> | null {
+    const { lib, form } = this;
+    const type = FORM_KINDS[lib.FPDFAnnot_GetFormFieldType(form, annotation)];
+    if (!type) return null;
+    const read = (fill: (at: number, length: number) => number) => new TextDecoder('utf-16le').decode(this.readBuffer(fill)).replace(/\0+$/, '');
+    const flags = lib.FPDFAnnot_GetFormFieldFlags(form, annotation);
+    const name = read((at, length) => lib.FPDFAnnot_GetFormFieldName(form, annotation, at, length));
+    const value = read((at, length) => lib.FPDFAnnot_GetFormFieldValue(form, annotation, at, length)).replaceAll(/\r\n?/g, '\n');
+    const index = lib.FPDFAnnot_GetFormControlIndex(form, annotation);
+    const on = lib.FPDFAnnot_IsChecked(form, annotation);
+    const options = Array.from({ length: Math.max(0, lib.FPDFAnnot_GetOptionCount(form, annotation)) }, (_, i) => read((at, length) => lib.FPDFAnnot_GetOptionLabel(form, annotation, i, at, length)));
+    const answers = { text: value, choice: value, check: on, radio: on ? index : -1, list: options.filter((_, i) => lib.FPDFAnnot_IsOptionSelected(form, annotation, i)) };
+    return {
+      name, type, page, options, index, answer: answers[type], label: read((at, length) => lib.FPDFAnnot_GetFormFieldAlternateName(form, annotation, at, length)) || name,
+      multiline: type === 'text' && Boolean(flags & FLAG.multiline), secret: type === 'text' && Boolean(flags & FLAG.secret), readOnly: Boolean(flags & FLAG.readOnly), required: Boolean(flags & FLAG.required),
+      open: type === 'choice' ? Boolean(flags & FLAG.edit) : type === 'list' && Boolean(flags & FLAG.many), ...this.seenBox(annotation, handle, size),
+    };
+  }
+
+  /** The place of an annotation on the page as it is seen, from the upper left corner. */
+  private seenBox(annotation: number, handle: number, { width, height }: PageFacts): { x: number; y: number; width: number; height: number } {
+    const FINE = 64;
+    const at = this.lib.pdfium.wasmExports.malloc(24);
+    this.lib.FPDFAnnot_GetRect(annotation, at);
+    const [left, top, right, bottom] = [0, 4, 8, 12].map((step) => this.lib.pdfium.getValue(at + step, 'float')) as Matrix;
+    const seen = ([[left, top], [right, bottom]] as const).map(([x, y]) => {
+      this.lib.FPDF_PageToDevice(handle, 0, 0, Math.round(width * FINE), Math.round(height * FINE), 0, x, y, at + 16, at + 20);
+      return [this.lib.pdfium.getValue(at + 16, 'i32') / FINE, this.lib.pdfium.getValue(at + 20, 'i32') / FINE] as const;
+    });
+    this.lib.pdfium.wasmExports.free(at);
+    const [[x1, y1], [x2, y2]] = seen as [[number, number], [number, number]];
+    return { x: Math.min(x1, x2), y: Math.min(y1, y2), width: Math.abs(x2 - x1), height: Math.abs(y2 - y1) };
   }
 
   /** The original JPEG file, when the picture is stored as one. */

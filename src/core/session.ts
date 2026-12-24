@@ -16,7 +16,8 @@ export interface FileEntry {
   facts: FileFacts | null;
 }
 
-export interface ResultFile { id: string; name: string; size: number; pages: number | null }
+/** "before" is the size of the original, for a tool that makes files smaller. */
+export interface ResultFile { id: string; name: string; size: number; pages: number | null; before?: number }
 export interface Result { files: ResultFile[]; archive: string; notes: { code: ProblemCode; detail: string }[] }
 export type MatView = 'files' | 'pages';
 
@@ -40,8 +41,12 @@ export interface Session {
 }
 
 /** What the open tool needs from a file. The home page takes every file and writes none. */
-export interface ToolRules { writesFile: boolean; accepts: FileKind[]; maxFiles: number | null }
-export const OPEN_RULES: ToolRules = { writesFile: false, accepts: ['pdf', 'image'], maxFiles: null };
+export interface ToolRules {
+  writesFile: boolean; accepts: FileKind[]; maxFiles: number | null;
+  /** The options describe one file, such as marks on its pages. Another file starts with these. Null: the options are settings and stay. */
+  fresh: object | null;
+}
+export const OPEN_RULES: ToolRules = { writesFile: false, accepts: ['pdf', 'image'], maxFiles: null, fresh: null };
 
 export type Action =
   | { type: 'add'; files: { id: string; name: string; size: number }[] }
@@ -172,7 +177,7 @@ function change(session: Session, action: Action): Session {
       if (session.rules.maxFiles !== 1) return { ...session, files: [...session.files, ...added], notice: null };
       const first = added[0];
       if (!first) return session;
-      return { ...session, files: [first], items: [], outName: null, pickText: null, anchor: null, notice: added.length > 1 ? 'one-file-only' : null };
+      return { ...session, options: session.rules.fresh ?? session.options, files: [first], items: [], outName: null, pickText: null, anchor: null, notice: added.length > 1 ? 'one-file-only' : null };
     }
     case 'opening': return { ...session, files: withFile(session, action.id, { status: 'opening', problem: null }) };
     case 'opened': {
@@ -226,7 +231,7 @@ function change(session: Session, action: Action): Session {
     case 'job-stopped': return { ...session, job: null };
     case 'job-done': return { ...session, job: null, failure: null, result: action.result };
     case 'back-to-edit': return { ...session, result: null };
-    case 'clear': return { ...emptySession, tool: session.tool, rules: session.rules, options: session.options, view: session.view };
+    case 'clear': return { ...emptySession, tool: session.tool, rules: session.rules, options: session.rules.fresh ?? session.options, view: session.view };
   }
 }
 

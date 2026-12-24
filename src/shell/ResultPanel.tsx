@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { formatBytes } from '../core/format.ts';
+import { formatBytes, savedPercent } from '../core/format.ts';
 import type { Result, ResultFile } from '../core/session.ts';
 import type { Lang } from '../core/tool.ts';
 import type { Words } from '../i18n/words.ts';
@@ -8,6 +8,7 @@ import { ToolButton } from './Home.tsx';
 import type { ToolDef } from './toolDef.ts';
 
 const SHOWN = 100;
+const sizeText = (t: Words, { size, before }: ResultFile): string => (before ? t.smaller(formatBytes(size), formatBytes(before), savedPercent(before, size)) : formatBytes(size));
 
 export function ResultPanel({ t, lang, result, next, zip, onDownload, onDownloadAll, onNext, onBack, onAgain }: {
   t: Words; lang: Lang; result: Result; next: ToolDef[]; zip: ReactNode;
@@ -22,14 +23,14 @@ export function ResultPanel({ t, lang, result, next, zip, onDownload, onDownload
         <dl>
           <dt>{t.fileName}</dt><dd>{only.name}</dd>
           {only.pages !== null && <><dt>{t.pages}</dt><dd>{only.pages}</dd></>}
-          <dt>{t.size}</dt><dd>{formatBytes(only.size)}</dd>
+          <dt>{t.size}</dt><dd>{sizeText(t, only)}</dd>
           {only.pages !== null && <><dt>{t.check}</dt><dd>{t.checkOk}</dd></>}
         </dl>
       ) : (
         <ul className="outputs">
           {files.slice(0, SHOWN).map((file) => (
             <li key={file.id}>
-              <span className="name">{file.name}<small>{[file.pages !== null && t.countPages(file.pages), formatBytes(file.size)].filter(Boolean).join(t.comma)}</small></span>
+              <span className="name">{file.name}<small>{[file.pages !== null && t.countPages(file.pages), sizeText(t, file)].filter(Boolean).join(t.comma)}</small></span>
               <button type="button" className="icon-btn" aria-label={t.downloadOne(file.name)} title={t.downloadOne(file.name)} onClick={() => onDownload(file)}><Glyph name="download" /></button>
             </li>
           ))}

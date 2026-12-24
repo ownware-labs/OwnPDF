@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useReducer, useRef } from 'react';
 import { Problem } from '../core/errors.ts';
+import type { Picture } from '../core/marks.ts';
 import { OPEN_RULES, emptySession, reduce, type ResultFile } from '../core/session.ts';
+import { picturesIn } from '../core/stamp.ts';
 import type { Doc, Plan } from '../core/types.ts';
 import { startJob, type RunningJob } from '../engines/jobClient.ts';
 import type { OutputFile } from '../engines/protocol.ts';
+import { readPicture } from '../engines/userPicture.ts';
 import { view } from '../engines/viewClient.ts';
 import type { ToolDef } from '../shell/toolDef.ts';
 
@@ -16,6 +19,7 @@ export function useWork() {
   const outputs = useRef(new Map<string, OutputFile>());
   const shown = useRef(new Set<string>());
   const job = useRef<RunningJob | null>(null);
+  const pictures = useRef(new Map<string, { blob: Blob; src: string }>());
 
   const load = useCallback((id: string) => {
     view.open(id).then(
@@ -25,12 +29,13 @@ export function useWork() {
       });
   }, []);
 
-  const addFiles = useCallback((files: File[]) => {
+  /** A result of the last tool can have a password that the user just chose. The next tool must not ask for it again. */
+  const addFiles = useCallback((files: File[], passwords: string[] = []) => {
     if (!files.length) return;
-    const added = files.map((file) => ({ id: `f${nextId.current++}`, file }));
+    const added = files.map((file, i) => ({ id: `f${nextId.current++}`, file, password: passwords[i] ?? '' }));
     send({ type: 'add', files: added.map(({ id, file }) => ({ id, name: file.name, size: file.size })) });
-    for (const { id, file } of rules.current.maxFiles === 1 ? added.slice(0, 1) : added) {
-      view.register(id, file, '');
+    for (const { id, file, password } of rules.current.maxFiles === 1 ? added.slice(0, 1) : added) {
+      view.register(id, file, password);
       known.current.add(id);
       load(id);
     }
@@ -46,15 +51,18 @@ export function useWork() {
 
   const enter = useCallback((tool: ToolDef | null) => {
     job.current?.cancel();
+    for (const { src } of pictures.current.values()) URL.revokeObjectURL(src);
+    pictures.current.clear();
     const manifest = tool?.logic.manifest;
-    rules.current = manifest ? { writesFile: manifest.writesFile, accepts: manifest.accepts, maxFiles: manifest.maxFiles } : OPEN_RULES;
+    rules.current = manifest ? { writesFile: manifest.writesFile, accepts: manifest.accepts, maxFiles: manifest.maxFiles, fresh: manifest.editor ? tool.logic.defaults : null } : OPEN_RULES;
     send({ type: 'use-tool', tool: manifest?.id ?? null, options: tool?.logic.defaults ?? {}, view: manifest?.views[0] ?? 'files', rules: rules.current });
   }, []);
 
   const run = useCallback((plan: Plan, docs: Doc[]) => {
     const files = docs.map((doc) => ({ id: doc.id, name: doc.name, kind: doc.kind, guarded: doc.guard !== 'none', ...view.source(doc.id)! }));
+    const needed = [...picturesIn(plan)].flatMap((id) => pictures.current.has(id) ? [{ id, blob: pictures.current.get(id)!.blob }] : []);
     send({ type: 'job', done: 0, total: 1 });
-    const running = startJob({ type: 'run', plan, files }, (done, total) => send({ type: 'job', done, total }));
+    const running = startJob({ type: 'run', plan, files, pictures: needed }, (done, total) => send({ type: 'job', done, total }));
     job.current = running;
     running.result.then((out) => {
       if (job.current !== running) return;
@@ -62,14 +70,22 @@ export function useWork() {
       const made = out.files.map((file): ResultFile => {
         const id = `r${nextId.current++}`;
         outputs.current.set(id, file);
-        view.register(id, file.blob, '');
-        return { id, name: file.name, size: file.blob.size, pages: file.pages };
+        view.register(id, file.blob, file.password ?? '');
+        return { id, name: file.name, size: file.blob.size, pages: file.pages, before: file.before };
       });
       send({ type: 'job-done', result: { files: made, archive: plan.archive, notes: out.notes } });
     }, (error: unknown) => {
       const problem = error instanceof Problem ? error : new Problem('job-failed', String(error));
       if (job.current === running) send({ type: 'job-failed', code: problem.code, detail: problem.detail });
     });
+  }, []);
+
+  /** Prepares a picture for the pages. It throws a Problem when the browser cannot read the file. */
+  const addPicture = useCallback(async (file: Blob): Promise<Picture> => {
+    const { blob, width, height } = await readPicture(file);
+    const picture = { asset: `p${nextId.current++}`, src: URL.createObjectURL(blob), width, height };
+    pictures.current.set(picture.asset, { blob, src: picture.src });
+    return picture;
   }, []);
 
   const cancel = useCallback(() => job.current?.cancel(), []);
@@ -89,7 +105,7 @@ export function useWork() {
     }
   }, [session.files, session.result]);
 
-  return { session, send, addFiles, unlock, enter, run, cancel, output };
+  return { session, send, addFiles, addPicture, unlock, enter, run, cancel, output };
 }
 
 export type Work = ReturnType<typeof useWork>;

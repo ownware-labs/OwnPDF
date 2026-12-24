@@ -1,12 +1,12 @@
-/** Shared shapes. Every size is in PDF points (1/72 inch) as the page is seen, after its own rotation. */
+import type { Squeeze } from './compress.ts';
+import type { Answer } from './forms.ts';
+import type { Box, PageFacts } from './geometry.ts';
+import type { Mark } from './marks.ts';
+
+export type { Box, PageFacts } from './geometry.ts';
 
 export type Turn = 0 | 90 | 180 | 270;
 export type FileKind = 'pdf' | 'image';
-
-export interface PageFacts {
-  width: number;
-  height: number;
-}
 
 /** "restricted": the owner allows reading but not every use. See core/access.ts. */
 export type Guard = 'none' | 'password' | 'restricted';
@@ -72,9 +72,25 @@ export interface ImageLayout {
 
 export type ImageFormat = 'jpg' | 'png';
 
+/** One source file that becomes one new file. */
+export interface FileOutput { fileId: string; name: string }
+
+/** Marks for the pages of one file. "under" puts them below the content of the page. */
+export interface StampOutput extends FileOutput { marks: Mark[]; under: boolean }
+
+/** At least one of the two passwords is not empty. The owner password lifts the limits. */
+export interface Lock { open: string; owner: string; print: boolean; copy: boolean; change: boolean }
+
 export type Plan =
   | { kind: 'assemble'; outputs: OutputDoc[]; archive: string }
   | { kind: 'split-by-size'; fileId: string; pageCount: number; maxBytes: number; baseName: string; archive: string }
   | { kind: 'images-to-pdf'; outputs: { name: string; pages: ImagePage[] }[]; layout: ImageLayout; archive: string }
   | { kind: 'render'; files: { fileId: string; pages: number[]; baseName: string }[]; format: ImageFormat; dpi: number; archive: string }
-  | { kind: 'extract-images'; files: { fileId: string; baseName: string }[]; minSide: number; archive: string };
+  | { kind: 'extract-images'; files: { fileId: string; baseName: string }[]; minSide: number; archive: string }
+  | { kind: 'stamp'; outputs: StampOutput[]; archive: string }
+  /** One entry for each page: the part to keep, as shares of the page from 0 to 1, or null for the whole page. */
+  | { kind: 'crop'; outputs: (FileOutput & { boxes: (Box | null)[] })[]; archive: string }
+  | { kind: 'fill'; outputs: (FileOutput & { answers: Record<string, Answer>; lock: boolean })[]; archive: string }
+  | { kind: 'flatten'; outputs: FileOutput[]; mode: 'marks' | 'pictures'; dpi: number; archive: string }
+  | { kind: 'compress'; outputs: FileOutput[]; goal: { squeeze: Squeeze } | { maxBytes: number }; archive: string }
+  | { kind: 'security'; outputs: FileOutput[]; lock: Lock | null; archive: string };

@@ -6,7 +6,7 @@ import { expect, image, pdf, test } from './app.ts';
 test('home: search in three languages, and drop files anywhere', async ({ app }) => {
   const { page } = app;
   await page.getByRole('searchbox').fill('cut');
-  await expect(app.tools()).toHaveText(['Split']);
+  await expect(app.tools()).toHaveText(['Split', 'Crop']);
   await page.getByRole('searchbox').fill('zzz');
   await expect(page.getByText('No tool matches that word')).toBeVisible();
   await page.getByRole('searchbox').fill('');
@@ -117,6 +117,20 @@ test('reader: move, find and zoom', async ({ app }) => {
   await app.button('Zoom in').click();
 });
 
+test('reader: closing a long file while its pages still load leaves no errors', async ({ app }) => {
+  const { page } = app;
+  await app.open('read', pdf('long'));
+  for (let i = 0; i < 8; i += 1) {
+    await expect(page.locator('.pdfViewer .page').first()).toBeVisible();
+    await page.goto('./#/');
+    await expect(page.locator('.pdfViewer')).toHaveCount(0);
+    // Only after the home page: WebKit loads the app again when the address stays the same.
+    await page.goto('./#/read');
+  }
+  // Errors arrive a moment later. The fixture checks the console at the end.
+  await page.waitForTimeout(500);
+});
+
 test('reader: prints every page', async ({ app }) => {
   await app.needsPictures();
   const { page } = app;
@@ -136,14 +150,26 @@ test('reader: works in a browser without the newest functions', async ({ app }) 
   await expect(page.getByText('合同第一页')).toBeVisible();
 });
 
+test('phone: the tools of the editor fit, and a finger can draw', async ({ app }) => {
+  const { page } = app;
+  await page.setViewportSize({ width: 360, height: 740 });
+  await app.open('sign', pdf('small'));
+  await app.button('Check mark').click();
+  await page.locator('.surface').click({ position: { x: 150, y: 60 } });
+  await expect(page.locator('.mark')).toHaveCount(1);
+  await app.run('Save the signed file');
+  await expectSound((await app.file()).bytes);
+});
+
 test('phone: no sideways scrolling, in every language', async ({ app }) => {
   const { page } = app;
   await page.setViewportSize({ width: 360, height: 740 });
   for (const lang of ['en', 'ms', 'zh']) {
     await page.locator('.top-end select').selectOption(lang);
-    for (const tool of ['', 'merge', 'split', 'extract', 'organize', 'rotate', 'pdf-to-images', 'read']) {
+    for (const tool of ['', 'merge', 'split', 'extract', 'organize', 'rotate', 'pdf-to-images', 'read', 'crop', 'compress', 'edit', 'fill-forms', 'create-forms', 'page-numbers', 'watermark', 'flatten', 'protect', 'unlock', 'sign']) {
       await app.open(tool);
       if (tool === 'merge') await page.locator('input[type=file]').setInputFiles([pdf('mixed'), pdf('locked')]);
+      if (tool === 'crop') await app.add(pdf('questions'));
       await page.waitForTimeout(150);
       expect(await page.evaluate(() => document.documentElement.scrollWidth), `${lang} ${tool}`).toBeLessThanOrEqual(360);
     }
@@ -172,5 +198,30 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await app.open('read', pdf('small'));
     await expect(page.getByText('SMALL-1')).toBeVisible();
     await scan('read');
+  });
+}
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`accessibility rules hold in the newer tools in ${colorScheme} mode`, async ({ app }) => {
+    const { page } = app;
+    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+    const scan = async (name: string) => {
+      const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+      expect.soft(violations.map((found) => `${name}: ${found.id} ${found.nodes.map((node) => node.html.slice(0, 160)).slice(0, 3).join(', ')}`)).toEqual([]);
+    };
+    await app.open('protect', pdf('questions'));
+    await page.getByLabel(/Limit what readers can do/).check();
+    await scan('protect');
+    for (const tool of ['unlock', 'compress', 'flatten', 'page-numbers', 'watermark', 'crop', 'fill-forms', 'create-forms', 'edit', 'sign']) {
+      await app.open(tool);
+      await page.waitForTimeout(200);
+      await scan(tool);
+    }
+    await app.button('Signature').click();
+    await scan('signature');
+    await page.getByRole('radio', { name: 'Type' }).check();
+    await page.getByLabel('Your name').fill('Mei');
+    await app.button('Put on the page').click();
+    await scan('selected mark');
   });
 }

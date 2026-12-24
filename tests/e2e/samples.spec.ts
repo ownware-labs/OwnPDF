@@ -4,7 +4,7 @@ import { App, expect, pdf, test } from './app.ts';
 
 /** Every tool with every kind of sample. The network is off and every new PDF must pass "qpdf --check". */
 
-const SAMPLES: [string, number][] = [['small', 5], ['long', 240], ['scanned', 3], ['chinese', 2], ['mixed', 4], ['form', 2], ['wrong-table', 5], ['locked', 5]];
+const SAMPLES: [string, number][] = [['small', 5], ['long', 240], ['scanned', 3], ['chinese', 2], ['mixed', 4], ['form', 2], ['wrong-table', 5], ['locked', 5], ['questions', 2], ['boxes', 5], ['shared', 3]];
 
 /** Opens one sample in an empty tool. */
 async function open(app: App, tool: string, sample: string): Promise<void> {
@@ -46,6 +46,35 @@ const JOBS: Record<string, (app: App, pages: number) => Promise<number[]>> = {
   async rotate(app, pages) {
     await app.button('Rotate all left').click();
     await app.run('Save rotation');
+    return [pages];
+  },
+  async flatten(app, pages) {
+    await app.run('Flatten');
+    return [pages];
+  },
+  async compress(app, pages) {
+    await app.run('Compress');
+    return [pages];
+  },
+  async 'page-numbers'(app, pages) {
+    await app.run('Add page numbers');
+    return [pages];
+  },
+  async watermark(app, pages) {
+    await app.page.getByRole('textbox', { name: 'Text' }).fill('Draft 草稿');
+    await app.page.getByLabel('Repeat nine times on each page').check();
+    await app.run('Add watermark');
+    return [pages];
+  },
+  async crop(app, pages) {
+    await app.page.getByLabel('Left', { exact: true }).fill('10');
+    await app.run('Crop');
+    return [pages];
+  },
+  async edit(app, pages) {
+    await app.button('Rectangle').click();
+    await app.page.locator('.surface').click({ position: { x: 100, y: 100 } });
+    await app.run('Save the changes');
     return [pages];
   },
 };

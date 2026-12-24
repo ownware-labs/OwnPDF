@@ -16,3 +16,6 @@ export function paperName(widthPt: number, heightPt: number): string {
   const known = PAPERS.find(([, w, h]) => Math.abs(short - w) < 2.5 && Math.abs(long - h) < 2.5);
   return known ? known[0] : `${Math.round(mm[0])} x ${Math.round(mm[1])} mm`;
 }
+
+/** How much smaller the new file is, from 0 to 99. A file never becomes 100% smaller. */
+export const savedPercent = (before: number, after: number): number => Math.min(99, Math.max(0, Math.round((1 - after / before) * 100)));

@@ -9,8 +9,8 @@ import { qpdf } from './qpdf.ts';
 
 export interface Facts { text: string[]; sizes: [number, number][]; outline: [string, number][]; title: string }
 
-export async function readPdf(bytes: Uint8Array): Promise<Facts> {
-  const loading = getDocument({ data: bytes.slice(), verbosity: 0 });
+export async function readPdf(bytes: Uint8Array, password = ''): Promise<Facts> {
+  const loading = getDocument({ data: bytes.slice(), verbosity: 0, password });
   const pdf = await loading.promise;
   const facts: Facts = { text: [], sizes: [], outline: [], title: '' };
   for (let number = 1; number <= pdf.numPages; number += 1) {
@@ -32,11 +32,36 @@ export async function readPdf(bytes: Uint8Array): Promise<Facts> {
 /** The first word of each page, such as "SMALL-2". */
 export const tags = (facts: Facts): string[] => facts.text.map((text) => text.split(' ')[0]!);
 
-export async function expectSound(bytes: Uint8Array): Promise<Facts> {
-  const { code, text } = await qpdf({ 'in.pdf': bytes }, ['--check', 'in.pdf']);
+export async function expectSound(bytes: Uint8Array, password = ''): Promise<Facts> {
+  const { code, text } = await qpdf({ 'in.pdf': bytes }, [`--password=${password}`, '--check', 'in.pdf']);
   expect(text).toContain('No syntax or stream encoding errors');
   expect(code).toBe(0);
-  return readPdf(bytes);
+  return readPdf(bytes, password);
+}
+
+export interface Annotation { type: string; name: string; value: unknown; contents: string; options: string[]; required: boolean; multiline: boolean; rect: number[] }
+
+/** Comments, links and form fields of each page, as another reader sees them. */
+export async function annotations(bytes: Uint8Array): Promise<Annotation[][]> {
+  const loading = getDocument({ data: bytes.slice(), verbosity: 0 });
+  const pdf = await loading.promise;
+  const out: Annotation[][] = [];
+  for (let number = 1; number <= pdf.numPages; number += 1) {
+    const list = (await (await pdf.getPage(number)).getAnnotations()) as Record<string, unknown>[];
+    out.push(list.map((entry) => ({
+      type: String(entry.fieldType ?? entry.subtype), name: String(entry.fieldName ?? ''), value: entry.fieldValue ?? null, contents: (entry.contentsObj as { str: string } | undefined)?.str ?? '',
+      options: ((entry.options ?? []) as { displayValue: string }[]).map((option) => option.displayValue), required: entry.required === true, multiline: entry.multiLine === true, rect: entry.rect as number[],
+    })));
+  }
+  await loading.destroy();
+  return out;
+}
+
+/** The boxes and the unit of each page, straight from the file. */
+export async function pageDictionaries(bytes: Uint8Array): Promise<Record<string, unknown>[]> {
+  const { text } = await qpdf({ 'in.pdf': bytes }, ['--json=2', '--json-key=pages', '--json-key=qpdf', 'in.pdf']);
+  const json = JSON.parse(text) as { pages: { object: string }[]; qpdf: [object, Record<string, { value: Record<string, unknown> }>] };
+  return json.pages.map((page) => json.qpdf[1][`obj:${page.object}`]!.value);
 }
 
 /** The whole file with nothing compressed, to search for text that must be gone. */
@@ -52,12 +77,12 @@ const pdfium = () => (library ??= init({ wasmBinary: readFileSync(createRequire(
 }));
 
 /** Colors at points of a page. A point is a share of the width and height, from the upper left corner. */
-export async function colorsAt(bytes: Uint8Array, page: number, points: [number, number][]): Promise<string[]> {
+export async function colorsAt(bytes: Uint8Array, page: number, points: [number, number][], password = ''): Promise<string[]> {
   const lib = await pdfium();
   const heap = () => (lib.pdfium as unknown as { HEAPU8: Uint8Array }).HEAPU8;
   const at = lib.pdfium.wasmExports.malloc(bytes.length);
   heap().set(bytes, at);
-  const doc = lib.FPDF_LoadMemDocument(at, bytes.length, '');
+  const doc = lib.FPDF_LoadMemDocument(at, bytes.length, password);
   const handle = lib.FPDF_LoadPage(doc, page - 1);
   const [width, height] = [Math.round(lib.FPDF_GetPageWidthF(handle)), Math.round(lib.FPDF_GetPageHeightF(handle))];
   const bitmap = lib.FPDFBitmap_CreateEx(width, height, 4, 0, 0);

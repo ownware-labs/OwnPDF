@@ -79,13 +79,10 @@ export function App() {
   };
   /** The results become the open files of the next tool. */
   const continueWith = (next: string) => {
-    const files = (session.result?.files ?? []).flatMap((file) => {
-      const output = work.output(file.id);
-      return output ? [new File([output.blob], output.name, { type: output.blob.type })] : [];
-    });
+    const outputs = (session.result?.files ?? []).flatMap((file) => work.output(file.id) ?? []);
     work.send({ type: 'clear' });
     open(next);
-    addFiles(files);
+    addFiles(outputs.map(({ blob, name }) => new File([blob], name, { type: blob.type })), outputs.map(({ password }) => password ?? ''));
   };
 
   // After the browser's Back button, the session belongs to the old tool for a moment. Never show new tool, old settings.

@@ -5,6 +5,9 @@ export const PROBLEMS = [
   'no-files', 'one-more-file', 'files-need-attention', 'files-opening',
   'pick-pages', 'cannot-remove-all', 'bad-range', 'range-outside', 'no-cuts', 'bad-number',
   'nothing-turned', 'nothing-changed', 'no-images', 'unprotected', 'rebuilt', 'page-over-limit', 'page-too-big', 'job-failed', 'check-failed', 'out-of-memory',
+  'password-missing', 'password-mismatch', 'password-long', 'owner-missing', 'owner-same', 'limits-missing', 'not-protected',
+  'write-text', 'pick-picture', 'no-letter', 'nothing-added', 'nothing-cropped', 'field-options',
+  'reading-fields', 'no-fields', 'nothing-filled', 'answer-long', 'already-small', 'over-target',
 ] as const;
 
 export type ProblemCode = (typeof PROBLEMS)[number];

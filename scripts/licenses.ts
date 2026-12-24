@@ -14,7 +14,8 @@ const TOOLS = new Set([...SHIPPED, 'BlueOak-1.0.0', 'CC-BY-4.0', 'CC0-1.0', 'MPL
 const INSIDE: [string, string, string, string][] = [
   ['qpdf 12.2.0', 'Apache-2.0', '@neslinesli93/qpdf-wasm', 'qpdf-NOTICE.md'],
   ['libjpeg-turbo', 'IJG and BSD-3-Clause and Zlib', '@neslinesli93/qpdf-wasm, @embedpdf/pdfium', 'libjpeg-turbo.md'],
-  ['Independent JPEG Group code', 'IJG', '@neslinesli93/qpdf-wasm, @embedpdf/pdfium', 'libjpeg-ijg.txt'],
+  ['MozJPEG', 'IJG and BSD-3-Clause and Zlib', '@jsquash/jpeg', 'mozjpeg.md'],
+  ['Independent JPEG Group code', 'IJG', '@neslinesli93/qpdf-wasm, @embedpdf/pdfium, @jsquash/jpeg', 'libjpeg-ijg.txt'],
   ['zlib', 'Zlib', '@neslinesli93/qpdf-wasm, @embedpdf/pdfium', 'zlib.txt'],
   ['FreeType', 'FTL', '@embedpdf/pdfium', 'freetype.txt'],
   ['Anti-Grain Geometry 2.3', 'AGG permissive', '@embedpdf/pdfium', 'agg23.txt'],
@@ -23,6 +24,9 @@ const INSIDE: [string, string, string, string][] = [
   ['ICU', 'Unicode-3.0', '@embedpdf/pdfium', 'icu.txt'],
   ['Abseil', 'Apache-2.0', '@embedpdf/pdfium', 'abseil.txt'],
 ];
+
+/** Packages that name a license, but forgot to add its text. Look at the package again when its version changes. */
+const WITHOUT_TEXT: Record<string, string> = { 'brotli 1.3.3': 'brotli-js.txt', 'dfa 1.2.0': 'dfa.txt' };
 
 interface Package { version: string; license?: string; dev?: boolean; devOptional?: boolean; optional?: boolean }
 const lock = JSON.parse(readFileSync('package-lock.json', 'utf8')) as { packages: Record<string, Package> };
@@ -45,9 +49,13 @@ const block = (title: string, text: string) => `### ${title}\n\n\`\`\`\`text\n${
 
 const shipped = packages.filter((entry) => entry.ships).sort((a, b) => a.name.localeCompare(b.name));
 const texts = shipped.map((entry) => {
+  const title = `${entry.name} ${entry.version}`;
   const files = readdirSync(entry.path).filter(isLicense);
-  if (!files.length) throw new Error(`${entry.name} has no license file`);
-  return block(`${entry.name} ${entry.version}`, files.map((file) => read(join(entry.path, file))).join('\n\n----\n\n'));
+  if (!files.length) {
+    if (!WITHOUT_TEXT[title]) throw new Error(`${title} has no license file. Find its text and add it to the "licenses" folder.`);
+    return block(title, read(join('licenses', WITHOUT_TEXT[title])));
+  }
+  return block(title, files.map((file) => read(join(entry.path, file))).join('\n\n----\n\n'));
 });
 const reader = ['cmaps', 'iccs', 'standard_fonts', 'wasm'].flatMap((dir) => readdirSync(join('node_modules/pdfjs-dist', dir)).filter(isLicense).map((file) => block(`pdf.js: ${dir}/${file}`, read(join('node_modules/pdfjs-dist', dir, file)))));
 

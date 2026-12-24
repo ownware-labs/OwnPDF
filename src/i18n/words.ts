@@ -18,7 +18,7 @@ export interface Words {
   settings: string; fileName: string; whichPages: string; pagesHint: string;
   working: string; cancel: string; ready: (n: number) => string;
   download: string; downloadAll: string; downloadOne: (name: string) => string; preparingZip: string;
-  size: string; check: string; checkOk: string; continueWith: string; startAgain: string; changeSettings: string; moreFiles: (n: number) => string;
+  size: string; smaller: (now: string, before: string, percent: number) => string; check: string; checkOk: string; continueWith: string; startAgain: string; changeSettings: string; moreFiles: (n: number) => string;
   password: string; ownerPassword: string; openFile: string; oneFileOnly: string; forFile: string;
   category: Record<Category, string>;
   problem: Record<ProblemCode, { title: string; help: string }>;

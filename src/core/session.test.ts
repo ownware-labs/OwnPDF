@@ -35,6 +35,20 @@ describe('open files', () => {
   });
 });
 
+describe('work that belongs to one file', () => {
+  const fresh = { marks: 0 };
+  const session = run(open(['a', 1]), use({ maxFiles: 1, fresh }), { type: 'options', patch: { marks: 3 } });
+  it('starts again with a new file, and when the files are closed', () => {
+    expect(session.options).toEqual({ marks: 3 });
+    expect(run(session, add(['b'])).options).toEqual(fresh);
+    expect(run(session, { type: 'clear' }).options).toEqual(fresh);
+  });
+  it('stays when a tool keeps its options for all files', () => {
+    const kept = run(open(['a', 1]), use({ maxFiles: 1 }), { type: 'options', patch: { marks: 3 } }, add(['b']));
+    expect(kept.options).toEqual({ marks: 3 });
+  });
+});
+
 describe('files that a tool cannot use', () => {
   it('keeps an image out of a PDF tool and gives it back later', () => {
     const session = run(emptySession, add(['a']), { type: 'opened', id: 'a', facts: { ...facts(1), kind: 'image' } }, use({ accepts: ['pdf'] }));

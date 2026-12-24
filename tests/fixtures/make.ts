@@ -1,8 +1,9 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { crc32, deflateSync } from 'node:zlib';
 import { PDFDocument, PDFName, PDFString, StandardFonts, degrees, rgb } from '@cantoo/pdf-lib';
-import fontkit from '@pdf-lib/fontkit';
+import fontkit from '@cantoo/fontkit';
 import { qpdf } from '../qpdf.ts';
 
 /** Writes the sample PDFs. They are made on each machine, so no large file is in the repository. */
@@ -38,7 +39,7 @@ async function scanned(): Promise<PDFDocument> {
 
 async function chinese(): Promise<PDFDocument> {
   const pdf = await PDFDocument.create();
-  pdf.registerFontkit(fontkit);
+  pdf.registerFontkit(fontkit as unknown as Parameters<PDFDocument['registerFontkit']>[0]);
   const font = await pdf.embedFont(readFileSync(FONT), { subset: false });
   for (const line of ['合同第一页', '付款条件第二页']) pdf.addPage([595, 842]).drawText(line, { x: 60, y: 700, size: 40, font });
   return pdf;
@@ -56,13 +57,17 @@ function withoutFont(): string {
     '<< /Type /Font /Subtype /CIDFontType2 /BaseFont /SimSun /CIDSystemInfo << /Registry (Adobe) /Ordering (GB1) /Supplement 2 >> /FontDescriptor 7 0 R /DW 1000 >>',
     '<< /Type /FontDescriptor /FontName /SimSun /Flags 6 /FontBBox [0 -141 1000 859] /ItalicAngle 0 /Ascent 859 /Descent -141 /CapHeight 700 /StemV 80 >>',
   ];
+  return assembled(objects);
+}
+
+function assembled(objects: string[]): string {
   let file = '%PDF-1.7\n';
   const table = objects.map((body, i) => {
     const at = String(file.length).padStart(10, '0');
     file += `${i + 1} 0 obj\n${body}\nendobj\n`;
     return `${at} 00000 n \n`;
   });
-  return `${file}xref\n0 8\n0000000000 65535 f \n${table.join('')}trailer\n<< /Size 8 /Root 1 0 R >>\nstartxref\n${file.length}\n%%EOF\n`;
+  return `${file}xref\n0 ${objects.length + 1}\n0000000000 65535 f \n${table.join('')}trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${file.length}\n%%EOF\n`;
 }
 
 /** Mixed sizes, a page that is stored sideways, and a page with a smaller visible area. */
@@ -83,6 +88,164 @@ async function form(): Promise<PDFDocument> {
   return pdf;
 }
 
+/** Every kind of question that a form can ask. The second page is stored sideways. */
+async function questions(): Promise<PDFDocument> {
+  const pdf = await text('ASK', 2);
+  pdf.getPage(1).setRotation(degrees(90));
+  const [first, second] = pdf.getPages() as [ReturnType<typeof pdf.getPage>, ReturnType<typeof pdf.getPage>];
+  const form = pdf.getForm();
+  form.createTextField('person.name').addToPage(first, { x: 60, y: 400, width: 250, height: 24 });
+  const notes = form.createTextField('notes');
+  notes.enableMultiline();
+  notes.addToPage(first, { x: 60, y: 300, width: 250, height: 80 });
+  const agree = form.createCheckBox('agree');
+  agree.enableRequired();
+  agree.addToPage(first, { x: 60, y: 260, width: 18, height: 18 });
+  const size = form.createRadioGroup('size');
+  size.addOptionToPage('small', first, { x: 60, y: 220, width: 18, height: 18 });
+  size.addOptionToPage('large', first, { x: 120, y: 220, width: 18, height: 18 });
+  const country = form.createDropdown('country');
+  country.setOptions(['Malaysia', 'Singapore', '日本']);
+  country.addToPage(first, { x: 60, y: 170, width: 160, height: 24 });
+  const days = form.createOptionList('days');
+  days.setOptions(['Mon', 'Tue', 'Wed']);
+  days.enableMultiselect();
+  days.addToPage(first, { x: 60, y: 90, width: 100, height: 60 });
+  const fixed = form.createTextField('fixed');
+  fixed.setText('Do not change');
+  fixed.enableReadOnly();
+  fixed.addToPage(first, { x: 300, y: 170, width: 160, height: 24 });
+  const short = form.createTextField('code');
+  short.setMaxLength(4);
+  short.addToPage(second, { x: 60, y: 300, width: 100, height: 24 });
+  return pdf;
+}
+
+/** Pages whose boxes, unit or rotation are unusual. All four corners of the visible part of each page have a coloured square: red, green, blue, dark. */
+async function boxes(): Promise<PDFDocument> {
+  const pdf = await PDFDocument.create();
+  const page = (corners: [number, number, number, number], turn: number, entries: Record<string, number[] | number>) => {
+    const next = pdf.addPage([600, 800]);
+    const [left, bottom, right, top] = corners;
+    const places: [number, number][] = [[left, top - 40], [right - 40, top - 40], [right - 40, bottom], [left, bottom]];
+    const colors = [rgb(1, 0, 0), rgb(0, 0.8, 0), rgb(0.1, 0.1, 0.1), rgb(0, 0, 1)];
+    // The square at the upper left corner of the page as it is seen is always red.
+    for (let i = 0; i < 4; i += 1) next.drawRectangle({ x: places[i]![0], y: places[i]![1], width: 40, height: 40, color: colors[(i + turn / 90) % 4]! });
+    next.setRotation(degrees(turn));
+    for (const [name, value] of Object.entries(entries)) next.node.set(PDFName.of(name), pdf.context.obj(value as number[]));
+  };
+  page([0, 0, 600, 800], 0, { TrimBox: [50, 60, 500, 700], BleedBox: [20, 20, 580, 780] });
+  page([80, 150, 500, 650], 90, { CropBox: [80, 150, 500, 650], TrimBox: [150, 200, 450, 600] });
+  page([0, 0, 600, 800], 180, { UserUnit: 2 });
+  page([50, 0, 600, 800], 270, { CropBox: [50, -100, 900, 1000] });
+  page([0, 60, 420, 700], 0, { CropBox: [0, 60, 420, 700] });
+  return pdf;
+}
+
+/** One size and one rotation for all pages, written only once in the page tree. */
+function shared(): string {
+  const pages = [1, 2, 3].map((number) => `BT /F1 36 Tf 40 500 Td (SHARED-${number}) Tj ET`);
+  const objects = [
+    '<< /Type /Catalog /Pages 2 0 R >>', '<< /Type /Pages /Kids [4 0 R 5 0 R 6 0 R] /Count 3 /MediaBox [0 0 400 600] /Rotate 90 /Resources << /Font << /F1 3 0 R >> >> >>', '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+    ...pages.map((_, i) => `<< /Type /Page /Parent 2 0 R /Contents ${7 + i} 0 R >>`), ...pages.map((stream) => `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`),
+  ];
+  return assembled(objects);
+}
+
+/** A picture with many colours and fine grain, like a photo, that no compression without loss can make small. */
+function photo(width: number, height: number): Buffer {
+  const rows = Buffer.alloc((width * 3 + 1) * height);
+  let seed = 7;
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+      const [grain, at] = [(seed >> 16) % 24, y * (width * 3 + 1) + 1 + x * 3];
+      rows[at] = 120 + Math.round(90 * Math.sin(x / 90)) + grain;
+      rows[at + 1] = 110 + Math.round(90 * Math.cos(y / 110)) + grain;
+      rows[at + 2] = 100 + Math.round(80 * Math.sin((x + y) / 130)) + grain;
+    }
+  }
+  const part = (name: string, body: Buffer): Buffer => {
+    const head = Buffer.concat([Buffer.from(name, 'latin1'), body]);
+    const [length, sum] = [Buffer.alloc(4), Buffer.alloc(4)];
+    length.writeUInt32BE(body.length);
+    sum.writeUInt32BE(crc32(head));
+    return Buffer.concat([length, head, sum]);
+  };
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(width, 0);
+  header.writeUInt32BE(height, 4);
+  header.set([8, 2, 0, 0, 0], 8);
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), part('IHDR', header), part('IDAT', deflateSync(rows)), part('IEND', Buffer.alloc(0))]);
+}
+
+/** One page for each way to store the colours of a picture. Each corner of a picture has its own colour, with grain, so that a JPEG is much smaller. */
+function colours(): Buffer {
+  const SIDE = 600;
+  const corners = [[230, 30, 30], [30, 200, 30], [30, 30, 220], [240, 240, 240]];
+  const make = (channels: number, write: (rgb: number[], grain: number) => number[]): Buffer => {
+    const out = Buffer.alloc(SIDE * SIDE * channels);
+    let seed = 3;
+    for (let i = 0; i < SIDE * SIDE; i += 1) {
+      seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+      const corner = corners[(i % SIDE < SIDE / 2 ? 0 : 1) + (i < (SIDE * SIDE) / 2 ? 0 : 2)]!;
+      out.set(write(corner, (seed >> 16) % 14), i * channels);
+    }
+    return out;
+  };
+  const plain = make(3, (rgb, grain) => rgb.map((value) => value + grain));
+  const palette = Buffer.from(Array.from({ length: 256 }, (_, i) => corners[i >> 6]!.map((value) => value + ((i & 63) >> 2) % 14)).flat()).toString('hex');
+  const kinds: [string, Buffer][] = [
+    ['/ColorSpace /DeviceRGB /BitsPerComponent 8', plain],
+    ['/ColorSpace /DeviceRGB /BitsPerComponent 8 /Decode [1 0 1 0 1 0]', make(3, (rgb, grain) => rgb.map((value) => 255 - value - grain))],
+    [`/ColorSpace [/Indexed /DeviceRGB 255 <${palette}>] /BitsPerComponent 8`, make(1, (rgb, grain) => [corners.findIndex((corner) => corner[0] === rgb[0] && corner[1] === rgb[1]) * 64 + grain * 4])],
+    ['/ColorSpace /DeviceGray /BitsPerComponent 8', make(1, (rgb, grain) => [Math.min(255, Math.round((rgb[0]! + rgb[1]! + rgb[2]!) / 3) + grain)])],
+    ['/ColorSpace /DeviceCMYK /BitsPerComponent 8', make(4, (rgb, grain) => [...rgb.map((value) => 255 - value - grain), 0])],
+    ['/ColorSpace /DeviceRGB /BitsPerComponent 16', make(6, (rgb, grain) => rgb.flatMap((value) => [value + grain, grain]))],
+    ['/ColorSpace [/CalRGB << /WhitePoint [0.9505 1 1.089] /Gamma [2.2 2.2 2.2] >>] /BitsPerComponent 8', plain],
+    ['/ColorSpace [/Lab << /WhitePoint [0.9642 1 0.8249] /Range [-128 127 -128 127] >>] /BitsPerComponent 8', make(3, (rgb, grain) => [Math.min(250, Math.round((rgb[0]! + rgb[1]!) / 2) + grain), 128 + (rgb[0]! > 200 && rgb[1]! < 99 ? 60 : 0), 128 - (rgb[2]! > 200 && rgb[0]! < 99 ? 60 : 0)])],
+    ['/ColorSpace /DeviceRGB /BitsPerComponent 8 /Mask [230 243 30 43 30 43]', plain],
+  ];
+  const count = kinds.length;
+  const parts: (string | Buffer)[][] = [
+    ['<< /Type /Catalog /Pages 2 0 R >>'], [`<< /Type /Pages /Count ${count} /Kids [${kinds.map((_, i) => `${3 + i} 0 R`).join(' ')}] /MediaBox [0 0 300 300] >>`],
+    ...kinds.map((_, i) => [`<< /Type /Page /Parent 2 0 R /Contents ${3 + count + i} 0 R /Resources << /XObject << /P ${3 + 2 * count + i} 0 R >> >> >>`]),
+    ...kinds.map(() => ['<< /Length 32 >>\nstream\nq 144 0 0 144 78 78 cm /P Do Q   \nendstream']),
+    ...kinds.map(([dict, pixels]) => { const body = deflateSync(pixels); return [`<< /Type /XObject /Subtype /Image /Width ${SIDE} /Height ${SIDE} ${dict} /Filter /FlateDecode /Length ${body.length} >>\nstream\n`, body, '\nendstream']; }),
+  ];
+  const chunks: Buffer[] = [Buffer.from('%PDF-1.7\n')];
+  let at = chunks[0]!.length;
+  const table = parts.map((body, i) => {
+    const chunk = Buffer.concat([`${i + 1} 0 obj\n`, ...body, '\nendobj\n'].map((part) => (typeof part === 'string' ? Buffer.from(part, 'latin1') : part)));
+    const row = `${String(at).padStart(10, '0')} 00000 n \n`;
+    chunks.push(chunk);
+    at += chunk.length;
+    return row;
+  });
+  return Buffer.concat([...chunks, Buffer.from(`xref\n0 ${parts.length + 1}\n0000000000 65535 f \n${table.join('')}trailer\n<< /Size ${parts.length + 1} /Root 1 0 R >>\nstartxref\n${at}\n%%EOF\n`)]);
+}
+
+/** Comments that leave their look to the reader. Many programs write such files. */
+async function comments(): Promise<PDFDocument> {
+  const pdf = await text('NOTE', 1);
+  const page = pdf.getPage(0);
+  const list = [
+    { Subtype: 'Highlight', Rect: [40, 300, 200, 330], QuadPoints: [40, 330, 200, 330, 40, 300, 200, 300], C: [1, 0, 0], F: 4 },
+    { Subtype: 'Square', Rect: [300, 300, 400, 400], C: [0, 0, 1], IC: [0, 0, 1], F: 4 },
+    { Subtype: 'Text', Rect: [500, 700, 520, 720], Contents: PDFString.of('Look here'), F: 4 },
+  ];
+  page.node.set(PDFName.of('Annots'), pdf.context.obj(list.map((entry) => pdf.context.register(pdf.context.obj({ Type: 'Annot', ...entry })))));
+  return pdf;
+}
+
+async function heavy(): Promise<PDFDocument> {
+  const pdf = await text('HEAVY', 2);
+  const large = await pdf.embedPng(photo(1500, 2000));
+  pdf.getPage(0).drawImage(large, { x: 40, y: 40, width: 300, height: 400 });
+  pdf.getPage(1).drawImage(large, { x: 40, y: 40, width: 150, height: 200 });
+  return pdf;
+}
+
 export async function makeFixtures(): Promise<void> {
   if (existsSync(join(FILES, 'done'))) return;
   mkdirSync(FILES, { recursive: true });
@@ -97,6 +260,12 @@ export async function makeFixtures(): Promise<void> {
   save('chinese-no-font.pdf', withoutFont());
   save('mixed.pdf', await (await mixed()).save());
   save('form.pdf', await (await form()).save());
+  save('questions.pdf', await (await questions()).save());
+  save('boxes.pdf', await (await boxes()).save());
+  save('shared.pdf', shared());
+  save('heavy.pdf', await (await heavy()).save());
+  save('colours.pdf', colours());
+  save('comments.pdf', await (await comments()).save());
   const lock = async (...args: string[]): Promise<Uint8Array> => {
     const own = args.filter((arg) => arg !== '--object-streams=disable');
     return (await qpdf({ 'in.pdf': small }, ['in.pdf', ...(own.length < args.length ? ['--object-streams=disable'] : []), '--encrypt', ...own, '--', 'out.pdf'])).out!;

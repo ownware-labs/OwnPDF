@@ -56,6 +56,7 @@ async function thumb(id: string, page: number, width: number): Promise<ImageBitm
 async function answer(request: ViewRequest): Promise<ViewValue> {
   if (request.type === 'open') return open(request.id, request.blob, request.password);
   if (request.type === 'thumb') return thumb(request.id, request.page, request.width);
+  if (request.type === 'fields') return pdfs.get(request.id)?.fields() ?? [];
   close(request.id);
   return null;
 }
