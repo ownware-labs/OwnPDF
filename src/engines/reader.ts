@@ -13,6 +13,9 @@ export interface ReaderEvents {
   matches: (current: number, total: number) => void;
 }
 
+/** A viewer that never drew its first page waits for ever. Then the file closes after this time, in milliseconds. */
+const CLOSE_LIMIT = 3000;
+
 /** A pdf.js viewer inside a scrolling box. All its data files come from this app, never from the web. */
 export class Reader {
   private readonly bus = new EventBus();
@@ -77,7 +80,10 @@ export class Reader {
     return out;
   }
 
+  /** The viewer asks for all pages at once and reports each one that a closed file cannot give. So it may finish this first. */
   close(): void {
-    void this.task.destroy().finally(() => this.worker.terminate());
+    const loading: Promise<unknown> = this.viewer.pagesPromise ?? Promise.resolve();
+    const limit = new Promise((done) => { setTimeout(done, CLOSE_LIMIT); });
+    void Promise.race([loading, limit]).catch(() => {}).then(() => this.task.destroy()).finally(() => this.worker.terminate());
   }
 }
