@@ -1,7 +1,7 @@
 import { Problem } from '../core/errors.ts';
 import type { FormField } from '../core/forms.ts';
 import type { FileFacts } from '../core/types.ts';
-import type { ViewReply, ViewRequest, ViewValue } from './protocol.ts';
+import type { Unpacked, ViewReply, ViewRequest, ViewValue } from './protocol.ts';
 
 /** Talks to the view worker. Opening a file goes first; page pictures wait in a queue, newest first. */
 
@@ -15,25 +15,26 @@ class ViewClient {
   private worker: Worker | null = null;
   private calls = new Map<number, { resolve: (value: ViewValue) => void; reject: (problem: Problem) => void }>();
   private nextCall = 1;
-  private sources = new Map<string, { blob: Blob; password: string }>();
-  private opened = new Map<string, Promise<FileFacts>>();
+  private sources = new Map<string, { name: string; blob: Blob; password: string }>();
+  private opened = new Map<string, Promise<FileFacts | Unpacked>>();
   private waiting: Waiting[] = [];
   private active = 0;
   private cache = new Map<string, ImageBitmap>();
 
   /** Remembers a file, so that its pages can be drawn when the screen needs them. */
-  register(id: string, blob: Blob, password: string): void {
-    this.sources.set(id, { blob, password });
+  register(id: string, name: string, blob: Blob, password: string): void {
+    this.sources.set(id, { name, blob, password });
   }
 
-  source(id: string): { blob: Blob; password: string } | undefined {
+  source(id: string): { name: string; blob: Blob; password: string } | undefined {
     return this.sources.get(id);
   }
 
-  open(id: string): Promise<FileFacts> {
+  /** Reads what the file is. For a ZIP file it gives the files inside. */
+  open(id: string): Promise<FileFacts | Unpacked> {
     const source = this.sources.get(id);
     if (!source) return Promise.reject(new Problem('job-failed', 'unknown file'));
-    const opening = this.call({ type: 'open', id, blob: source.blob, password: source.password }) as Promise<FileFacts>;
+    const opening = this.call({ type: 'open', id, ...source }) as Promise<FileFacts | Unpacked>;
     this.opened.set(id, opening);
     opening.catch(() => this.opened.delete(id));
     return opening;

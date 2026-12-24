@@ -22,5 +22,11 @@ export interface Words {
   password: string; ownerPassword: string; openFile: string; oneFileOnly: string; forFile: string;
   category: Record<Category, string>;
   problem: Record<ProblemCode, { title: string; help: string }>;
+  archiveSkipped: string;
+  /** The screen in front of the tools that need LibreOffice. */
+  office: {
+    lead: string; help: string; load: (size: string) => string; loading: string; failed: string; restartLead: string; restartHelp: string; restart: string;
+    blockedLead: string; blockedHelp: string; missingLead: string; missingHelp: string;
+  };
   updateReady: string; reload: string; errorTitle: string; errorHelp: string;
 }

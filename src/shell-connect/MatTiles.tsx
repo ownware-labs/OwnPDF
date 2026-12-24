@@ -1,6 +1,8 @@
 import { memo, useMemo } from 'react';
 import { fileOrder } from '../core/arrange.ts';
+import { hasPages } from '../core/fileKinds.ts';
 import { baseName } from '../core/fileNames.ts';
+import { formatBytes } from '../core/format.ts';
 import type { Mark } from '../core/marks.ts';
 import { matScale, type MatScale } from '../core/scale.ts';
 import type { Session } from '../core/session.ts';
@@ -11,7 +13,7 @@ import { MarksLayer } from '../shell/MarksLayer.tsx';
 import { Mat, Paper } from '../shell/Mat.tsx';
 import { FileTile, OpeningTile, PageTile, ProblemTile, type DropSide } from '../shell/Tiles.tsx';
 import { useTileDrag, type TileDrag } from './hooks.ts';
-import { PageThumb } from './PageThumb.tsx';
+import { FileFace, PageThumb } from './PageThumb.tsx';
 import type { Work } from './useWork.ts';
 
 /** "drawn" holds what the tool will put on each page, by the id of the page. */
@@ -33,18 +35,18 @@ const Waiting = ({ t, session, unlock, send }: { t: Words; session: Session; unl
 export function FilesMat({ t, manifest, work: { session, send, unlock }, docs, drawn, phone, over }: Props) {
   const drag = useTileDrag(docs.map((doc) => doc.id), (id, before) => send({ type: 'drop-file', id, before }));
   const scale = matScale(docs.flatMap((doc) => doc.pages.slice(0, 1)), phone ? 24 : 30, phone ? 142 : 182);
-  const arrange = manifest.pageMode === 'arrange' && docs.length > 1;
+  const arrange = (manifest.pageMode === 'arrange' || manifest.pageMode === 'order') && docs.length > 1;
   const turns = manifest.pageMode === 'arrange' || manifest.pageMode === 'turn';
   return (
-    <Mat scale={scale} over={over} busy={session.job !== null} note={docs.length ? t.scale(scale.squareCm) : undefined}>
+    <Mat scale={scale} over={over} busy={session.job !== null} note={docs.length && docs.every((doc) => hasPages(doc.kind)) ? t.scale(scale.squareCm) : undefined}>
       <ul className="files">
         {docs.map((doc, i) => {
           const own = session.items.filter((item) => item.fileId === doc.id);
           const first = own[0]!;
           const page = doc.pages[first.page - 1]!;
           return (
-            <FileTile key={doc.id} t={t} name={doc.name} detail={t.countPages(own.length)} position={arrange ? i + 1 : null} last={i === docs.length - 1}
-              paper={<Paper page={page} turn={first.turn} scale={scale} sheets={own.length}><PageThumb fileId={doc.id} page={first.page} width={page.width * scale.pxPerPoint} /><Drawn marks={drawn?.get(first.id)} page={page} /></Paper>}
+            <FileTile key={doc.id} t={t} name={doc.name} detail={hasPages(doc.kind) ? t.countPages(own.length) : formatBytes(doc.size)} position={arrange ? i + 1 : null} last={i === docs.length - 1}
+              paper={<Paper page={page} turn={first.turn} scale={scale} sheets={own.length}><FileFace fileId={doc.id} facts={doc} page={first.page} width={page.width * scale.pxPerPoint} /><Drawn marks={drawn?.get(first.id)} page={page} /></Paper>}
               drag={arrange ? drag.propsFor(doc.id) : null} drop={drag.over?.id === doc.id ? drag.over.side : null}
               onShift={arrange ? (by) => send({ type: 'shift-file', id: doc.id, by }) : null}
               onTurn={turns ? (by) => send({ type: 'turn-file', id: doc.id, by }) : null}

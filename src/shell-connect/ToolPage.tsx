@@ -1,5 +1,6 @@
 import { Suspense, lazy, useEffect, useMemo, useRef } from 'react';
 import { Problem } from '../core/errors.ts';
+import { hasPages } from '../core/fileKinds.ts';
 import type { Mark, Picture } from '../core/marks.ts';
 import { matScale } from '../core/scale.ts';
 import { pickFieldProblem, pickFieldText, sessionDocs } from '../core/session.ts';
@@ -66,7 +67,7 @@ export function ToolPage({ t, lang, tool, work, phone, over, onChoose }: { t: Wo
   const shown = session.failure ? new Problem(session.failure.code, session.failure.detail) : problem;
   const text = shown && t.problem[shown.code];
   const counts = { files: docs.length, pages: items.length, picked: items.filter((item) => item.picked).length, outputs };
-  const count = files.length ? [t.countFiles(files.length), waiting ? t.needAttention(waiting) : opening ? t.opening : t.countPages(items.length)].join(t.comma) : null;
+  const count = files.length ? [t.countFiles(files.length), waiting ? t.needAttention(waiting) : opening ? t.opening : docs.every((doc) => hasPages(doc.kind)) && t.countPages(items.length)].filter(Boolean).join(t.comma) : null;
   const pages = session.view === 'pages';
   const View = pages ? PagesMat : FilesMat;
 
@@ -83,9 +84,9 @@ export function ToolPage({ t, lang, tool, work, phone, over, onChoose }: { t: Wo
 
   return (
     <main className="wrap" ref={heading}>
-      <ToolHead t={t} title={w.name} count={count} views={manifest.views} view={session.view} canSort={manifest.pageMode === 'arrange' && docs.length > 1} addLabel={manifest.maxFiles === 1 ? t.replaceFile : t.addFiles}
+      <ToolHead t={t} title={w.name} count={count} views={manifest.views} view={session.view} canSort={(manifest.pageMode === 'arrange' || manifest.pageMode === 'order') && docs.length > 1} addLabel={manifest.maxFiles === 1 ? t.replaceFile : t.addFiles}
         busy={session.job !== null} onView={(next) => send({ type: 'view', view: next })} onSort={() => send({ type: 'sort' })} onAdd={onChoose} />
-      {session.notice && <p className="note" role="status">{t.oneFileOnly}</p>}
+      {session.notice && <p className="note" role="status">{session.notice === 'one-file-only' ? t.oneFileOnly : t.archiveSkipped}</p>}
       {!files.length ? <StartMat t={t} title={w.start} over={over} onChoose={onChoose} /> : (
         <div className="work">
           <div className="desk">

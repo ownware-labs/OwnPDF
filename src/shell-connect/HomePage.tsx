@@ -1,3 +1,4 @@
+import { hasPages } from '../core/fileKinds.ts';
 import { formatBytes, paperName } from '../core/format.ts';
 import { matScale } from '../core/scale.ts';
 import { sessionDocs } from '../core/session.ts';
@@ -7,7 +8,7 @@ import { EmptyHero, FileHero, ToolIndex } from '../shell/Home.tsx';
 import { Paper } from '../shell/Mat.tsx';
 import { FileProblem } from '../shell/Tiles.tsx';
 import { TOOLS } from '../tools/registry.ts';
-import { PageThumb } from './PageThumb.tsx';
+import { FileFace } from './PageThumb.tsx';
 import type { Work } from './useWork.ts';
 
 /** The home page shows every tool. With open files it shows only the tools that take them. */
@@ -25,13 +26,14 @@ export function HomePage({ t, lang, work, query, over, phone, onChoose, onOpen }
   const sheet = first?.pages[0];
   const scale = matScale(sheet ? [sheet] : [], 45, phone ? 176 : 300);
   const pages = docs.reduce((sum, doc) => sum + doc.pages.length, 0);
+  const paged = docs.every((doc) => hasPages(doc.kind));
   const size = files.reduce((sum, file) => sum + file.size, 0);
   const other = <button type="button" className="plain" onClick={() => { send({ type: 'clear' }); onChoose(); }}>{t.otherFile}</button>;
   return (
     <main className="wrap">
       {!files.length ? <EmptyHero t={t} over={over} onChoose={onChoose} /> : (
         <FileHero over={over} title={bad ? bad.name : files.length === 1 ? files[0]!.name : t.countFiles(files.length)}
-          sheet={first && sheet && !bad ? <Paper page={sheet} turn={0} scale={scale} sheets={pages}><PageThumb fileId={first.id} page={1} width={sheet.width * scale.pxPerPoint} /></Paper> : null}>
+          sheet={first && sheet && !bad ? <Paper page={sheet} turn={0} scale={scale} sheets={pages}><FileFace fileId={first.id} facts={first} page={1} width={sheet.width * scale.pxPerPoint} /></Paper> : null}>
           {bad ? (
             <div className="hero-problem">
               <FileProblem t={t} problem={bad.problem ?? 'damaged'} onPassword={(password) => unlock(bad.id, password)}
@@ -39,7 +41,7 @@ export function HomePage({ t, lang, work, query, over, phone, onChoose, onOpen }
             </div>
           ) : (
             <>
-              <p role="status">{first ? `${[t.countPages(pages), docs.length === 1 && sheet && paperName(sheet.width, sheet.height), formatBytes(size)].filter(Boolean).join(t.comma)}. ${t.toolsForFile}` : t.opening}</p>
+              <p role="status">{first ? `${[paged && t.countPages(pages), paged && docs.length === 1 && sheet && paperName(sheet.width, sheet.height), formatBytes(size)].filter(Boolean).join(t.comma)}. ${t.toolsForFile}` : t.opening}</p>
               <div className="hero-actions">{other}</div>
             </>
           )}

@@ -22,6 +22,7 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npx playwright install --with-deps chromium
+      - run: npm run office
       - run: npm run release
       - run: npm run e2e
       - run: npm run test:launcher

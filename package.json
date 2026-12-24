@@ -17,6 +17,7 @@
     "lint": "eslint .",
     "test": "vitest run",
     "e2e": "playwright test",
+    "office": "node scripts/office-pack.ts",
     "licenses": "node scripts/licenses.ts",
     "release": "npm run build && node scripts/release.ts",
     "test:launcher": "node scripts/test-launcher.ts"

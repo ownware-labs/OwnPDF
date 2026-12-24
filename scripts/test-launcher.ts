@@ -7,14 +7,16 @@ import { unzipSync } from 'fflate';
 /** Extracts the release ZIP, starts the launcher for this system and reads some files through it. */
 
 const PORT = 5237;
-const zip = readdirSync('release').filter((name) => name.endsWith('.zip')).sort().at(-1);
+const zips = readdirSync('release').filter((name) => name.endsWith('.zip')).sort();
+// The full ZIP has everything that the small one has.
+const zip = zips.filter((name) => name.endsWith('-full.zip')).at(-1) ?? zips.at(-1);
 if (!zip) throw new Error('Run "npm run release" first.');
 const dir = mkdtempSync(join(tmpdir(), 'ownpdf-'));
 for (const [name, bytes] of Object.entries(unzipSync(new Uint8Array(readFileSync(join('release', zip)))))) {
   mkdirSync(dirname(join(dir, name)), { recursive: true });
   writeFileSync(join(dir, name), bytes);
 }
-const root = join(dir, zip.replace('.zip', ''));
+const root = join(dir, zip.replace(/(-full)?\.zip$/, ''));
 const windows = process.platform === 'win32';
 const launcher = windows
   ? spawn('cmd.exe', ['/d', '/c', '.\\OwnPDF.cmd', '-Port', String(PORT), '-NoBrowser'], { cwd: root, stdio: 'inherit' })
@@ -33,6 +35,12 @@ try {
   expect((await get(`assets/${script}`)).headers.get('content-type')?.includes('javascript') === true, 'scripts have the right type');
   const wasm = readdirSync(join(root, 'app/assets')).find((name) => /^qpdf-.*\.wasm$/.test(name))!;
   expect((await (await get(`assets/${wasm}`)).arrayBuffer()).byteLength === readFileSync(join(root, 'app/assets', wasm)).length, 'large files arrive whole');
+  if (zip.endsWith('-full.zip')) {
+    const pack = await get('office/soffice.wasm.pack');
+    expect((await pack.arrayBuffer()).byteLength === readFileSync(join(root, 'app/office/soffice.wasm.pack')).length, 'the Office pack arrives whole');
+    // The service worker adds these headers where the launcher cannot.
+    if (windows) expect(pack.headers.get('cross-origin-embedder-policy') === 'require-corp', 'the headers for the Office tools are there');
+  }
   expect((await get('missing.txt')).status === 404, 'a missing file gives 404');
   const outside = await get('..%2fREADME.txt');
   expect(!outside.ok && !(await outside.text()).includes('OwnPDF.cmd'), 'files outside the app folder stay closed');

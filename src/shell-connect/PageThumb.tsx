@@ -1,5 +1,7 @@
 import { useEffect, useRef } from 'react';
+import type { FileFacts } from '../core/types.ts';
 import { view } from '../engines/viewClient.ts';
+import { DocumentSheet } from '../shell/DocumentSheet.tsx';
 
 const STEP = 120;
 
@@ -28,4 +30,10 @@ export function PageThumb({ fileId, page, width }: { fileId: string; page: numbe
     };
   }, [fileId, page, pixels]);
   return <canvas ref={canvas} aria-hidden="true" />;
+}
+
+/** The first page of a file, or a drawing when the file has no pages yet. */
+export function FileFace({ fileId, facts, page, width }: { fileId: string; facts: FileFacts; page: number; width: number }) {
+  if (facts.kind === 'pdf' || facts.kind === 'image') return <PageThumb fileId={fileId} page={page} width={width} />;
+  return <DocumentSheet kind={facts.kind} format={facts.format} />;
 }

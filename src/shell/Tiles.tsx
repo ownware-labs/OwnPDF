@@ -44,7 +44,7 @@ export interface PageTileProps {
   number: number;
   detail: string | null;
   paper: ReactNode;
-  mode: 'arrange' | 'turn' | 'pick' | 'cut' | 'show';
+  mode: 'arrange' | 'order' | 'turn' | 'pick' | 'cut' | 'show';
   /** What a selected page means: it stays, or it goes away. */
   tone: 'take' | 'drop';
   picked: boolean;

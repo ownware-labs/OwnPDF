@@ -1,7 +1,9 @@
 import { Component, Suspense, lazy, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { ENDINGS, FILE_KINDS } from '../core/fileKinds.ts';
 import type { Lang } from '../core/tool.ts';
 import { HTML_LANG, WORDS, pickLang } from '../i18n/languages.ts';
 import type { Words } from '../i18n/words.ts';
+import { OfficeGate } from '../shell/OfficeGate.tsx';
 import { TopBar } from '../shell/TopBar.tsx';
 import { startOffline } from '../storage/offline.ts';
 import { loadSettings, saveSettings } from '../storage/settings.ts';
@@ -10,6 +12,7 @@ import { goTo, useFileDrop, useMedia, useRoute } from './hooks.ts';
 import { HomePage } from './HomePage.tsx';
 import { ResultPage } from './ResultPage.tsx';
 import { ToolPage } from './ToolPage.tsx';
+import { useOfficePack } from './useOfficePack.ts';
 import { useWork } from './useWork.ts';
 
 const ReaderPage = lazy(() => import('./ReaderPage.tsx'));
@@ -35,6 +38,7 @@ export function App() {
   const phone = useMedia('(max-width: 780px)');
   const route = useRoute();
   const work = useWork();
+  const office = useOfficePack(toolById(route)?.logic.manifest.needsOffice ?? false);
   const chooser = useRef<HTMLInputElement>(null);
   const entered = useRef<string | null>(null);
 
@@ -88,6 +92,7 @@ export function App() {
   // After the browser's Back button, the session belongs to the old tool for a moment. Never show new tool, old settings.
   const page = session.tool !== id ? null : !tool ? <HomePage t={t} lang={lang} work={work} query={query} over={over} phone={phone} onChoose={choose} onOpen={open} />
     : id === 'read' ? <ReaderPage t={t} lang={lang} tool={tool} work={work} phone={phone} over={over} onChoose={choose} />
+      : tool.logic.manifest.needsOffice && office.pack.kind !== 'ready' ? <OfficeGate t={t} title={tool.words[lang].name} pack={office.pack} waiting={office.waiting} onLoad={office.load} onCancel={office.cancel} onRestart={office.restart} />
       : session.result ? <ResultPage t={t} lang={lang} tool={tool} work={work} result={session.result} phone={phone} onNext={continueWith} onAgain={() => work.send({ type: 'clear' })} />
         : <ToolPage t={t} lang={lang} tool={tool} work={work} phone={phone} over={over} onChoose={choose} />;
   return (
@@ -96,7 +101,7 @@ export function App() {
       {update && <div className="wrap no-print"><p className="note update" role="status">{t.updateReady} <button type="button" className="plain" onClick={update}>{t.reload}</button></p></div>}
       <Suspense fallback={<main className="wrap"><p role="status">{t.opening}</p></main>}>{page}</Suspense>
       <input ref={chooser} type="file" hidden multiple={tool?.logic.manifest.maxFiles !== 1} aria-label={t.chooseFiles}
-        accept={(tool?.logic.manifest.accepts ?? ['pdf', 'image']).map((kind) => (kind === 'pdf' ? '.pdf,application/pdf' : '.jpg,.jpeg,.png,.webp,.gif,.bmp,.tif,.tiff')).join(',')}
+        accept={[...(tool?.logic.manifest.accepts ?? FILE_KINDS).map((kind) => ENDINGS[kind]), ...(tool?.logic.manifest.maxFiles === 1 ? [] : ['.zip'])].join(',')}
         onChange={(event) => { addFiles([...(event.target.files ?? [])]); event.target.value = ''; }} />
     </ErrorScreen>
   );

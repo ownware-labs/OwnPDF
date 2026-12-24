@@ -1,11 +1,12 @@
 import { Problem } from '../core/errors.ts';
-import { sniffFormat } from '../core/fileKinds.ts';
+import { documentPage, fileFormat, hasPages, kindOf } from '../core/fileKinds.ts';
 import type { FileFacts } from '../core/types.ts';
 import { bytesOf } from './bytes.ts';
 import { asProblem } from './failure.ts';
 import { imageFacts, openImage, type OpenImage } from './images.ts';
 import { PdfiumDoc } from './pdfium.ts';
-import type { ViewReply, ViewRequest, ViewValue } from './protocol.ts';
+import type { OpenRequest, Unpacked, ViewReply, ViewRequest, ViewValue } from './protocol.ts';
+import { checkDocument, unpackFiles } from './unpack.ts';
 
 /** Keeps the open files and draws their pages for the screen. It never writes a file. */
 
@@ -18,12 +19,15 @@ function close(id: string): void {
   images.delete(id);
 }
 
-async function open(id: string, blob: Blob, password: string): Promise<FileFacts> {
+async function open({ id, name, blob, password }: OpenRequest): Promise<FileFacts | Unpacked> {
   if (!blob.size) throw new Problem('empty-file');
   if (blob.size > 2_000_000_000) throw new Problem('too-large');
   const bytes = await bytesOf(blob);
-  const format = sniffFormat(bytes.subarray(0, 1100));
+  const format = fileFormat(bytes, name);
   if (!format) throw new Problem('unsupported');
+  if (format === 'damaged') throw new Problem('damaged');
+  if (format === 'locked') throw new Problem('office-locked');
+  if (format === 'zip') return unpackFiles(bytes);
   if (format === 'pdf') {
     // The old copy stays open until the new one works: a wrong owner password must not lose the file.
     const doc = await PdfiumDoc.open(bytes, password);
@@ -31,8 +35,14 @@ async function open(id: string, blob: Blob, password: string): Promise<FileFacts
     pdfs.set(id, doc);
     return doc.facts();
   }
+  const kind = kindOf(format);
+  if (!hasPages(kind)) {
+    checkDocument(bytes, format);
+    close(id);
+    return { kind, format, pages: [documentPage(kind)], guard: 'none', printable: true };
+  }
   const image = await openImage(bytes);
-  const facts = await imageFacts(image);
+  const facts = await imageFacts(image, format);
   close(id);
   images.set(id, image);
   return facts;
@@ -54,7 +64,7 @@ async function thumb(id: string, page: number, width: number): Promise<ImageBitm
 }
 
 async function answer(request: ViewRequest): Promise<ViewValue> {
-  if (request.type === 'open') return open(request.id, request.blob, request.password);
+  if (request.type === 'open') return open(request);
   if (request.type === 'thumb') return thumb(request.id, request.page, request.width);
   if (request.type === 'fields') return pdfs.get(request.id)?.fields() ?? [];
   close(request.id);

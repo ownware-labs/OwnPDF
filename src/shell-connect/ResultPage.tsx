@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { kindOfOwn } from '../core/fileKinds.ts';
 import { matScale } from '../core/scale.ts';
 import type { Result, ResultFile } from '../core/session.ts';
 import { nextTools, type Lang } from '../core/tool.ts';
@@ -12,7 +13,7 @@ import { ResultPanel } from '../shell/ResultPanel.tsx';
 import { ProgressBar } from '../shell/SidePanel.tsx';
 import type { ToolDef } from '../shell/toolDef.ts';
 import { TOOLS } from '../tools/registry.ts';
-import { PageThumb } from './PageThumb.tsx';
+import { FileFace } from './PageThumb.tsx';
 import type { Work } from './useWork.ts';
 
 const PREVIEWS = 6;
@@ -31,7 +32,7 @@ export function ResultPage({ t, lang, tool, work, result, phone, onNext, onAgain
     scrollTo(0, 0);
     let live = true;
     void Promise.allSettled(files.slice(0, PREVIEWS).map(async ({ id }) => ({ id, facts: await view.open(id) }))).then((opened) => {
-      if (live) setPreviews(opened.flatMap((entry) => (entry.status === 'fulfilled' ? [entry.value] : [])));
+      if (live) setPreviews(opened.flatMap((entry) => (entry.status === 'fulfilled' && 'pages' in entry.value.facts ? [{ id: entry.value.id, facts: entry.value.facts }] : [])));
     });
     return () => {
       live = false;
@@ -54,7 +55,7 @@ export function ResultPage({ t, lang, tool, work, result, phone, onNext, onAgain
 
   const one = previews.length === 1;
   const scale = matScale(previews.map((entry) => entry.facts.pages[0]!), one && !phone ? 55 : 30, phone ? 200 : one ? 330 : 190);
-  const kind = files[0]?.pages === null ? 'image' : 'pdf';
+  const kind = kindOfOwn(files[0]?.name ?? '');
   return (
     <main className="wrap" ref={main}>
       <div className="bar"><h1 tabIndex={-1}>{tool.words[lang].done}</h1></div>
@@ -62,7 +63,7 @@ export function ResultPage({ t, lang, tool, work, result, phone, onNext, onAgain
         <Mat scale={scale} className="shown">
           <div className="previews land">
             {previews.map(({ id, facts }) => (
-              <Paper key={id} page={facts.pages[0]!} turn={0} scale={scale} sheets={facts.pages.length}><PageThumb fileId={id} page={1} width={facts.pages[0]!.width * scale.pxPerPoint} /></Paper>
+              <Paper key={id} page={facts.pages[0]!} turn={0} scale={scale} sheets={facts.pages.length}><FileFace fileId={id} facts={facts} page={1} width={facts.pages[0]!.width * scale.pxPerPoint} /></Paper>
             ))}
           </div>
           {files.length > PREVIEWS && <p className="more">{t.moreFiles(files.length - PREVIEWS)}</p>}

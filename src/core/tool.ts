@@ -1,5 +1,6 @@
 import { fileOrder } from './arrange.ts';
 import { Problem, type ProblemCode } from './errors.ts';
+import { hasPages } from './fileKinds.ts';
 import { baseName, uniqueNames, withExtension } from './fileNames.ts';
 import type { Mark, ShapeName } from './marks.ts';
 import type { FileEntry, MatView } from './session.ts';
@@ -23,14 +24,16 @@ export interface Manifest {
   maxFiles: number | null;
   /** The first view is the one that opens. */
   views: MatView[];
-  /** What a click on a page does. */
-  pageMode: 'arrange' | 'turn' | 'pick' | 'cut' | 'show';
+  /** What a click on a page does. "order": only whole files move. */
+  pageMode: 'arrange' | 'order' | 'turn' | 'pick' | 'cut' | 'show';
   /** Opens one large page to work on, instead of the mat with all pages. */
   editor?: Editor;
   /** False only for the reader. */
   writesFile: boolean;
   /** The user can name the new file when there is only one. */
   nameable: boolean;
+  /** The tool needs the Office pack, which the user loads once. */
+  needsOffice?: boolean;
 }
 
 export interface Counts { files: number; pages: number; picked: number; outputs: number }
@@ -131,13 +134,17 @@ export function isUntouched(items: PageItem[], docs: Doc[]): boolean {
 
 /** A tool for one file is also offered for several: it then keeps the first one and says so. */
 export function fitsTool(manifest: Manifest, kinds: ReadonlySet<FileKind>): boolean {
+  // Only a document needs the Office engine. Merge takes PDFs and pictures without it.
+  if (manifest.needsOffice && [...kinds].every(hasPages)) return false;
   return [...kinds].every((kind) => manifest.accepts.includes(kind));
 }
 
 /** Tools to offer after a result: the first one of each group of the menu, then the second one, and so on. Several files need a tool that takes several. */
 export function nextTools<T extends { logic: { manifest: Manifest } }>(tools: T[], currentId: string, kind: FileKind, count: number, limit: number): T[] {
+  // Nobody turns a PDF into a document to make it a PDF again.
+  if (!hasPages(kind)) return [];
   const fitting = tools.filter(({ logic: { manifest } }) =>
-    manifest.id !== currentId && manifest.accepts.includes(kind) && (count === 1 || manifest.maxFiles === null) && (kind === 'pdf' || manifest.accepts.length === 1 || count > 1));
+    manifest.id !== currentId && !manifest.needsOffice && manifest.accepts.includes(kind) && (count === 1 || manifest.maxFiles === null) && (kind === 'pdf' || manifest.accepts.length === 1 || count > 1));
   const seen = new Map<Category, number>();
   const placed = fitting.map((tool) => {
     const { category } = tool.logic.manifest;

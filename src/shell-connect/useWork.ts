@@ -21,12 +21,24 @@ export function useWork() {
   const job = useRef<RunningJob | null>(null);
   const pictures = useRef(new Map<string, { blob: Blob; src: string }>());
 
-  const load = useCallback((id: string) => {
-    view.open(id).then(
-      (facts) => send({ type: 'opened', id, facts }),
-      (error: unknown) => {
+  const load = useCallback((first: string) => {
+    const open = (id: string): void => {
+      view.open(id).then((opened) => {
+        if (!('files' in opened)) return send({ type: 'opened', id, facts: opened });
+        if (!known.current.has(id)) return;
+        // The files from a ZIP file take its place. A tool for one file keeps only the first of them.
+        const files = opened.files.map((file) => ({ id: `f${nextId.current++}`, ...file }));
+        send({ type: 'unpacked', id, files: files.map((file) => ({ id: file.id, name: file.name, size: file.blob.size })), skipped: opened.skipped });
+        for (const file of files.slice(0, rules.current.maxFiles ?? files.length)) {
+          view.register(file.id, file.name, file.blob, '');
+          known.current.add(file.id);
+          open(file.id);
+        }
+      }, (error: unknown) => {
         if (known.current.has(id)) send({ type: 'open-failed', id, problem: error instanceof Problem ? error.code : 'job-failed' });
       });
+    };
+    open(first);
   }, []);
 
   /** A result of the last tool can have a password that the user just chose. The next tool must not ask for it again. */
@@ -35,7 +47,7 @@ export function useWork() {
     const added = files.map((file, i) => ({ id: `f${nextId.current++}`, file, password: passwords[i] ?? '' }));
     send({ type: 'add', files: added.map(({ id, file }) => ({ id, name: file.name, size: file.size })) });
     for (const { id, file, password } of rules.current.maxFiles === 1 ? added.slice(0, 1) : added) {
-      view.register(id, file, password);
+      view.register(id, file.name, file, password);
       known.current.add(id);
       load(id);
     }
@@ -44,7 +56,7 @@ export function useWork() {
   const unlock = useCallback((id: string, password: string) => {
     const source = view.source(id);
     if (!source) return;
-    view.register(id, source.blob, password);
+    view.register(id, source.name, source.blob, password);
     send({ type: 'opening', id });
     load(id);
   }, [load]);
@@ -59,10 +71,10 @@ export function useWork() {
   }, []);
 
   const run = useCallback((plan: Plan, docs: Doc[]) => {
-    const files = docs.map((doc) => ({ id: doc.id, name: doc.name, kind: doc.kind, guarded: doc.guard !== 'none', ...view.source(doc.id)! }));
+    const files = docs.map((doc) => ({ ...view.source(doc.id)!, id: doc.id, name: doc.name, kind: doc.kind, format: doc.format, guarded: doc.guard !== 'none' }));
     const needed = [...picturesIn(plan)].flatMap((id) => pictures.current.has(id) ? [{ id, blob: pictures.current.get(id)!.blob }] : []);
     send({ type: 'job', done: 0, total: 1 });
-    const running = startJob({ type: 'run', plan, files, pictures: needed }, (done, total) => send({ type: 'job', done, total }));
+    const running = startJob({ type: 'run', plan, files, pictures: needed, home: document.baseURI }, (done, total) => send({ type: 'job', done, total }));
     job.current = running;
     running.result.then((out) => {
       if (job.current !== running) return;
@@ -70,7 +82,7 @@ export function useWork() {
       const made = out.files.map((file): ResultFile => {
         const id = `r${nextId.current++}`;
         outputs.current.set(id, file);
-        view.register(id, file.blob, file.password ?? '');
+        view.register(id, file.name, file.blob, file.password ?? '');
         return { id, name: file.name, size: file.blob.size, pages: file.pages, before: file.before };
       });
       send({ type: 'job-done', result: { files: made, archive: plan.archive, notes: out.notes } });

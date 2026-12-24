@@ -7,6 +7,7 @@ export const PROBLEMS = [
   'nothing-turned', 'nothing-changed', 'no-images', 'unprotected', 'rebuilt', 'page-over-limit', 'page-too-big', 'job-failed', 'check-failed', 'out-of-memory',
   'password-missing', 'password-mismatch', 'password-long', 'owner-missing', 'owner-same', 'limits-missing', 'not-protected',
   'write-text', 'pick-picture', 'no-letter', 'nothing-added', 'nothing-cropped', 'field-options',
+  'office-locked', 'apple-file', 'copy-protected', 'empty-archive', 'archive-large', 'archive-locked', 'office-refused', 'office-blank', 'office-start',
   'reading-fields', 'no-fields', 'nothing-filled', 'answer-long', 'already-small', 'over-target',
 ] as const;
 

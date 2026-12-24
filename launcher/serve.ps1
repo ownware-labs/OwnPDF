@@ -52,6 +52,10 @@ try {
                 if ($type) { $response.ContentType = $type } else { $response.ContentType = 'application/octet-stream' }
                 $response.Headers['Cache-Control'] = 'no-cache'
                 $response.Headers['X-Content-Type-Options'] = 'nosniff'
+                # The Office tools need these three.
+                $response.Headers['Cross-Origin-Opener-Policy'] = 'same-origin'
+                $response.Headers['Cross-Origin-Embedder-Policy'] = 'require-corp'
+                $response.Headers['Cross-Origin-Resource-Policy'] = 'same-origin'
                 $bytes = [IO.File]::ReadAllBytes($file)
                 $response.ContentLength64 = $bytes.Length
                 if ($context.Request.HttpMethod -ne 'HEAD') { $response.OutputStream.Write($bytes, 0, $bytes.Length) }

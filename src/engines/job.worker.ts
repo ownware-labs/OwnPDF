@@ -4,6 +4,7 @@ import { compress } from './compress.ts';
 import { asProblem } from './failure.ts';
 import { fillForms } from './fill.ts';
 import { flatten } from './flatten.ts';
+import { documentsToPdf } from './office.ts';
 import { extractPictures, renderPages } from './pictures.ts';
 import type { JobNote, JobReply, JobReport, JobRequest, OutputFile } from './protocol.ts';
 import { secure } from './security.ts';
@@ -15,7 +16,7 @@ import { zipFiles } from './zip.ts';
 const send = (reply: JobReply) => self.postMessage(reply);
 const progress = (done: number, total: number) => send({ type: 'progress', done, total });
 
-function carryOut({ plan, files, pictures }: Extract<JobRequest, { type: 'run' }>, report: JobReport): Promise<OutputFile[]> {
+function carryOut({ plan, files, pictures, home }: Extract<JobRequest, { type: 'run' }>, report: JobReport): Promise<OutputFile[]> {
   switch (plan.kind) {
     case 'assemble': return assemble(plan, files, report);
     case 'split-by-size': return splitSize(plan, files, report);
@@ -28,6 +29,7 @@ function carryOut({ plan, files, pictures }: Extract<JobRequest, { type: 'run' }
     case 'flatten': return flatten(plan, files, report);
     case 'compress': return compress(plan, files, report);
     case 'security': return secure(plan, files, report);
+    case 'office': return documentsToPdf(plan, files, home, report);
   }
 }
 

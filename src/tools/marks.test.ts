@@ -10,7 +10,7 @@ import { makeLock, protect, type ProtectOptions } from './protect/tool.ts';
 import { unlock } from './unlock/tool.ts';
 import { watermark } from './watermark/tool.ts';
 
-const doc = (id: string, pages: number, extra: Partial<Doc> = {}): Doc => ({ id, name: `${id}.pdf`, size: 1, kind: 'pdf', guard: 'none', printable: true, pages: Array.from({ length: pages }, () => ({ width: 600, height: 800 })), ...extra });
+const doc = (id: string, pages: number, extra: Partial<Doc> = {}): Doc => ({ id, name: `${id}.pdf`, size: 1, kind: 'pdf', format: 'pdf', guard: 'none', printable: true, pages: Array.from({ length: pages }, () => ({ width: 600, height: 800 })), ...extra });
 function plan<O extends object>(tool: ToolLogic<O>, docs: Doc[], options: Partial<O> = {}): Plan {
   const files = docs.map((d) => ({ id: d.id, name: d.name, size: 1, status: 'ready' as const, problem: null, facts: d }));
   const state = makePlan(tool, files, { docs, items: [], options: { ...tool.defaults, ...options }, outName: null, suffix: 'done' });

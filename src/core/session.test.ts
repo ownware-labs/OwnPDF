@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { cutGroups, fileOrder } from './arrange.ts';
 import { OPEN_RULES, emptySession, pickedPages, pickFieldProblem, pickFieldText, reduce, sessionDocs, type Action, type Session, type ToolRules } from './session.ts';
 
-const facts = (pages: number) => ({ kind: 'pdf' as const, guard: 'none' as const, printable: true, pages: Array.from({ length: pages }, () => ({ width: 595, height: 842 })) });
+const facts = (pages: number) => ({ kind: 'pdf' as const, format: 'pdf' as const, guard: 'none' as const, printable: true, pages: Array.from({ length: pages }, () => ({ width: 595, height: 842 })) });
 const run = (session: Session, ...actions: Action[]) => actions.reduce(reduce, session);
 const add = (ids: string[]): Action => ({ type: 'add', files: ids.map((id) => ({ id, name: `${id}.pdf`, size: 10 })) });
 const use = (rules: Partial<ToolRules>, view: 'files' | 'pages' = 'files'): Action => ({ type: 'use-tool', tool: 'merge', options: {}, view, rules: { ...OPEN_RULES, ...rules } });
@@ -32,6 +32,13 @@ describe('open files', () => {
     const session = run(open(['a', 1], ['b', 2]), { type: 'shift-file', id: 'b', by: -1 }, use({ maxFiles: 1, writesFile: true }));
     expect(ids(session)).toBe('b:1 b:2');
     expect(session.files).toHaveLength(1);
+  });
+  it('puts the files of a ZIP file in its place', () => {
+    const files = [{ id: 'x', name: 'x.pdf', size: 1 }, { id: 'y', name: 'y.pdf', size: 1 }];
+    const session = run(emptySession, add(['a', 'zip', 'b']), { type: 'unpacked', id: 'zip', files, skipped: 0 }, { type: 'opened', id: 'b', facts: facts(1) }, { type: 'opened', id: 'y', facts: facts(1) }, { type: 'opened', id: 'x', facts: facts(1) }, { type: 'opened', id: 'a', facts: facts(1) });
+    expect(ids(session)).toBe('a:1 x:1 y:1 b:1');
+    expect(session.notice).toBeNull();
+    expect(run(emptySession, add(['zip']), { type: 'unpacked', id: 'zip', files, skipped: 2 }).notice).toBe('archive-skipped');
   });
 });
 

@@ -33,7 +33,8 @@ export function serviceWorker(): Plugin {
     writeBundle(options) {
       const dir = options.dir!;
       if (!statSync(join(dir, 'index.html'), { throwIfNoEntry: false })) return;
-      const files = listFiles(dir).filter((path) => !path.endsWith('sw.js')).sort();
+      // The Office pack is large, so it is stored only when the user asks for it.
+      const files = listFiles(dir).filter((path) => !path.endsWith('sw.js') && !path.startsWith(join(dir, 'office'))).sort();
       const hash = createHash('sha256');
       for (const path of files) hash.update(relative(dir, path)).update(readFileSync(path));
       const names = files.map((path) => `./${relative(dir, path).replaceAll('\\', '/')}`).filter((name) => name !== './index.html');

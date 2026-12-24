@@ -2,6 +2,7 @@ import {
   duplicatePicked, fileOrder, moveFileBefore, movePagesBefore, pickWhere, shiftFile, shiftPicked, sortByName, togglePick, turnWhere,
 } from './arrange.ts';
 import { Problem, type ProblemCode } from './errors.ts';
+import { FILE_KINDS } from './fileKinds.ts';
 import { formatPages, parseRanges, rangesToPages } from './ranges.ts';
 import type { Doc, FileFacts, FileKind, PageItem } from './types.ts';
 
@@ -34,7 +35,7 @@ export interface Session {
   job: { done: number; total: number } | null;
   failure: { code: ProblemCode; detail: string } | null;
   result: Result | null;
-  notice: 'one-file-only' | null;
+  notice: 'one-file-only' | 'archive-skipped' | null;
   /** The tool that the options and the view belong to. Null means the home page. */
   tool: string | null;
   rules: ToolRules;
@@ -46,12 +47,14 @@ export interface ToolRules {
   /** The options describe one file, such as marks on its pages. Another file starts with these. Null: the options are settings and stay. */
   fresh: object | null;
 }
-export const OPEN_RULES: ToolRules = { writesFile: false, accepts: ['pdf', 'image'], maxFiles: null, fresh: null };
+export const OPEN_RULES: ToolRules = { writesFile: false, accepts: FILE_KINDS, maxFiles: null, fresh: null };
 
 export type Action =
   | { type: 'add'; files: { id: string; name: string; size: number }[] }
   | { type: 'opening'; id: string }
   | { type: 'opened'; id: string; facts: FileFacts }
+  /** A ZIP file goes away and the files in it take its place. "skipped" counts the files that nothing here can read. */
+  | { type: 'unpacked'; id: string; files: { id: string; name: string; size: number }[]; skipped: number }
   | { type: 'open-failed'; id: string; problem: ProblemCode }
   | { type: 'remove-file'; id: string }
   | { type: 'shift-file'; id: string; by: -1 | 1 }
@@ -132,6 +135,8 @@ function pickByText(session: Session, text: string): Session {
   return { ...session, pickText: text, anchor: null, items: pickWhere(session.items, (_, i) => pages.has(i + 1)) };
 }
 
+const opening = (file: { id: string; name: string; size: number }): FileEntry => ({ ...file, status: 'opening', problem: null, facts: null });
+
 const withFile = (session: Session, id: string, patch: Partial<FileEntry>): FileEntry[] =>
   session.files.map((file) => (file.id === id ? { ...file, ...patch } : file));
 
@@ -173,7 +178,7 @@ function change(session: Session, action: Action): Session {
   const setItems = (items: PageItem[]): Session => ({ ...session, items, pickText: null });
   switch (action.type) {
     case 'add': {
-      const added = action.files.map((file): FileEntry => ({ ...file, status: 'opening', problem: null, facts: null }));
+      const added = action.files.map(opening);
       if (session.rules.maxFiles !== 1) return { ...session, files: [...session.files, ...added], notice: null };
       const first = added[0];
       if (!first) return session;
@@ -185,6 +190,10 @@ function change(session: Session, action: Action): Session {
       const next = settle(session, action.id, action.facts);
       // The user can type page numbers before the file is ready.
       return next.pickText === null ? next : pickByText(next, next.pickText);
+    }
+    case 'unpacked': {
+      const files = session.files.flatMap((file) => (file.id === action.id ? action.files.map(opening) : [file]));
+      return limitFiles({ ...session, files, notice: action.skipped ? 'archive-skipped' : session.notice });
     }
     case 'open-failed': return { ...session, files: withFile(session, action.id, { status: 'problem', problem: action.problem }) };
     case 'remove-file':
@@ -235,7 +244,7 @@ function change(session: Session, action: Action): Session {
   }
 }
 
-const KEEPS_FAILURE = new Set<Action['type']>(['job', 'job-failed', 'job-stopped', 'job-done', 'view', 'opening', 'opened']);
+const KEEPS_FAILURE = new Set<Action['type']>(['job', 'job-failed', 'job-stopped', 'job-done', 'view', 'opening', 'opened', 'unpacked']);
 
 /** Any change to the work also removes an old error message, because it may no longer be true. */
 export function reduce(session: Session, action: Action): Session {

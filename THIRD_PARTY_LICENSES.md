@@ -53,6 +53,11 @@ OwnPDF is made by OwnWare Labs and has the Apache-2.0 license. It contains the p
 This software is based in part on the work of the Independent JPEG Group.
 Portions of this software are copyright The FreeType Project (www.freetype.org). All rights reserved.
 
+## Office pack
+
+The full ZIP also has the folder `app/office`. It holds LibreOffice 24.8 (MPL-2.0) as a WebAssembly file, with its own libraries and fonts.
+The licenses are in `app/office/licenses`, and in `licenses/office` in the source. `SOURCE.md` there says where its source code is.
+
 ## License texts
 
 ### @cantoo/fontkit 2.0.12

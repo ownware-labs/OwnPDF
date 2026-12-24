@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { makePlan, nextTools, type ToolLogic } from '../core/tool.ts';
+import { fitsTool, makePlan, nextTools, type ToolLogic } from '../core/tool.ts';
 import type { Doc, PageItem, Plan } from '../core/types.ts';
+import { anyToPdf } from './any-to-pdf/tool.ts';
 import { deletePages } from './delete/tool.ts';
 import { extract } from './extract/tool.ts';
 import { extractImages } from './extract-images/tool.ts';
@@ -11,7 +12,7 @@ import { pdfToImages } from './pdf-to-images/tool.ts';
 import { rotate } from './rotate/tool.ts';
 import { split } from './split/tool.ts';
 
-const doc = (id: string, pages: number, extra: Partial<Doc> = {}): Doc => ({ id, name: `${id}.pdf`, size: 1, kind: 'pdf', guard: 'none', printable: true, pages: Array.from({ length: pages }, () => ({ width: 595, height: 842 })), ...extra });
+const doc = (id: string, pages: number, extra: Partial<Doc> = {}): Doc => ({ id, name: `${id}.pdf`, size: 1, kind: 'pdf', format: 'pdf', guard: 'none', printable: true, pages: Array.from({ length: pages }, () => ({ width: 595, height: 842 })), ...extra });
 const itemsFor = (...docs: Doc[]): PageItem[] => docs.flatMap((d) => d.pages.map((_, i) => ({ id: `${d.id}:${i + 1}`, fileId: d.id, page: i + 1, turn: 0, picked: false, cutAfter: false })));
 
 function plan<O extends object>(tool: ToolLogic<O>, docs: Doc[], options: Partial<O> = {}, items = itemsFor(...docs), outName: string | null = null): Plan {
@@ -116,5 +117,13 @@ describe('next tools for a result', () => {
   it('offers image tools for images only', () => {
     expect(ids('pdf-to-images', 'image', 1)).toEqual(['images-to-pdf']);
     expect(ids('pdf-to-images', 'image', 2)).toContain('merge');
+  });
+});
+
+describe('tools for open files', () => {
+  it('offers the Office engine only when a document is open', () => {
+    expect(fitsTool(anyToPdf.manifest, new Set(['pdf', 'image']))).toBe(false);
+    expect(fitsTool(anyToPdf.manifest, new Set(['pdf', 'text']))).toBe(true);
+    expect(fitsTool(merge.manifest, new Set(['pdf', 'text']))).toBe(false);
   });
 });

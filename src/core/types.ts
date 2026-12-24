@@ -1,4 +1,5 @@
 import type { Squeeze } from './compress.ts';
+import type { FileFormat, FileKind } from './fileKinds.ts';
 import type { Answer } from './forms.ts';
 import type { Box, PageFacts } from './geometry.ts';
 import type { Mark } from './marks.ts';
@@ -6,13 +7,15 @@ import type { Mark } from './marks.ts';
 export type { Box, PageFacts } from './geometry.ts';
 
 export type Turn = 0 | 90 | 180 | 270;
-export type FileKind = 'pdf' | 'image';
+export type { FileFormat, FileKind } from './fileKinds.ts';
 
 /** "restricted": the owner allows reading but not every use. See core/access.ts. */
 export type Guard = 'none' | 'password' | 'restricted';
 
 export interface FileFacts {
   kind: FileKind;
+  format: FileFormat;
+  /** A document has one page of standard size here, because its real pages are not known yet. */
   pages: PageFacts[];
   guard: Guard;
   printable: boolean;
@@ -81,6 +84,20 @@ export interface StampOutput extends FileOutput { marks: Mark[]; under: boolean 
 /** At least one of the two passwords is not empty. The owner password lifts the limits. */
 export interface Lock { open: string; owner: string; print: boolean; copy: boolean; change: boolean }
 
+/** What the user can choose when a document becomes a PDF. */
+export interface OfficeSettings {
+  /** Headings become bookmarks. */
+  bookmarks: boolean;
+  /** "print" uses the page breaks and the print areas of the file. "sheet" puts each sheet on one page, however large. */
+  sheets: 'print' | 'sheet';
+  /** Adds a page with the notes after the slides. */
+  notes: boolean;
+  hiddenSlides: boolean;
+}
+
+/** One new PDF from one or more documents, pictures or PDFs. */
+export interface OfficeOutput { name: string; fileIds: string[] }
+
 export type Plan =
   | { kind: 'assemble'; outputs: OutputDoc[]; archive: string }
   | { kind: 'split-by-size'; fileId: string; pageCount: number; maxBytes: number; baseName: string; archive: string }
@@ -93,4 +110,5 @@ export type Plan =
   | { kind: 'fill'; outputs: (FileOutput & { answers: Record<string, Answer>; lock: boolean })[]; archive: string }
   | { kind: 'flatten'; outputs: FileOutput[]; mode: 'marks' | 'pictures'; dpi: number; archive: string }
   | { kind: 'compress'; outputs: FileOutput[]; goal: { squeeze: Squeeze } | { maxBytes: number }; archive: string }
-  | { kind: 'security'; outputs: FileOutput[]; lock: Lock | null; archive: string };
+  | { kind: 'security'; outputs: FileOutput[]; lock: Lock | null; archive: string }
+  | { kind: 'office'; outputs: OfficeOutput[]; settings: OfficeSettings; archive: string };

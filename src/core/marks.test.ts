@@ -127,7 +127,7 @@ describe('paths', () => {
 });
 
 describe('the plan of the editor', () => {
-  const docs = [{ id: 'a', name: 'a.pdf', size: 1, kind: 'pdf' as const, guard: 'none' as const, printable: true, pages: [A4] }];
+  const docs = [{ id: 'a', name: 'a.pdf', size: 1, kind: 'pdf' as const, format: 'pdf' as const, guard: 'none' as const, printable: true, pages: [A4] }];
   const planOf = (...marks: NewMark[]) => planEdit({ docs, items: [], options: { ...newEditState(), drawing: addMarks(emptyDrawing, marks) }, outName: null, suffix: 'edited' });
   const field = (over: Partial<FieldMark>): NewMark => ({ kind: 'field', field: 'text', page: 1, x: 0, y: 0, width: 100, height: 20, name: 'Name', options: [], multiline: false, required: false, ...over });
   it('needs a mark', () => expect(() => planOf(text(''))).toThrow(expect.objectContaining({ code: 'nothing-added' })));

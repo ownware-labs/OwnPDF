@@ -37,9 +37,9 @@ export async function addImagePage(pdf: PDFDocument, image: OpenImage, page: num
     .drawImage(picture, { x: place.x + corner[0], y: place.y + corner[1], width, height, rotate: degrees(-total) });
 }
 
-export async function imageToPdf(bytes: Uint8Array<ArrayBuffer>): Promise<Uint8Array> {
+export async function imageToPdf(bytes: Uint8Array<ArrayBuffer>): Promise<Uint8Array<ArrayBuffer>> {
   const image = await openImage(bytes);
   const pdf = await PDFDocument.create();
   for (let page = 1; page <= image.pageCount; page += 1) await addImagePage(pdf, image, page, 0, PLAIN_LAYOUT);
-  return pdf.save();
+  return (await pdf.save()) as Uint8Array<ArrayBuffer>;
 }

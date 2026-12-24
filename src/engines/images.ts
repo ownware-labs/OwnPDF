@@ -1,6 +1,6 @@
 import * as UTIF from 'utif2';
 import { Problem } from '../core/errors.ts';
-import { sniffFormat } from '../core/fileKinds.ts';
+import { sniffFormat, type FileFormat } from '../core/fileKinds.ts';
 import { PLAIN_LAYOUT, placeImage } from '../core/imageLayout.ts';
 import type { FileFacts } from '../core/types.ts';
 
@@ -39,14 +39,14 @@ function openTiff(bytes: Uint8Array<ArrayBuffer>): OpenImage {
   return { pageCount: pages.length, bitmap, jpeg: null };
 }
 
-export async function imageFacts(image: OpenImage): Promise<FileFacts> {
+export async function imageFacts(image: OpenImage, format: FileFormat): Promise<FileFacts> {
   const pages = [];
   for (let page = 1; page <= image.pageCount; page += 1) {
     const bitmap = await image.bitmap(page);
     pages.push(placeImage({ width: bitmap.width, height: bitmap.height }, PLAIN_LAYOUT).page);
     bitmap.close();
   }
-  return { kind: 'image', pages, guard: 'none', printable: true };
+  return { kind: 'image', format, pages, guard: 'none', printable: true };
 }
 
 export async function encode(source: ImageBitmap | ImageData, type: 'image/jpeg' | 'image/png'): Promise<Blob> {

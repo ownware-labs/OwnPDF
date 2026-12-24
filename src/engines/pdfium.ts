@@ -138,7 +138,7 @@ export class PdfiumDoc {
       encrypted: this.lib.EPDF_IsEncrypted(this.doc), ownerUnlocked: this.lib.EPDF_IsOwnerUnlocked(this.doc),
       permissions: this.lib.FPDF_GetDocPermissions(this.doc),
     };
-    return { kind: 'pdf', pages: this.pageSizes(), guard: guardOf(protection), printable: canPrint(protection) };
+    return { kind: 'pdf', format: 'pdf', pages: this.pageSizes(), guard: guardOf(protection), printable: canPrint(protection) };
   }
 
   private pageSizes(): PageFacts[] {
@@ -203,6 +203,11 @@ export class PdfiumDoc {
         this.lib.FPDFBitmap_Destroy(bitmap);
       }
     });
+  }
+
+  /** True when no page has anything on it. */
+  isBlank(): boolean {
+    return Array.from({ length: this.pageCount }, (_, i) => i + 1).every((page) => this.withPage(page, (handle) => this.lib.FPDFPage_CountObjects(handle) === 0));
   }
 
   /** Visits each picture on a page, also inside groups. The picture is only valid during the visit. */
