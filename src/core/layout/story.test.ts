@@ -81,6 +81,12 @@ describe('headers and footers', () => {
     const full = (n: number) => pageOf([...typed(`Paragraph ${n * 25} is the first one on this page, with ordinary words that go`, 50, 80), ...typed('on in a second line.', 50, 92), ...block([LONG, LONG], 50, 120)]);
     for (const [first] of texts(full(1), full(2), full(3))) expect(first).toContain('on in a second line.');
   });
+  it('keeps lines that come back when the file has no other text', () => expect(texts(...[1, 2, 3].map((n) => pageOf(typed(`Ticket ${n}`, 50, 40))))).toEqual([['Ticket 1'], ['Ticket 2'], ['Ticket 3']]));
+  it('keeps a large title with a number, and leaves out a small one', () => {
+    const chapter = (size: number) => [1, 2, 3].map((n) => pageOf([...typed(`Chapter ${n}`, 50, 60, { size }), ...block(['Some text.', 'More text.'], 50, 140)]));
+    expect(texts(...chapter(24)).map(([first]) => first)).toEqual(['# Chapter 1', '# Chapter 2', '# Chapter 3']);
+    expect(texts(...chapter(10)).flat().join(' ')).not.toContain('Chapter');
+  });
   it('leaves out a logo that comes back, and keeps other pictures', () => {
     const logo = { x: 50, y: 20, right: 110, bottom: 50, spot: 0 };
     const withLogo = (n: number) => pageOf(typed(`Text ${'abc'[n]}`, 50, 100), { pictures: [logo, { x: 50, y: 200 + n * 20, right: 250, bottom: 400, spot: 1 }] });

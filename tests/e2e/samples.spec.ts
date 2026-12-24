@@ -1,6 +1,7 @@
 import { expectSound, tags } from '../check.ts';
 import { USER_PASSWORD } from '../fixtures/make.ts';
 import { App, expect, pdf, test } from './app.ts';
+import { expectOffice } from './officeFiles.ts';
 
 /** Every tool with every kind of sample. The network is off and every new PDF must pass "qpdf --check". */
 
@@ -56,6 +57,14 @@ const JOBS: Record<string, (app: App, pages: number) => Promise<number[]>> = {
     await app.run('Compress');
     return [pages];
   },
+  async repair(app, pages) {
+    await app.run('Repair');
+    return [pages];
+  },
+  async 'pdf-to-pdfa'(app, pages) {
+    await app.run('Make PDF/A');
+    return [pages];
+  },
   async 'page-numbers'(app, pages) {
     await app.run('Add page numbers');
     return [pages];
@@ -87,6 +96,35 @@ for (const [tool, job] of Object.entries(JOBS)) {
         const expected = await job(app, pages);
         const files = expected.length === 1 ? [(await app.file()).bytes] : Object.values((await app.zip()).files);
         for (const [i, bytes] of files.entries()) expect((await expectSound(bytes)).text).toHaveLength(expected[i]!);
+        await app.startAgain();
+      });
+    }
+  });
+}
+
+/** Files for Office have no pages to count, so the first word of the first page must be in the right part of the file. */
+const EXPORTS: [string, string, string | null][] = [['pdf-to-word', 'Make Word document', 'word/document.xml'], ['pdf-to-excel', 'Make Excel file', 'xl/worksheets/sheet1.xml'], ['pdf-to-powerpoint', 'Make slides', 'ppt/slides/slide1.xml'], ['pdf-to-text', 'Make text file', null], ['pdf-to-markdown', 'Make Markdown file', null]];
+const FIRST_WORDS: Record<string, string> = { small: 'SMALL-1', locked: 'SMALL-1', 'wrong-table': 'SMALL-1', long: 'LONG-1', chinese: '合同第一页', form: 'FORM-1' };
+
+for (const [tool, action, part] of EXPORTS) {
+  test(`${tool} works with every sample`, async ({ app }) => {
+    if (['pdf-to-word', 'pdf-to-powerpoint'].includes(tool)) await app.needsPictures();
+    for (const [sample] of SAMPLES) {
+      await test.step(sample, async () => {
+        await open(app, tool, sample);
+        if (tool === 'pdf-to-excel') await app.page.getByLabel(/^The whole text of each page/).check();
+        // These two samples have only pictures and drawings.
+        if (['scanned', 'boxes'].includes(sample) && tool !== 'pdf-to-powerpoint') {
+          await app.button(action).click();
+          await expect(app.page.getByRole('alert')).toContainText('This file has no text');
+          await app.button(`Remove: ${sample}.pdf`).click();
+          return;
+        }
+        await app.run(action);
+        const { bytes } = await app.file();
+        const text = part ? (await expectOffice(app, bytes))[part]! : new TextDecoder().decode(bytes);
+        expect(text.length).toBeGreaterThan(4);
+        expect(text).toContain(FIRST_WORDS[sample] ?? '');
         await app.startAgain();
       });
     }
