@@ -8,12 +8,16 @@ You open OwnPDF in a browser, but there is no server behind it. Your files are r
 
 | Group | Tools |
 | --- | --- |
-| Organize | Merge, split, extract pages, delete pages, organize pages, rotate |
+| Organize | Merge, split, extract pages, delete pages, organize pages, rotate, crop |
+| Make smaller | Compress, also to a size that you choose |
+| Edit | Text, pictures, shapes, drawing, highlight, comments, page numbers, watermark |
+| Forms | Fill in, create, flatten |
+| Protect and sign | Set a password, remove a password that you know, sign by drawing, typing or with a picture |
 | Turn into PDF | JPG, PNG, WebP, GIF, BMP and TIFF images |
 | Turn PDF into | JPG or PNG, or save the pictures inside it |
 | Read | View, search and print |
 
-More tools are planned: compress, protect, fill forms, sign, OCR, Office files and others. [docs/FEATURES.md](docs/FEATURES.md) lists every feature, its status and its known limits.
+More tools are planned: OCR, Office files, repair, compare, redaction and others. [docs/FEATURES.md](docs/FEATURES.md) lists every feature, its status and its known limits.
 
 The screen is available in English, Bahasa Malaysia and Simplified Chinese, in light and dark colors, on computers and phones.
 

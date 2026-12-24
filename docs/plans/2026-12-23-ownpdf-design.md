@@ -1,6 +1,6 @@
 # OwnPDF design
 
-Date: 2026-12-23. Status: approved by the owner on 2026-12-23. No application code exists yet.
+Date: 2026-12-23. Status: approved by the owner on 2026-12-23. Phases 1 and 2 are built. The code moved away from this plan in some places: `CONTRIBUTING.md` describes the code as it is.
 
 ## Decisions
 
@@ -63,22 +63,26 @@ Files live in memory only. OwnPDF stores settings and workflows, never documents
 
 | Library | Version | License | Use |
 | --- | --- | --- | --- |
-| @neslinesli93/qpdf-wasm (contains qpdf) | 0.3.1 | ISC (qpdf: Apache-2.0) | merge, split, rotate, encrypt, decrypt, repair, check |
+| @neslinesli93/qpdf-wasm (contains qpdf) | 0.3.1 | ISC (qpdf: Apache-2.0) | merge, split, rotate, crop, lay marks over pages, encrypt, decrypt, flatten, check |
 | @embedpdf/pdfium | 2.15.1 | MIT (PDFium: see its LICENSE.pdfium) | render, flatten, redact, edit text |
 | pdfjs-dist | 6.5.438 | Apache-2.0 | reader, text extraction |
 | @cantoo/pdf-lib | 2.11.1 | MIT | draw on pages, forms, images |
 | tesseract.js + core | 7.0.0 | Apache-2.0 | OCR |
 | Tesseract language data (eng, msa, chi_sim) | 4.0.0 best_int | Apache-2.0 | OCR, about 6 MB for all three |
 | @matbee/libreoffice-converter | 2.7.2 | MPL-2.0 | Office, OpenDocument, RTF, TXT, CSV, EPUB, HTML |
-| docx, pptxgenjs, fflate, signature_pad, utif2, @ohah/hwpjs | current | MIT | file writers and readers |
+| docx, pptxgenjs, fflate, utif2, @ohah/hwpjs | current | MIT | file writers and readers |
 | @signpdf/signpdf + node-forge | 4.1.0 / 1.4.5 | MIT / BSD-3-Clause (chosen from the dual license) | certificate signature |
 | diff, pixelmatch, @jsquash/jpeg | current | BSD-3-Clause, ISC, Apache-2.0 | compare, compress |
-| @embedpdf/fonts-sc (Noto Sans Hans) | 1.0.0 | OFL-1.1 | draws Chinese text that has no font of its own |
+| @embedpdf/fonts-sc (Noto Sans Hans) | 1.0.0 | OFL-1.1 | draws Chinese text that has no font of its own, and writes new Chinese text |
+| @cantoo/fontkit | 2.0.12 | MIT | puts fonts into a PDF |
+| Noto Sans, Caveat, Dancing Script, Ma Shan Zheng (@expo-google-fonts) | 0.4.x | OFL-1.1 (package code: MIT) | new text with letters outside Western Europe, handwriting and typed signatures |
 | Liberation, Carlito, Caladea | to confirm | to confirm (expected OFL or Apache-2.0) | bundled fonts for later phases |
 
 Choices worth knowing:
 
 - **@cantoo/pdf-lib instead of pdf-lib.** The original had its last release in November 2021. The fork is active and keeps a close API.
+- **No signature_pad.** The drawing tool of the editor already gives smooth lines, so one more library is not needed.
+- **New content goes into its own layer.** @cantoo/pdf-lib draws it into a new PDF, and qpdf lays that over or under the original pages. The original content is not rewritten. Only the form tools change fields in place.
 - **No exceljs or xlsx.** exceljs had its last release in 2023 and the npm version of xlsx in 2022. A small XLSX writer is safer.
 - **Rejected:** Ghostscript, MuPDF and PyMuPDF (AGPL), libheif (LGPL). BentoPDF is AGPL-3.0. No code is copied from it or from Stirling PDF.
 - **MPL-2.0** is compatible with an Apache-2.0 project when the MPL files stay unmodified and we link to their source.

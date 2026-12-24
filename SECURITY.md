@@ -20,4 +20,6 @@ Fixes go into the newest release only.
 - PDF files are complex, and the engines (PDFium, qpdf and pdf.js) can have bugs. They run as WebAssembly or JavaScript inside the browser's sandbox.
 - Browser extensions can read pages and files that you open. Use a clean browser profile for very private documents.
 - If you use OwnPDF from a website, you trust that host to give you the real app. Your own copy from the ZIP file avoids this. Each release has a SHA-256 checksum.
-- Removing a page is not the same as redaction. Redaction is planned and is not in the app yet.
+- Removing a page is not the same as redaction. Redaction is planned and is not in the app yet. Crop only hides content, and a shape on top of text does not remove the text.
+- "Protect" encrypts a file with 256-bit AES. Limits such as "no printing" are only a request to the reader program.
+- A drawn or typed signature is a picture. It does not prove who signed.

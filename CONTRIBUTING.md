@@ -23,7 +23,7 @@ npm run build
 npm run e2e
 ```
 
-`BROWSERS=firefox,webkit npm run e2e` runs the browser tests in other engines. The sample files are made by `tests/fixtures/make.ts` at the first run.
+`BROWSERS=firefox,webkit npm run e2e` runs the browser tests in other engines. The sample files are made by `tests/fixtures/make.ts` at the first run. Each browser test stores the whole app in its own profile, about 2.5 GB for one run. If tests fail while they wait for "Works offline", the disk of the temp folder is too slow: point `TEMP` and `TMP` (or `TMPDIR`) to another disk, or use `--workers 2`.
 
 ## How the code is arranged
 
