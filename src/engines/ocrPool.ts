@@ -2,6 +2,7 @@ import { Problem } from '../core/errors.ts';
 import type { GreyMap } from '../core/ocr/greyMap.ts';
 import type { OcrLanguage } from '../core/ocr/words.ts';
 import type { OcrReply, OcrRequest, ReadPicture } from './ocrProtocol.ts';
+import { end, keep } from './workers.ts';
 
 /** Each engine needs about 150 MB, so a small device gets fewer. */
 function engineCount(): number {
@@ -24,7 +25,7 @@ class Reader {
   }
 
   private start(): void {
-    this.worker = new Worker(new URL('./ocr.worker.ts', import.meta.url), { type: 'module' });
+    this.worker = keep(new Worker(new URL('./ocr.worker.ts', import.meta.url), { type: 'module' }));
     this.started = this.ask({ type: 'start', languages: this.languages });
     // "read" waits for this too and passes the error on.
     this.started.catch(() => {});
@@ -50,7 +51,7 @@ class Reader {
   }
 
   close(): void {
-    this.worker.terminate();
+    end(this.worker);
   }
 }
 

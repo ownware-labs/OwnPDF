@@ -84,6 +84,9 @@ dialog h2{font-size:22px;font-weight:700}
 .sign-fonts .check{align-items:center;background:#fff;border:1px solid var(--line);border-radius:6px;padding:6px 12px;margin-top:8px}
 .last-sign{display:flex;align-items:center;gap:14px;width:100%;margin-top:16px;padding:8px 14px}
 .last-sign .still{background:#fff;max-width:200px;border-radius:3px}
+dialog.camera{width:min(860px,calc(100vw - 24px));padding:24px}
+.lens{margin-top:16px;background:#000;border-radius:4px;overflow:hidden}
+.lens video{display:block;width:100%;max-height:calc(100dvh - 330px);min-height:180px;object-fit:contain}
 .dialog-go{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
 .dialog-go .go{flex:1 1 200px}
 

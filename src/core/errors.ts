@@ -12,6 +12,7 @@ export const PROBLEMS = [
   'no-text', 'some-no-text', 'no-tables', 'slides-pictures',
   'pick-language', 'has-text', 'nothing-read', 'hard-to-read',
   'no-fault', 'repaired', 'pages-lost', 'pages-weak',
+  'no-paper', 'camera-refused', 'camera-missing', 'camera-busy',
 ] as const;
 
 export type ProblemCode = (typeof PROBLEMS)[number];

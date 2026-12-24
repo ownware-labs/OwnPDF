@@ -92,6 +92,10 @@ export const en: Words = {
     repaired: { title: 'The file is repaired', help: 'It had faults, but all its pages are there. Look at the new file before you delete the original.' },
     'pages-lost': { title: 'Some pages are lost', help: 'They are not in the damaged file any more. Look for another copy if you need them.' },
     'pages-weak': { title: 'Some pages are not complete', help: 'Text, letters or pictures can be missing on them.' },
+    'no-paper': { title: 'Some photos stay whole', help: 'No clear edge of the paper was found. A dark table below the paper helps.' },
+    'camera-refused': { title: 'The camera is not allowed', help: 'Allow the camera for this page in your browser, then open it again. You can also choose photos from your device.' },
+    'camera-missing': { title: 'No camera was found', help: 'Connect a camera, or choose photos from your device.' },
+    'camera-busy': { title: 'The camera does not start', help: 'Another program may use it. Close that program, then open the camera again.' },
   },
   archiveSkipped: 'Some files in the ZIP file were left out, because OwnPDF cannot read their type.',
   office: {
@@ -108,5 +112,6 @@ export const en: Words = {
     missingLead: 'This copy of OwnPDF has no Office tools',
     missingHelp: 'They come with the full ZIP file, whose name ends with "full". All other tools work here.',
   },
+  camera: { open: 'Open the camera', title: 'Take photos of the pages', starting: 'The camera starts…', tip: 'Hold the camera above the paper, so that all four corners are in the picture.', taken: (n) => `${n} ${n === 1 ? 'photo' : 'photos'} taken`, which: 'Camera', shoot: 'Take photo', done: 'Done', close: 'Close', page: (n) => `Page ${n}` },
   updateReady: 'A new version is ready.', reload: 'Reload', errorTitle: 'Something on this screen stopped working', errorHelp: 'Your original files are unchanged. Reload the page to start again.',
 };

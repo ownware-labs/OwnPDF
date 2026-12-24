@@ -22,7 +22,7 @@ test('home: search in three languages, and drop files anywhere', async ({ app })
 
 test('home: an open file shows only the tools that take it', async ({ app }) => {
   await app.add(image('photo.jpg'));
-  await expect(app.tools()).toHaveText(['Merge', 'Organize pages', 'Make text searchable', 'Images']);
+  await expect(app.tools()).toHaveText(['Merge', 'Organize pages', 'Make text searchable', 'Images', 'Scan to PDF']);
   await app.page.getByRole('button', { name: 'Images' }).click();
   await expect(app.page.getByText('1 file, 1 page')).toBeVisible();
   await app.page.goBack();

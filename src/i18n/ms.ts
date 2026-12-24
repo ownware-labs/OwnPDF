@@ -89,6 +89,10 @@ export const ms: Words = {
     repaired: { title: 'Fail telah dibaiki', help: 'Fail ini rosak, tetapi semua halamannya masih ada. Semak fail baharu sebelum anda memadam fail asal.' },
     'pages-lost': { title: 'Sesetengah halaman hilang', help: 'Halaman itu tidak lagi ada di dalam fail yang rosak. Cari salinan lain jika anda memerlukannya.' },
     'pages-weak': { title: 'Sesetengah halaman tidak lengkap', help: 'Teks, huruf atau gambar mungkin hilang pada halaman itu.' },
+    'no-paper': { title: 'Sesetengah foto kekal penuh', help: 'Tepi kertas tidak dapat dikesan dengan jelas. Meja yang gelap di bawah kertas dapat membantu.' },
+    'camera-refused': { title: 'Kamera tidak dibenarkan', help: 'Benarkan kamera untuk halaman ini dalam pelayar anda, kemudian buka semula. Anda juga boleh memilih foto daripada peranti.' },
+    'camera-missing': { title: 'Tiada kamera ditemui', help: 'Sambungkan kamera, atau pilih foto daripada peranti anda.' },
+    'camera-busy': { title: 'Kamera tidak dapat dihidupkan', help: 'Program lain mungkin sedang menggunakannya. Tutup program itu, kemudian buka kamera semula.' },
   },
   archiveSkipped: 'Sebahagian fail dalam fail ZIP ditinggalkan, kerana OwnPDF tidak dapat membaca jenisnya.',
   office: {
@@ -105,5 +109,6 @@ export const ms: Words = {
     missingLead: 'Salinan OwnPDF ini tiada alat Office',
     missingHelp: 'Alat itu ada dalam fail ZIP penuh, yang namanya berakhir dengan "full". Semua alat lain berfungsi di sini.',
   },
+  camera: { open: 'Buka kamera', title: 'Ambil foto halaman', starting: 'Kamera sedang dihidupkan…', tip: 'Pegang kamera di atas kertas supaya keempat-empat bucu kelihatan dalam gambar.', taken: (n) => `${n} foto diambil`, which: 'Kamera', shoot: 'Ambil foto', done: 'Selesai', close: 'Tutup', page: (n) => `Halaman ${n}` },
   updateReady: 'Versi baharu sudah sedia.', reload: 'Muat semula', errorTitle: 'Sesuatu pada skrin ini berhenti berfungsi', errorHelp: 'Fail asal anda tidak berubah. Muat semula halaman untuk bermula lagi.',
 };

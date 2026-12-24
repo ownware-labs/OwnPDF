@@ -14,6 +14,7 @@ import { PdfiumDoc } from './pdfium.ts';
 import type { JobFile, JobReport, OutputFile } from './protocol.ts';
 import { openQpdf, type Qpdf } from './qpdf.ts';
 import { appleContent, unpackAll } from './unpack.ts';
+import { end, keep } from './workers.ts';
 
 type Reply = { type: 'started' } | { type: 'converted'; bytes: ArrayBuffer } | { type: 'failed'; refused: boolean; detail: string };
 
@@ -38,14 +39,14 @@ class Office {
   }
 
   private async start(): Promise<Worker> {
-    const worker = new Worker(this.address);
+    const worker = keep(new Worker(this.address));
     const font = await fetch(hanUrl);
     if (!font.ok) throw new Problem('job-failed', `font ${font.status}`);
     // Without this font, Chinese text would become empty boxes.
     const bytes = await font.arrayBuffer();
     const reply = await this.ask(worker, { type: 'start', fonts: [{ name: 'NotoSansHans-Regular.otf', bytes }] }, [bytes], START_LIMIT);
     if (reply.type === 'started') return worker;
-    worker.terminate();
+    end(worker);
     throw new Problem('office-start', reply.type === 'failed' ? reply.detail : '');
   }
 
@@ -58,7 +59,7 @@ class Office {
   }
 
   end(): void {
-    this.worker?.terminate();
+    if (this.worker) end(this.worker);
     this.worker = null;
   }
 }

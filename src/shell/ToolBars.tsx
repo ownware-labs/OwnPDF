@@ -2,9 +2,9 @@ import type { MatView } from '../core/session.ts';
 import type { Words } from '../i18n/words.ts';
 import { Glyph, type GlyphName } from './glyphs.tsx';
 
-export function ToolHead({ t, title, count, views, view, canSort, addLabel, busy, onView, onSort, onAdd }: {
+export function ToolHead({ t, title, count, views, view, canSort, addLabel, busy, onView, onSort, onAdd, onCamera = null }: {
   t: Words; title: string; count: string | null; views: MatView[]; view: MatView; canSort: boolean; addLabel: string | null; busy: boolean;
-  onView: (view: MatView) => void; onSort: () => void; onAdd: () => void;
+  onView: (view: MatView) => void; onSort: () => void; onAdd: () => void; onCamera?: (() => void) | null;
 }) {
   return (
     <div className="bar">
@@ -18,6 +18,7 @@ export function ToolHead({ t, title, count, views, view, canSort, addLabel, busy
             </div>
           )}
           {canSort && <button type="button" className="plain" onClick={onSort}>{t.sort}</button>}
+          {onCamera && <button type="button" className="plain" onClick={onCamera}>{t.camera.open}</button>}
           {addLabel && <button type="button" className="plain" onClick={onAdd}>{addLabel}</button>}
         </div>
       )}

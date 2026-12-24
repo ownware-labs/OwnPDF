@@ -28,5 +28,6 @@ export interface Words {
     lead: string; help: string; load: (size: string) => string; loading: string; failed: string; restartLead: string; restartHelp: string; restart: string;
     blockedLead: string; blockedHelp: string; missingLead: string; missingHelp: string;
   };
+  camera: { open: string; title: string; starting: string; tip: string; taken: (n: number) => string; which: string; shoot: string; done: string; close: string; page: (n: number) => string };
   updateReady: string; reload: string; errorTitle: string; errorHelp: string;
 }

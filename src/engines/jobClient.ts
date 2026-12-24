@@ -1,6 +1,7 @@
 import { Problem } from '../core/errors.ts';
 import type { Note } from '../core/session.ts';
 import type { JobReply, JobRequest, OutputFile } from './protocol.ts';
+import { end, keep } from './workers.ts';
 
 export interface RunningJob {
   /** Resolves to null when the user cancels. */
@@ -10,7 +11,7 @@ export interface RunningJob {
 
 /** Runs one job in its own worker. Cancel ends the worker at once, in the middle of any step. */
 export function startJob(request: JobRequest, onProgress: (done: number, total: number) => void): RunningJob {
-  const worker = new Worker(new URL('./job.worker.ts', import.meta.url), { type: 'module' });
+  const worker = keep(new Worker(new URL('./job.worker.ts', import.meta.url), { type: 'module' }));
   let cancel = () => {};
   const result = new Promise<{ files: OutputFile[]; notes: Note[] } | null>((resolve, reject) => {
     cancel = () => resolve(null);
@@ -22,6 +23,6 @@ export function startJob(request: JobRequest, onProgress: (done: number, total: 
     };
     worker.onerror = (event) => reject(new Problem('job-failed', event.message));
     worker.postMessage(request);
-  }).finally(() => worker.terminate());
+  }).finally(() => end(worker));
   return { result, cancel: () => cancel() };
 }

@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useMemo, useRef } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { Problem } from '../core/errors.ts';
 import { hasPages } from '../core/fileKinds.ts';
 import type { Mark, Picture } from '../core/marks.ts';
@@ -14,6 +14,7 @@ import type { ToolDef } from '../shell/toolDef.ts';
 import { FilesMat, PagesMat } from './MatTiles.tsx';
 import type { Work } from './useWork.ts';
 
+const CameraDialog = lazy(() => import('./CameraDialog.tsx'));
 const EditorView = lazy(() => import('./editor/EditorView.tsx'));
 /** Things that the user simply has not done yet. They are hints and not errors. */
 const QUIET = new Set([
@@ -31,10 +32,10 @@ function choosePicture(done: (file: File) => void): void {
   input.click();
 }
 
-export function StartMat({ t, title, over, onChoose }: { t: Words; title: string; over: boolean; onChoose: () => void }) {
+export function StartMat({ t, title, over, onChoose, onCamera = null }: { t: Words; title: string; over: boolean; onChoose: () => void; onCamera?: (() => void) | null }) {
   return (
     <Mat scale={matScale([], 30, 200)} over={over} className="start">
-      <div className="start-copy"><p className="lead">{title}</p><button type="button" className="go" onClick={onChoose}>{t.chooseFiles}</button><p>{t.dropHere}</p></div>
+      <div className="start-copy"><p className="lead">{title}</p>{onCamera && <button type="button" className="go" onClick={onCamera}>{t.camera.open}</button>}<button type="button" className={onCamera ? 'plain' : 'go'} onClick={onChoose}>{t.chooseFiles}</button><p>{t.dropHere}</p></div>
     </Mat>
   );
 }
@@ -60,6 +61,8 @@ export function ToolPage({ t, lang, tool, work, phone, over, onChoose }: { t: Wo
   const heading = useRef<HTMLElement>(null);
   useEffect(() => heading.current?.querySelector('h1')?.focus({ preventScroll: true }), [manifest.id]);
 
+  const [filming, setFilming] = useState(false);
+  const onCamera = manifest.camera ? () => setFilming(true) : null;
   const waiting = files.filter((file) => file.status === 'problem').length;
   const opening = files.some((file) => file.status === 'opening');
   const outputs = countOutputs(plan);
@@ -85,9 +88,10 @@ export function ToolPage({ t, lang, tool, work, phone, over, onChoose }: { t: Wo
   return (
     <main className="wrap" ref={heading}>
       <ToolHead t={t} title={w.name} count={count} views={manifest.views} view={session.view} canSort={(manifest.pageMode === 'arrange' || manifest.pageMode === 'order') && docs.length > 1} addLabel={manifest.maxFiles === 1 ? t.replaceFile : t.addFiles}
-        busy={session.job !== null} onView={(next) => send({ type: 'view', view: next })} onSort={() => send({ type: 'sort' })} onAdd={onChoose} />
+        busy={session.job !== null} onView={(next) => send({ type: 'view', view: next })} onSort={() => send({ type: 'sort' })} onAdd={onChoose} onCamera={onCamera} />
+      {filming && <Suspense fallback={null}><CameraDialog t={t} first={files.length + 1} onPhoto={(photo) => work.addFiles([photo])} onClose={() => setFilming(false)} /></Suspense>}
       {session.notice && <p className="note" role="status">{session.notice === 'one-file-only' ? t.oneFileOnly : t.archiveSkipped}</p>}
-      {!files.length ? <StartMat t={t} title={w.start} over={over} onChoose={onChoose} /> : (
+      {!files.length ? <StartMat t={t} title={w.start} over={over} onChoose={onChoose} onCamera={onCamera} /> : (
         <div className="work">
           <div className="desk">
             {pages && items.length > 0 && (manifest.pageMode === 'arrange' || manifest.pageMode === 'pick') && <PageBar t={t} picked={counts.picked} arrange={manifest.pageMode === 'arrange'} onAct={act} />}

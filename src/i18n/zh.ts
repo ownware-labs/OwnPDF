@@ -89,6 +89,10 @@ export const zh: Words = {
     repaired: { title: '文件已修复', help: '文件有损坏，但所有页面都在。删除原文件前，请先检查新文件。' },
     'pages-lost': { title: '部分页面已丢失', help: '损坏的文件中已没有这些页面。如果需要，请寻找其他副本。' },
     'pages-weak': { title: '部分页面不完整', help: '这些页面上可能缺少文字、字体或图片。' },
+    'no-paper': { title: '部分照片保持原样', help: '没有找到清晰的纸张边缘。把纸放在深色桌面上会更容易识别。' },
+    'camera-refused': { title: '未获准使用相机', help: '请在浏览器中允许此页面使用相机，然后重新打开。您也可以从设备中选择照片。' },
+    'camera-missing': { title: '没有找到相机', help: '请连接相机，或从设备中选择照片。' },
+    'camera-busy': { title: '相机无法启动', help: '其他程序可能正在使用相机。请关闭该程序，然后重新打开相机。' },
   },
   archiveSkipped: 'ZIP 中有些文件被略过，因为 OwnPDF 无法读取其类型。',
   office: {
@@ -105,5 +109,6 @@ export const zh: Words = {
     missingLead: '此版本的 OwnPDF 不含 Office 工具',
     missingHelp: '完整版 ZIP（文件名以“full”结尾）中包含这些工具。其他工具在这里都能使用。',
   },
+  camera: { open: '打开相机', title: '拍摄页面', starting: '相机正在启动…', tip: '将相机举在纸张上方，让四个角都在画面中。', taken: (n) => `已拍摄 ${n} 张照片`, which: '相机', shoot: '拍照', done: '完成', close: '关闭', page: (n) => `第 ${n} 页` },
   updateReady: '新版本已就绪。', reload: '重新加载', errorTitle: '此页面的某部分停止工作', errorHelp: '原文件没有改变。请重新加载页面后再开始。',
 };

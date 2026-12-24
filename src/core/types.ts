@@ -5,6 +5,7 @@ import type { Answer } from './forms.ts';
 import type { Box, PageFacts, Turn } from './geometry.ts';
 import type { Mark } from './marks.ts';
 import type { OcrLanguage, OcrPages } from './ocr/words.ts';
+import type { ScanLook } from './scan/looks.ts';
 
 export type { Box, PageFacts, Turn } from './geometry.ts';
 export type { FileFormat, FileKind } from './fileKinds.ts';
@@ -117,4 +118,6 @@ export type Plan =
   | { kind: 'export'; outputs: FileOutput[]; target: ExportTarget; archive: string }
   /** "turn": pages that stand on their side are turned upright. */
   | { kind: 'ocr'; outputs: FileOutput[]; languages: OcrLanguage[]; which: OcrPages; turn: boolean; archive: string }
-  | { kind: 'repair'; outputs: FileOutput[]; archive: string };
+  | { kind: 'repair'; outputs: FileOutput[]; archive: string }
+  /** "straighten": finds the paper in each photo and makes it a straight page. */
+  | { kind: 'scan'; outputs: { name: string; pages: ImagePage[] }[]; layout: ImageLayout; look: ScanLook; straighten: boolean; archive: string };

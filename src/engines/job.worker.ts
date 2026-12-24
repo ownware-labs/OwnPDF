@@ -11,6 +11,7 @@ import { extractPictures, renderPages } from './pictures.ts';
 import type { Note } from '../core/session.ts';
 import type { JobReply, JobReport, JobRequest, OutputFile } from './protocol.ts';
 import { repair } from './repair.ts';
+import { scanPhotos } from './scan.ts';
 import { secure } from './security.ts';
 import { crop, stamp } from './stamp.ts';
 import { zipFiles } from './zip.ts';
@@ -37,6 +38,7 @@ function carryOut({ plan, files, pictures, home }: Extract<JobRequest, { type: '
     case 'export': return exportFiles(plan, files, report);
     case 'ocr': return readScans(plan, files, report);
     case 'repair': return repair(plan, files, report);
+    case 'scan': return scanPhotos(plan, files, report);
   }
 }
 
