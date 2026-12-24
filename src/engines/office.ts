@@ -2,6 +2,7 @@ import hanUrl from '../../node_modules/@embedpdf/fonts-sc/fonts/NotoSansHans-Reg
 import { readBook } from '../core/epub.ts';
 import { Problem } from '../core/errors.ts';
 import { hasPages } from '../core/fileKinds.ts';
+import { baseName, withExtension } from '../core/fileNames.ts';
 import { openOptions, saveOptions } from '../core/officeOptions.ts';
 import { PACK_FOLDER } from '../core/officePack.ts';
 import { wholeArgs } from '../core/qpdfArgs.ts';
@@ -48,12 +49,12 @@ class Office {
     throw new Problem('office-start', reply.type === 'failed' ? reply.detail : '');
   }
 
-  async convert(bytes: Uint8Array<ArrayBuffer>, extension: string, open: string, save: string, name: string): Promise<Uint8Array<ArrayBuffer>> {
+  async convert(bytes: Uint8Array<ArrayBuffer>, extension: string, open: string, save: string, original: string): Promise<Uint8Array<ArrayBuffer>> {
     this.worker ??= await this.start();
-    const reply = await this.ask(this.worker, { type: 'convert', bytes: bytes.buffer, extension, open, save }, [bytes.buffer]);
+    const reply = await this.ask(this.worker, { type: 'convert', bytes: bytes.buffer, name: withExtension(baseName(original).replaceAll('/', ' ').slice(0, 80), extension), open, save }, [bytes.buffer]);
     if (reply.type === 'converted') return new Uint8Array(reply.bytes);
     if (reply.type === 'failed' && !reply.refused) this.end();
-    throw new Problem('office-refused', name);
+    throw new Problem('office-refused', original);
   }
 
   end(): void {

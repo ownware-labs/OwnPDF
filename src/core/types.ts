@@ -1,12 +1,11 @@
 import type { Squeeze } from './compress.ts';
+import type { ExportTarget } from './export/target.ts';
 import type { FileFormat, FileKind } from './fileKinds.ts';
 import type { Answer } from './forms.ts';
-import type { Box, PageFacts } from './geometry.ts';
+import type { Box, PageFacts, Turn } from './geometry.ts';
 import type { Mark } from './marks.ts';
 
-export type { Box, PageFacts } from './geometry.ts';
-
-export type Turn = 0 | 90 | 180 | 270;
+export type { Box, PageFacts, Turn } from './geometry.ts';
 export type { FileFormat, FileKind } from './fileKinds.ts';
 
 /** "restricted": the owner allows reading but not every use. See core/access.ts. */
@@ -111,4 +110,5 @@ export type Plan =
   | { kind: 'flatten'; outputs: FileOutput[]; mode: 'marks' | 'pictures'; dpi: number; archive: string }
   | { kind: 'compress'; outputs: FileOutput[]; goal: { squeeze: Squeeze } | { maxBytes: number }; archive: string }
   | { kind: 'security'; outputs: FileOutput[]; lock: Lock | null; archive: string }
-  | { kind: 'office'; outputs: OfficeOutput[]; settings: OfficeSettings; archive: string };
+  | { kind: 'office'; outputs: OfficeOutput[]; settings: OfficeSettings; archive: string }
+  | { kind: 'export'; outputs: FileOutput[]; target: ExportTarget; archive: string };

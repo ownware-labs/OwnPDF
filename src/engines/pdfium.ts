@@ -3,8 +3,10 @@ import wasmUrl from '@embedpdf/pdfium/pdfium.wasm?url';
 import { canPrint, guardOf } from '../core/access.ts';
 import { Problem } from '../core/errors.ts';
 import type { FormField, FormKind } from '../core/forms.ts';
+import type { PageText } from '../core/layout/page.ts';
 import type { FileFacts, PageFacts } from '../core/types.ts';
 import { fontWasMissed, installFont, loadFont } from './cjkFont.ts';
+import { hidePageText, readPageText } from './pageText.ts';
 
 const ERROR_PASSWORD = 4;
 const RENDER_ANNOTATIONS = 0x01;
@@ -18,7 +20,7 @@ const MAX_PIXELS = 200_000_000;
 export interface Picture { width: number; height: number; jpeg: Uint8Array<ArrayBuffer> | null; pixels: () => ImageData }
 
 /** Where a picture is on a page. "path" leads to it through groups. "bytes" is its stored length. */
-export interface PictureSpot { page: number; path: number[]; width: number; height: number; bytes: number; shown: PageFacts }
+export interface PictureSpot { page: number; path: number[]; width: number; height: number; bytes: number; shown: PageFacts; matrix: Matrix }
 type Matrix = [number, number, number, number];
 
 const WIDGET = 20;
@@ -167,11 +169,11 @@ export class PdfiumDoc {
     }
   }
 
-  /** Draws a page on white. The scale is in pixels for one PDF point. */
-  async render(page: number, scale: number): Promise<ImageData> {
+  /** Draws a page on white. The scale is in pixels for one PDF point. "without" leaves out the level text. */
+  async render(page: number, scale: number, without?: 'text'): Promise<ImageData> {
     for (;;) {
       if (!this.doc) throw new Problem('job-failed', 'closed');
-      const image = this.draw(page, scale);
+      const image = this.draw(page, scale, without);
       this.needsFont = fontWasMissed() || this.needsFont;
       if (!this.needsFont) return image;
       await loadFont();
@@ -184,8 +186,9 @@ export class PdfiumDoc {
     }
   }
 
-  private draw(page: number, scale: number): ImageData {
+  private draw(page: number, scale: number, without?: 'text'): ImageData {
     return this.withPage(page, (handle) => {
+      if (without) hidePageText(this.lib, this.doc, handle);
       const width = Math.max(1, Math.round(this.lib.FPDF_GetPageWidthF(handle) * scale));
       const height = Math.max(1, Math.round(this.lib.FPDF_GetPageHeightF(handle) * scale));
       if (width > MAX_SIDE || height > MAX_SIDE || width * height > MAX_PIXELS) throw new Problem('page-too-big', `page ${page}`);
@@ -204,6 +207,9 @@ export class PdfiumDoc {
       }
     });
   }
+
+  /** The letters, lines, links and pictures of a page, with their places. */
+  text(page: number): PageText { return this.withPage(page, (handle) => readPageText(this.lib, this.doc, handle)); }
 
   /** True when no page has anything on it. */
   isBlank(): boolean {
@@ -252,7 +258,7 @@ export class PdfiumDoc {
         for (let i = 0; i < count; i += 1) visit(this.lib.FPDFFormObj_GetObject(object, i), [...path, i], matrix);
       } else if (this.lib.FPDFImageObj_GetImagePixelSize(object, buffer, buffer + 4)) {
         const [width, height] = [this.lib.pdfium.getValue(buffer, 'i32'), this.lib.pdfium.getValue(buffer + 4, 'i32')];
-        out.push({ page, path, width, height, bytes: this.lib.FPDFImageObj_GetImageDataRaw(object, 0, 0), shown: { width: Math.hypot(matrix[0], matrix[1]), height: Math.hypot(matrix[2], matrix[3]) } });
+        out.push({ page, path, width, height, bytes: this.lib.FPDFImageObj_GetImageDataRaw(object, 0, 0), shown: { width: Math.hypot(matrix[0], matrix[1]), height: Math.hypot(matrix[2], matrix[3]) }, matrix });
       }
     };
     try {
@@ -266,8 +272,21 @@ export class PdfiumDoc {
     return out;
   }
 
-  private withPicture<T>({ page, path }: PictureSpot, work: (object: number) => T): T {
-    return this.withPage(page, (handle) => work(path.slice(1).reduce((object, i) => this.lib.FPDFFormObj_GetObject(object, i), this.lib.FPDFPage_GetObject(handle, path[0]!))));
+  private withPicture<T>({ page, path }: PictureSpot, work: (object: number, page: number) => T): T {
+    return this.withPage(page, (handle) => work(path.slice(1).reduce((object, i) => this.lib.FPDFFormObj_GetObject(object, i), this.lib.FPDFPage_GetObject(handle, path[0]!)), handle));
+  }
+  /** The picture as the reader shows it: turned, and with its holes and soft edges. "upright" is true when that is how it is stored. */
+  seenPicture(spot: PictureSpot, scale: number): { image: ImageData; upright: boolean } | null {
+    return this.withPicture(spot, (object, page) => {
+      let [a, b, c, d] = spot.matrix;
+      const turns = this.lib.FPDFPage_GetRotation(page);
+      for (let i = 0; i < turns; i += 1) [a, b, c, d] = [b, -a, d, -c];
+      const at = this.lib.pdfium.wasmExports.malloc(24);
+      [a, b, c, d, 0, 0].forEach((value, i) => this.lib.pdfium.setValue(at + i * 4, value * scale, 'float'));
+      const bitmap = this.lib.FPDFPageObj_SetMatrix(object, at) ? this.lib.FPDFImageObj_GetRenderedBitmap(this.doc, page, object) : 0;
+      this.lib.pdfium.wasmExports.free(at);
+      return bitmap ? { image: this.pixelsOf(bitmap), upright: a > 0 && d > 0 && Math.abs(b) + Math.abs(c) < 0.01 * (a + d) } : null;
+    });
   }
   picturePixels(spot: PictureSpot): ImageData { return this.withPicture(spot, (object) => this.imagePixels(object)); }
   /** The stored JPEG, or nothing for another format. */
@@ -350,6 +369,10 @@ export class PdfiumDoc {
   private imagePixels(object: number): ImageData {
     const bitmap = this.lib.FPDFImageObj_GetBitmap(object);
     if (!bitmap) throw new Problem('damaged', 'picture');
+    return this.pixelsOf(bitmap);
+  }
+
+  private pixelsOf(bitmap: number): ImageData {
     try {
       const [width, height] = [this.lib.FPDFBitmap_GetWidth(bitmap), this.lib.FPDFBitmap_GetHeight(bitmap)];
       const stride = this.lib.FPDFBitmap_GetStride(bitmap);

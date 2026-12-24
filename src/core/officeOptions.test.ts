@@ -4,7 +4,7 @@ import type { PlanInput } from './tool.ts';
 import type { Doc, OfficeSettings } from './types.ts';
 
 const doc = (id: string, name: string): Doc => ({ id, name, size: 1, kind: 'text', format: 'docx', pages: [{ width: 595, height: 842 }], guard: 'none', printable: true });
-const input = (docs: Doc[], options: Partial<OfficeSettings> = {}, outName: string | null = null): PlanInput<Partial<OfficeSettings>> => ({ docs, items: [], options, outName, suffix: '' });
+const input = (docs: Doc[], options: Partial<OfficeSettings> = {}, outName: string | null = null): PlanInput<Partial<OfficeSettings>> => ({ docs, items: [], options, outName, suffix: '', lang: 'en' });
 const names = (plan: ReturnType<typeof planOffice>) => (plan.kind === 'office' ? plan.outputs.map((output) => [output.name, ...output.fileIds].join(' ')) : []);
 
 describe('documents to PDF', () => {

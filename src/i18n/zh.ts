@@ -76,6 +76,10 @@ export const zh: Words = {
     'answer-long': { title: '有一个答案超过了表单域的长度', help: '请缩短此表单域的答案：' },
     'already-small': { title: '此文件无法再缩小', help: '图片已经很小，或文件只有文字。新文件与原文件相同，但没有密码。' },
     'over-target': { title: '文件仍大于你的上限', help: '这是在不损害文字的情况下能达到的最小大小。' },
+    'no-text': { title: '此文件没有文字', help: '它的页面是图片，例如扫描件。请先使用“识别文字”工具，然后再试。' },
+    'some-no-text': { title: '部分页面没有文字', help: '这些页面是图片，例如扫描件。如需其中的文字，请先使用“识别文字”工具。' },
+    'no-tables': { title: '没有找到表格', help: '如需其他内容，请选择“每页的全部文字”。' },
+    'slides-pictures': { title: '部分幻灯片只有图片', help: '这些页面没有可修改的文字，例如扫描件。' },
   },
   archiveSkipped: 'ZIP 中有些文件被略过，因为 OwnPDF 无法读取其类型。',
   office: {

@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Invoice sample</title>
+<style>
+  @font-face { font-family: Body; src: url(/fonts/body.ttf); }
+  @font-face { font-family: Body; font-weight: 700; src: url(/fonts/bold.ttf); }
+  @page { size: A4; margin: 20mm; } @page wide { size: A4 landscape; margin: 15mm; }
+  body { font: 10pt/1.4 Body, 'Noto Sans SC'; margin: 0; }
+  h1 { font-size: 22pt; margin: 0 0 8pt; } h2 { font-size: 13pt; margin: 12pt 0 4pt; }
+  .head { display: flex; justify-content: space-between; } p { margin: 0 0 6pt; }
+  table { border-collapse: collapse; width: 100%; } .full td, .full th { border: 0.5pt solid #444; padding: 4pt; text-align: left; vertical-align: top; }
+  .level th { border-top: 1pt solid #000; border-bottom: 0.5pt solid #000; } .level tr:last-child td { border-bottom: 1pt solid #000; } .level td, .level th { padding: 3pt 6pt; text-align: left; }
+  .n { text-align: right !important; } .toc { width: 100%; } .toc td:last-child { text-align: right; }
+  .box { border: 0.5pt solid #444; padding: 8pt; margin: 10pt 0; } .wide { page: wide; break-before: page; }
+</style>
+<h1>INVOICE</h1>
+<div class="head"><div>Example Trading<br>12 Example Road<br>50000 Kuala Lumpur</div><div>Invoice no. 0042<br>Date 24 December 2026<br>Page 1</div></div>
+<h2>Items</h2>
+<table class="full">
+  <tr><th>No.</th><th>Description</th><th class="n">Quantity</th><th class="n">Amount (RM)</th></tr>
+  <tr><td>1</td><td>Printing paper, size A4, 80 g per square metre, box of five packs</td><td class="n">10</td><td class="n">1,250.00</td></tr>
+  <tr><td>2</td><td>文件夹（蓝色）</td><td class="n">24</td><td class="n">96.00</td></tr>
+  <tr><td>3</td><td>Repair</td><td class="n">1</td><td class="n">-50.00</td></tr>
+  <tr><td colspan="3" class="n"><b>Total</b></td><td class="n"><b>1,296.00</b></td></tr>
+</table>
+<div class="box">A frame with one text is no table. The words in it stay a normal paragraph, also when it has a second line because it is long enough to need one here.</div>
+<h2>Rates</h2>
+<table class="level">
+  <tr><th>Country</th><th class="n">Rate</th><th class="n">Change</th></tr>
+  <tr><td>Malaysia</td><td class="n">4.5%</td><td class="n">0.25</td></tr>
+  <tr><td>Singapore</td><td class="n">3.1%</td><td class="n">(1.10)</td></tr>
+  <tr><td>Indonesia</td><td class="n">5.75%</td><td class="n">0</td></tr>
+</table>
+<h2>Contents</h2>
+<table class="toc"><tr><td>1 Introduction</td><td>1</td></tr><tr><td>2 A longer chapter name</td><td>12</td></tr><tr><td>3 End</td><td>140</td></tr></table>
+<div class="wide"><h2>A page on its side</h2><p>This page is wider than it is high, so the Word file needs a new section for it.</p></div>
+</html>

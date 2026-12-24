@@ -1,6 +1,7 @@
 import type { Plan } from '../core/types.ts';
 import { assemble, imagesToPdf, splitSize } from './assemble.ts';
 import { compress } from './compress.ts';
+import { exportFiles } from './export.ts';
 import { asProblem } from './failure.ts';
 import { fillForms } from './fill.ts';
 import { flatten } from './flatten.ts';
@@ -30,6 +31,7 @@ function carryOut({ plan, files, pictures, home }: Extract<JobRequest, { type: '
     case 'compress': return compress(plan, files, report);
     case 'security': return secure(plan, files, report);
     case 'office': return documentsToPdf(plan, files, home, report);
+    case 'export': return exportFiles(plan, files, report);
   }
 }
 

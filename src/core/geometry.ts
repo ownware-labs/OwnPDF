@@ -1,5 +1,8 @@
 /** Shared shapes for sizes and places. Every size is in PDF points (1/72 inch) as the page is seen, after its own rotation. */
 
+/** A quarter turn, clockwise. */
+export type Turn = 0 | 90 | 180 | 270;
+
 export interface PageFacts {
   width: number;
   height: number;

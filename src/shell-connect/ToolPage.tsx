@@ -47,7 +47,7 @@ export function ToolPage({ t, lang, tool, work, phone, over, onChoose }: { t: Wo
   const { files, items, options, outName } = session;
   const docs = useMemo(() => sessionDocs(session), [session]);
   const { plan, problem } = useMemo(
-    () => makePlan(logic, files, { docs, items, options, outName, suffix: w.suffix }), [logic, files, docs, items, options, outName, w.suffix]);
+    () => makePlan(logic, files, { docs, items, options, outName, suffix: w.suffix, lang }), [logic, files, docs, items, options, outName, w.suffix, lang]);
   const marks = useMemo(() => logic.marks?.(items, options) ?? null, [logic, items, options]);
   const drawn = useMemo(() => {
     try {

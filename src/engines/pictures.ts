@@ -7,7 +7,7 @@ import { encode } from './images.ts';
 import { PdfiumDoc, type Picture } from './pdfium.ts';
 import type { JobFile, JobReport, OutputFile } from './protocol.ts';
 
-const open = async (files: JobFile[], id: string): Promise<PdfiumDoc> => {
+export const openJobPdf = async (files: JobFile[], id: string): Promise<PdfiumDoc> => {
   const file = files.find((entry) => entry.id === id)!;
   return PdfiumDoc.open(await bytesOf(file.blob), file.password);
 };
@@ -17,7 +17,7 @@ export async function renderPages(plan: Extract<Plan, { kind: 'render' }>, files
   const type = plan.format === 'jpg' ? 'image/jpeg' : 'image/png';
   const out: OutputFile[] = [];
   for (const file of plan.files) {
-    const doc = await open(files, file.fileId);
+    const doc = await openJobPdf(files, file.fileId);
     for (const page of file.pages) {
       report.progress(out.length, total);
       const name = withExtension(doc.pageCount > 1 ? `${file.baseName} ${padPage(page, doc.pageCount)}` : file.baseName, plan.format);
@@ -39,7 +39,7 @@ export async function extractPictures(plan: Extract<Plan, { kind: 'extract-image
   const out: OutputFile[] = [];
   let index = 0;
   for (const file of plan.files) {
-    const doc = await open(files, file.fileId);
+    const doc = await openJobPdf(files, file.fileId);
     const seen = new Set<string>();
     for (let page = 1; page <= doc.pageCount; page += 1) {
       report.progress(index * 1000 + Math.round((page / doc.pageCount) * 1000), plan.files.length * 1000);

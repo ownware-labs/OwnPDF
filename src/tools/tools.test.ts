@@ -17,7 +17,7 @@ const itemsFor = (...docs: Doc[]): PageItem[] => docs.flatMap((d) => d.pages.map
 
 function plan<O extends object>(tool: ToolLogic<O>, docs: Doc[], options: Partial<O> = {}, items = itemsFor(...docs), outName: string | null = null): Plan {
   const files = docs.map((d) => ({ id: d.id, name: d.name, size: 1, status: 'ready' as const, problem: null, facts: d }));
-  const state = makePlan(tool, files, { docs, items, options: { ...tool.defaults, ...options }, outName, suffix: 'done' });
+  const state = makePlan(tool, files, { docs, items, options: { ...tool.defaults, ...options }, outName, suffix: 'done', lang: 'en' });
   if (state.problem) throw state.problem;
   return state.plan;
 }

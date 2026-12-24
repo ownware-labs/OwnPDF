@@ -76,6 +76,10 @@ export const ms: Words = {
     'answer-long': { title: 'Satu jawapan lebih panjang daripada yang dibenarkan', help: 'Pendekkan jawapan dalam medan ini:' },
     'already-small': { title: 'Fail ini tidak dapat dikecilkan', help: 'Gambarnya sudah kecil, atau fail ini hanya ada teks. Fail baharu sama seperti yang asal, tanpa kata laluan.' },
     'over-target': { title: 'Fail masih lebih besar daripada had anda', help: 'Ini saiz terkecil yang OwnPDF boleh capai tanpa merosakkan teks.' },
+    'no-text': { title: 'Fail ini tiada teks', help: 'Halamannya ialah gambar, contohnya imbasan. Guna alat Jadikan teks boleh dicari dahulu, kemudian cuba lagi.' },
+    'some-no-text': { title: 'Sesetengah halaman tiada teks', help: 'Halaman itu ialah gambar, contohnya imbasan. Guna alat Jadikan teks boleh dicari dahulu untuk mendapatkan perkataannya juga.' },
+    'no-tables': { title: 'Tiada jadual ditemui', help: 'Pilih seluruh teks setiap halaman untuk mendapatkan kandungan lain.' },
+    'slides-pictures': { title: 'Sesetengah slaid hanya gambar', help: 'Halamannya tiada teks yang boleh diubah, seperti imbasan.' },
   },
   archiveSkipped: 'Sebahagian fail dalam fail ZIP ditinggalkan, kerana OwnPDF tidak dapat membaca jenisnya.',
   office: {

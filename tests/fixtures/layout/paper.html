@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Paper sample</title>
+<style>
+  @font-face { font-family: Body; src: url(/fonts/body.ttf); }
+  @font-face { font-family: Body; font-weight: 700; src: url(/fonts/bold.ttf); }
+  @page { size: A4; margin: 22mm 18mm; }
+  body { font: 10pt/1.35 Body, 'Noto Sans SC'; margin: 0; }
+  h1 { font-size: 20pt; text-align: center; margin: 0 0 4pt; } h2 { font-size: 13pt; margin: 10pt 0 4pt; }
+  .by { text-align: center; margin: 0 0 12pt; }
+  .two { columns: 2; column-gap: 8mm; text-align: justify; hyphens: auto; }
+  p { margin: 0 0 6pt; } .two p + p { text-indent: 5mm; margin-top: -6pt; }
+  table { border-collapse: collapse; margin: 6pt 0; } td, th { padding: 2pt 12pt 2pt 0; text-align: left; vertical-align: top; }
+  .n { text-align: right; padding-right: 0; padding-left: 14pt; } sup { font-size: 6pt; }
+  .toc td:last-child { text-align: right; width: 40mm; }
+  .new { break-before: page; }
+</style>
+<h1>A study of paper sizes in small offices</h1>
+<p class="by">First Author and Second Author</p>
+<div class="two">
+  <h2>1 Introduction</h2>
+  <p>Paper comes in many sizes, and each region prefers its own. This paragraph is long enough to need several lines in a narrow column, so that extraordinarily complicated words are sometimes divided at the end of a line.</p>
+  <p>A second paragraph starts with a small indent and no empty line before it. It talks about measurements<sup>1</sup> and about water (H<sub>2</sub>O), and it also needs more than one line to end.</p>
+  <h2>2 Method</h2>
+  <p>We counted sheets in twelve offices during four weeks. Everybody wrote down the size, the weight and the colour of every sheet that left the printer, and we compared the lists on the following Monday.</p>
+  <p>Representatives of the participating organisations contributed additional observations. Their descriptions were subsequently summarised by an independent administrator, who had no information about the purpose.</p>
+  <h2>3 Discussion</h2>
+  <p>The results agree with earlier work. Offices that print contracts use more paper than offices that print plans, and nobody uses the small sizes at all, even when the drawer is full of them.</p>
+  <p>LAST-COLUMN-LINE is here, after all other text of the two columns.</p>
+</div>
+<p>This full line stands below both columns and must come after them in the text, not between them.</p>
+
+<h2 class="new">Prices without lines</h2>
+<table>
+  <tr><th>Item</th><th>Remark</th><th class="n">Count</th><th class="n">Price</th></tr>
+  <tr><td>Paper</td><td>White, 80 g</td><td class="n">1,200</td><td class="n">RM 45.50</td></tr>
+  <tr><td>Ink</td><td></td><td class="n">3</td><td class="n">RM 1,190.00</td></tr>
+  <tr><td>Long folder</td><td>With a remark that is<br>too long for one line</td><td class="n">15</td><td class="n">(12.25)</td></tr>
+  <tr><td>Total</td><td></td><td class="n">1,218</td><td class="n">RM 1,247.75</td></tr>
+</table>
+<p>A normal paragraph follows the table. It is long enough to reach the right side of the page and to go on in a second line below, as most paragraphs do.</p>
+<h2>Lists</h2>
+<ol><li>First point</li><li>Second point, which is much longer than the first one, so that it needs a second line on this page to show all of its words<ul><li>Point inside</li><li>Another point inside</li></ul></li><li>Third point</li></ol>
+<p style="text-align:right">Kuala Lumpur, 24 December 2026</p>
+<p style="text-align:center">Centred line</p>
+<p lang="zh">第一条：双方同意按照本合同的条款履行各自的义务，任何一方不得单方面修改或者终止本合同，除非双方另有书面约定并且签字确认。本条款自签字之日起生效。</p>
+<p>This word is <b>bold</b> and this is a <a href="https://example.com/page">link to a page</a>.</p>
+</html>

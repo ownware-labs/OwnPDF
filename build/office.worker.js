@@ -59,11 +59,12 @@ async function start({ fonts }) {
 
 const lastError = () => engine.UTF8ToString(engine._lok_getError(kit));
 
-function convert({ bytes, extension, open, save }) {
-  const [from, to] = [`/tmp/in.${extension}`, '/tmp/out.pdf'];
+function convert({ bytes, name, open, save }) {
+  // The name can show on the page: it is the sheet name of a CSV file.
+  const [from, to] = [`/tmp/${name}`, '/tmp/out.pdf'];
   engine.FS.writeFile(from, new Uint8Array(bytes));
   try {
-    const document = withTexts([`file://${from}`, open], (path, options) => engine._lok_documentLoadWithOptions(kit, path, options));
+    const document = withTexts([`file:///tmp/${encodeURIComponent(name)}`, open], (path, options) => engine._lok_documentLoadWithOptions(kit, path, options));
     if (!document) throw Object.assign(new Error(lastError()), { refused: true });
     try {
       const saved = withTexts([`file://${to}`, 'pdf', save], (path, format, options) => engine._lok_documentSaveAs(document, path, format, options));

@@ -5,7 +5,7 @@ export interface PictureOptions { skipSmall: boolean }
 
 export const extractImages: ToolLogic<PictureOptions> = {
   manifest: {
-    id: 'extract-images', category: 'from-pdf', order: 2, accepts: ['pdf'], maxFiles: null, views: ['files'], pageMode: 'show', writesFile: true, nameable: false,
+    id: 'extract-images', category: 'from-pdf', order: 5, accepts: ['pdf'], maxFiles: null, views: ['files'], pageMode: 'show', writesFile: true, nameable: false,
   },
   defaults: { skipSmall: true },
   plan({ docs, options, suffix }) {

@@ -1,5 +1,6 @@
 import { fileOrder } from './arrange.ts';
 import { Problem, type ProblemCode } from './errors.ts';
+import type { ExportTarget } from './export/target.ts';
 import { hasPages } from './fileKinds.ts';
 import { baseName, uniqueNames, withExtension } from './fileNames.ts';
 import type { Mark, ShapeName } from './marks.ts';
@@ -56,6 +57,8 @@ export interface PlanInput<O extends object> {
   options: O;
   outName: string | null;
   suffix: string;
+  /** The language of the page, for names inside the new file. */
+  lang: Lang;
 }
 
 export interface ToolLogic<O extends object> {
@@ -90,6 +93,18 @@ export function eachPdfName(input: Pick<PlanInput<object>, 'outName' | 'docs' | 
   return uniqueNames(input.docs.map((doc) => withExtension(defaultName([doc], input.suffix), 'pdf')));
 }
 
+/** The new file gets the name of its PDF, with another extension. */
+export function eachName({ docs, outName }: Pick<PlanInput<object>, 'outName' | 'docs'>, extension: string): string[] {
+  if (docs.length === 1) return [withExtension(outName?.trim() || baseName(docs[0]!.name), extension)];
+  return uniqueNames(docs.map((doc) => withExtension(baseName(doc.name), extension)));
+}
+
+/** The plan of a "PDF to ..." tool. */
+export function planExport(input: Pick<PlanInput<object>, 'outName' | 'docs' | 'suffix'>, target: ExportTarget): Plan {
+  const names = eachName(input, target.format);
+  return { kind: 'export', target, archive: withExtension(defaultName(input.docs, input.suffix), 'zip'), outputs: input.docs.map((doc, i) => ({ fileId: doc.id, name: names[i]! })) };
+}
+
 export const toRef = (item: PageItem): PageRef => ({ fileId: item.fileId, page: item.page, turn: item.turn });
 
 export type PlanState = { plan: Plan; problem: null } | { plan: null; problem: Problem };
@@ -117,7 +132,7 @@ export function countOutputs(plan: Plan | null): number {
 }
 
 /** The name of the first new file, when the plan already knows it. */
-export const firstName = (plan: Plan | null): string | null => (plan && 'outputs' in plan ? (plan.outputs[0]?.name.replace(/\.pdf$/, '') ?? null) : null);
+export const firstName = (plan: Plan | null): string | null => (plan && 'outputs' in plan ? (plan.outputs[0] ? baseName(plan.outputs[0].name) : null) : null);
 
 export const itemsOf = (items: PageItem[], fileId: string): PageItem[] => items.filter((item) => item.fileId === fileId);
 

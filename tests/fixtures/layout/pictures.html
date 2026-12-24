@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Picture sample</title>
+<style>
+  @font-face { font-family: Body; src: url(/fonts/body.ttf); }
+  @font-face { font-family: Body; font-weight: 700; src: url(/fonts/bold.ttf); }
+  @page { size: A4; margin: 22mm 18mm; }
+  body { font: 11pt/1.4 Body; margin: 0; } h1 { font-size: 18pt; margin: 0 0 8pt; } p { margin: 0 0 8pt; }
+  img { display: block; width: 60mm; margin: 0 0 8pt; }
+  .turned { transform: rotate(90deg); width: 40mm; margin: 14mm 0 18mm; }
+  .side { position: absolute; right: 0; top: 60mm; writing-mode: vertical-rl; }
+  body { print-color-adjust: exact; }
+  .panel { background: #1e6652; color: #fff; padding: 8pt; }
+  .new { break-before: page; }
+</style>
+<h1>Pictures on a page</h1>
+<p>TEXT-BEFORE the photo.</p>
+<img src="/images/photo.jpg" alt="">
+<p>TEXT-BETWEEN the photo and the clear picture.</p>
+<img src="/images/clear.png" alt="">
+<p>TEXT-AFTER, then the same photo on its side.</p>
+<img class="turned" src="/images/photo.jpg" alt="">
+<p class="panel">WHITE-TEXT on a green panel.</p>
+<div class="side">SIDE-TEXT along the edge</div>
+<h1 class="new">The same photo again</h1>
+<img src="/images/photo.jpg" alt="">
+<p>LAST-LINE of the file.</p>
+</html>

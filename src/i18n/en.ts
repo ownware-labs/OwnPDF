@@ -79,6 +79,10 @@ export const en: Words = {
     'answer-long': { title: 'An answer is longer than its field allows', help: 'Make the answer shorter in this field:' },
     'already-small': { title: 'This file could not be made smaller', help: 'Its pictures are already small, or it has only text. The new file is the same as the original, without a password.' },
     'over-target': { title: 'The file is still larger than your limit', help: 'This is the smallest size that OwnPDF can reach without harm to the text.' },
+    'no-text': { title: 'This file has no text', help: 'Its pages are pictures, such as a scan. Use the tool Make text searchable first, then try again.' },
+    'some-no-text': { title: 'Some pages have no text', help: 'They are pictures, such as a scan. Use the tool Make text searchable first to get their words too.' },
+    'no-tables': { title: 'No tables found', help: 'Choose the whole text of each page to get everything else.' },
+    'slides-pictures': { title: 'Some slides are only pictures', help: 'Their pages have no text that you can change, as in a scan.' },
   },
   archiveSkipped: 'Some files in the ZIP file were left out, because OwnPDF cannot read their type.',
   office: {
