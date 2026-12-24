@@ -92,6 +92,10 @@ Portions of this software are copyright The FreeType Project (www.freetype.org).
 The full ZIP also has the folder \`app/office\`. It holds LibreOffice 24.8 (MPL-2.0) as a WebAssembly file, with its own libraries and fonts.
 The licenses are in \`app/office/licenses\`, and in \`licenses/office\` in the source. \`SOURCE.md\` there says where its source code is.
 
+## Fonts in the files that you make
+
+New text in a PDF uses fonts of the list above, and the new file holds the letters that it needs. A PDF/A file holds the free fonts of PDFium for Helvetica, Times, Courier, Symbol and ZapfDingbats. Their license stands below as \`pdf.js: standard_fonts/LICENSE_FOXIT\`.
+
 ## License texts
 
 ${[...texts, ...INSIDE.map(([name, , , file]) => block(name, read(join('licenses', file)))), ...reader].join('\n')}`;

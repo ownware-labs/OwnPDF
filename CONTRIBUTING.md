@@ -10,6 +10,7 @@ Say which tool, browser and file type you used, and what you expected. Do not at
 
 ```sh
 npm ci
+npm run office   # optional: the Office pack, 80 MB from the npm registry
 npm run dev
 ```
 

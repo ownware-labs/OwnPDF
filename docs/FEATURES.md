@@ -20,7 +20,7 @@ Source: live capture of ilovepdf.com and smallpdf.com on 2026-12-23. iLovePDF li
 | Organize pages | Yes | Yes | iL: drag, add files, sort by number, reset. S: rotate, duplicate, delete, add documents | qpdf WASM | 1 | Done |
 | Rotate PDF | Yes | Yes | iL: left, right, per file, reset all. S: panel not opened | qpdf WASM | 1 | Done |
 | Crop PDF | Yes | Yes | iL: draw area, all pages or current page, reset. S: selected page or all pages | qpdf WASM + own code | 2 | Weak |
-| Scan to PDF | Yes | Yes | iL: phone camera linked by QR code. S: mobile app | Browser camera API + own code | 3 | Not started |
+| Scan to PDF | Yes | Yes | iL: phone camera linked by QR code. S: mobile app | Browser camera API + own code | 3 | Weak |
 
 ## Optimize
 
@@ -28,24 +28,23 @@ Source: live capture of ilovepdf.com and smallpdf.com on 2026-12-23. iLovePDF li
 | --- | --- | --- | --- | --- | --- | --- |
 | Compress PDF | Yes | Yes | iL: extreme, recommended, less. S: basic, moderate (Pro), strong (Pro), estimated new size | PDFium WASM + @jsquash/jpeg + qpdf WASM | 2 | Weak |
 | Compress to a target size | No | No | Not found as a tool on either site. Requested in the brief | Same as Compress, with a search loop | 2 | Weak |
-| Repair PDF | Yes | No | iL: no options | qpdf WASM, PDFium as fallback | 3 | Not started |
-| OCR PDF | Yes | Yes | iL: standard or advanced (Pro), auto rotate, deskew, dewarp, output color, up to 3 languages. S: panel not opened | tesseract.js + @cantoo/pdf-lib | 3 | Not started |
+| Repair PDF | Yes | No | iL: no options | qpdf WASM + PDFium WASM | 3 | Weak |
+| OCR PDF | Yes | Yes | iL: standard or advanced (Pro), auto rotate, deskew, dewarp, output color, up to 3 languages. S: panel not opened | tesseract.js-core + @cantoo/pdf-lib + qpdf WASM | 3 | Weak |
 
 ## Convert to PDF
 
 | Feature | iLovePDF | Smallpdf | Options shown | Our library | Phase | Status |
 | --- | --- | --- | --- | --- | --- | --- |
 | JPG, PNG, WebP, BMP, GIF, TIFF to PDF | JPG | Yes | iL: names only JPG; orientation, page size (fit, A4, US Letter), margin (none, small, big), merge all. S: page size, orientation, margins, separate PDFs | @cantoo/pdf-lib, utif2 for TIFF | 1 | Weak |
-| Word to PDF | Yes | Yes | Panel not opened | LibreOffice WASM | 3 | Not started |
-| Excel to PDF | Yes | Yes | Panel not opened | LibreOffice WASM | 3 | Not started |
-| PowerPoint to PDF | Yes | Yes | Panel not opened | LibreOffice WASM | 3 | Not started |
-| ODT, ODS, ODP to PDF | No | Yes | Panel not opened | LibreOffice WASM | 3 | Not started |
-| RTF, TXT, CSV to PDF | No | Yes | Panel not opened | LibreOffice WASM | 3 | Not started |
-| EPUB to PDF | No | Yes | Panel not opened | LibreOffice WASM | 3 | Not started |
-| HTML to PDF | Yes | Yes | iL: website URL only. S: panel not opened | LibreOffice WASM, browser print as second path | 3 | Not started |
-| HWP to PDF | No | Yes | Panel not opened | @ohah/hwpjs | 3 | Not started |
-| Apple Pages to PDF | No | Yes | Panel not opened | LibreOffice WASM, or the preview PDF inside the file | 3 | Not started |
-| ZIP to PDF | No | Yes | Panel not opened | fflate + the converters above | 3 | Not started |
+| Word to PDF | Yes | Yes | Panel not opened | LibreOffice WASM, the "Office pack" | 3 | Weak |
+| Excel to PDF | Yes | Yes | Panel not opened | LibreOffice WASM, the "Office pack" | 3 | Weak |
+| PowerPoint to PDF | Yes | Yes | Panel not opened | LibreOffice WASM, the "Office pack" | 3 | Weak |
+| ODT, ODS, ODP to PDF | No | Yes | Panel not opened | LibreOffice WASM, the "Office pack" | 3 | Weak |
+| RTF, TXT, CSV to PDF | No | Yes | Panel not opened | LibreOffice WASM, the "Office pack" | 3 | Weak |
+| EPUB to PDF | No | Yes | Panel not opened | Own code + LibreOffice WASM | 3 | Weak |
+| HTML to PDF | Yes | Yes | iL: website URL only. S: panel not opened | LibreOffice WASM | 3 | Weak |
+| Apple Pages to PDF | No | Yes | Panel not opened | Own code: takes the PDF inside the file | 3 | Weak |
+| ZIP to PDF | No | Yes | Panel not opened | fflate + the converters above | 3 | Done |
 
 ## Convert from PDF
 
@@ -54,12 +53,12 @@ Source: live capture of ilovepdf.com and smallpdf.com on 2026-12-23. iLovePDF li
 | PDF to JPG | Yes | Yes | iL: page to JPG or extract images, normal or high quality. S: converts at once, ZIP download | PDFium WASM | 1 | Weak |
 | PDF to PNG | No | Yes | Panel not opened | PDFium WASM | 1 | Weak |
 | Extract images | Part | Part | iL: a mode of PDF to JPG | PDFium WASM | 1 | Weak |
-| PDF to Word | Yes | Yes | iL: no OCR, or OCR (Pro). S: basic, OCR (Pro) | pdf.js text + own layout code + docx | 3 | Not started |
-| PDF to Excel | Yes | Yes | iL: no OCR or OCR (Pro), one sheet or multiple sheets | pdf.js text + own table code + own XLSX writer on fflate | 3 | Not started |
-| PDF to PowerPoint | Yes | Yes | Panel not opened | PDFium WASM + pptxgenjs | 3 | Not started |
-| PDF to PDF/A | Pro | Yes | iL: levels 1b, 1a, 2b, 2u, 2a, 3b, 3u, 3a, allow downgrade | Own code on @cantoo/pdf-lib | 3 | Not started |
-| PDF to Markdown | Yes | No | iL: no options, labelled AI. Ours uses rules, not AI | pdf.js text + own code | 3 | Not started |
-| PDF to text | No | No | Requested in the brief | pdf.js | 3 | Not started |
+| PDF to Word | Yes | Yes | iL: no OCR, or OCR (Pro). S: basic, OCR (Pro) | PDFium WASM + own layout code + own DOCX writer | 3 | Weak |
+| PDF to Excel | Yes | Yes | iL: no OCR or OCR (Pro), one sheet or multiple sheets | PDFium WASM + own layout code + own XLSX writer | 3 | Weak |
+| PDF to PowerPoint | Yes | Yes | Panel not opened | PDFium WASM + own layout code + own PPTX writer | 3 | Weak |
+| PDF to PDF/A | Pro | Yes | iL: levels 1b, 1a, 2b, 2u, 2a, 3b, 3u, 3a, allow downgrade | qpdf WASM + PDFium WASM + own code. Levels 2b, 2u and 3b | 3 | Weak |
+| PDF to Markdown | Yes | No | iL: no options, labelled AI. Ours uses rules, not AI | PDFium WASM + own layout code | 3 | Weak |
+| PDF to text | No | No | Requested in the brief | PDFium WASM + own layout code | 3 | Weak |
 
 ## Edit
 
@@ -82,7 +81,7 @@ Source: live capture of ilovepdf.com and smallpdf.com on 2026-12-23. iLovePDF li
 | Protect PDF | Yes | Yes | iL: password, repeat password. S: same, 128-bit AES. Ours: 256-bit AES plus permissions | qpdf WASM | 2 | Weak |
 | Unlock PDF | Yes | Yes | Panel not opened. Ours always asks for the password | qpdf WASM | 2 | Done |
 | Redact PDF | Yes | Yes | iL: mark text, search text, mark pages. S: mark areas | PDFium WASM (`EPDFPage_ApplyRedactions`) | 4 | Not started |
-| Compare PDF | Yes | No | iL: text differences or content overlay, scroll sync, search, change report download | pdf.js + diff + pixelmatch | 3 | Not started |
+| Compare PDF | Yes | No | iL: text differences or content overlay, scroll sync, search, change report download | Own code + PDFium WASM | 3 | Weak |
 | Sign PDF | Yes | Yes | iL: simple signature, only me or several people. S: draw, type or upload, initials, date, text, checkbox | Own drawing pad + @cantoo/pdf-lib + qpdf WASM | 2 | Weak |
 | Certificate signature | Pro | No | iL: "Digital Signature" | @signpdf/signpdf + node-forge | 4 | Not started |
 | Request signatures | Yes | Yes | iL: several people, by email. S: moved to Sign.com | Own code, by file exchange | 5 | Not started |
@@ -93,7 +92,7 @@ Source: live capture of ilovepdf.com and smallpdf.com on 2026-12-23. iLovePDF li
 | --- | --- | --- | --- | --- | --- | --- |
 | Batch processing | Yes | Yes | Add more files in most tools, ZIP result | Own code | 1 | Done |
 | Send result to the next tool | Not checked | Yes | iL: result page not opened. S: "Or continue in" with a tool list | Own code | 1 | Done |
-| Universal converter | No | Yes | S: one drop area, picks the converter by file type | Own code | 3 | Not started |
+| Universal converter | No | Yes | S: one drop area, picks the converter by file type | Own code. The home page and the tool "Any files" both do this | 3 | Done |
 | Saved workflows | Yes | No | iL: chain of tools, reusable | Own code | 5 | Not started |
 
 ## Not included
@@ -105,20 +104,21 @@ Source: live capture of ilovepdf.com and smallpdf.com on 2026-12-23. iLovePDF li
 | Smart redact, automatic form field detection | iLovePDF | AI features |
 | Google Drive, Dropbox and OneDrive import or export, share links, accounts | Both | Need a cloud service |
 | Phone-to-browser scan by QR code | iLovePDF | Needs a relay server. Open OwnPDF on the phone and use its camera instead |
+| HWP to PDF | Smallpdf | LibreOffice reads only the version of this format from 1996, and the one JavaScript reader names no source repository |
 | Dewarp for OCR | iLovePDF | No suitable library reviewed yet |
 
 OCR is included. It runs on the user's machine and only reads characters from a scan.
 
 ## Limits of the finished tools
 
-Phase 1 was tested on 2026-12-23 and Phase 2 on 2026-12-24. "Weak" in the tables means that one of these limits applies.
+Phase 1 was tested on 2026-12-23, and Phases 2 and 3 on 2026-12-24. "Weak" in the tables means that one of these limits applies.
 
 **All tools that write a PDF**
 
 1. A digital signature in the original is no longer valid in the new file, because the file changed.
 2. The new file has no password, also when the original had one. The result page says so. Protect is the only tool that sets one.
 3. A file that its owner restricted needs the owner password before a tool changes it. The reader opens it without.
-4. A file with a broken index is rebuilt and the result page says so. A file that is cut off in the middle cannot be opened. Repair comes in Phase 3.
+4. A file with a broken index is rebuilt and the result page says so. A file that is cut off in the middle opens only in Repair PDF.
 
 **Merge**
 
@@ -129,75 +129,121 @@ Phase 1 was tested on 2026-12-23 and Phase 2 on 2026-12-24. "Weak" in the tables
 6. HEIC photos cannot be opened, because the known decoder has the LGPL license. Save them as JPG first.
 7. An animated GIF or WebP gives one page with its first picture.
 
+**Word, Excel, PowerPoint, web pages and books to PDF**
+
+8. These tools need the "Office pack" with LibreOffice 24.8. It is 66 MB. The full ZIP file has it. On a website the app loads it when somebody opens one of these tools for the first time, and then keeps it for work without a network. A copy without the pack says so.
+9. The pack has free fonts only. Arial, Times New Roman, Courier New, Calibri and Cambria get free fonts with the same widths, so lines end at the same place. Other fonts, such as Aptos or Segoe UI, get a font with other widths, so lines and pages can end at another place. Chinese and Japanese text uses one bundled font. Korean, Thai and Indian letters have no font and are missing.
+10. Macros never run, and nothing is loaded from the web. A picture that a document links from the web is missing.
+11. A file with a password must be unlocked in its own program first. The message says so.
+12. A web page is a saved HTML file, or a ZIP file with its pictures. The app cannot take an address, because a browser page may not read other websites. Only basic layout stays: columns, flexible boxes and scripts do not work.
+13. An EPUB book keeps its chapters, text and pictures. Styles that the book gives to classes are lost.
+14. Files of Apple Pages, Numbers and Keynote work only when they hold a preview as PDF. Newer programs often leave it out. The message says so.
+15. The pack needs a lot of memory. A phone can fail here with a message.
+
+**Scan to PDF**
+
+16. The paper must be lighter than the table. Without a clear edge the photo stays whole, and the result page says so. The corners cannot be moved by hand.
+17. Curved pages are not made flat. A dark band at the edge of the paper can be cut off, and light grey boxes can become white.
+18. The camera needs HTTPS or `localhost`. Photos from the device always work.
+
+**Make text searchable (OCR)**
+
+19. It reads printed English, Malay and simplified Chinese, and no handwriting. Small, pale or blurred letters give wrong words. The page keeps its look, because the words lie invisible over the picture.
+20. Each language makes the work slower. A page that takes longer than 90 seconds is left out, and the result page names it.
+
+**Repair PDF**
+
+21. Pages that are missing in the file cannot come back. When a file is built again from its parts, pages can miss text, fonts or pictures, and bookmarks and form fields can be lost. The result page names these pages.
+22. A file with a password that is damaged in its own key cannot be saved.
+
+**PDF to Word, Excel, PowerPoint, text and Markdown**
+
+23. A PDF knows only letters at places. The tools rebuild headings, paragraphs, lists, columns and tables from them with fixed rules. Simple documents convert well. A complex layout needs some work afterwards.
+24. A scan has no text. Use "Make text searchable" first. The message says so.
+25. Lines of the same length without a gap become one paragraph. Text from right to left is not supported. A title in capital letters with wide gaps between them can fall apart.
+26. Word files do not keep backgrounds, drawings made of lines, clipped pictures or exact positions.
+27. In Excel, a value such as "1.234" stays as it stands, because it can mean two different numbers. Tables on one sheet share the widths of the columns.
+28. In PowerPoint, everything except level text becomes one picture in the background of the slide.
+29. Markdown and text files leave out pictures.
+
+**PDF to PDF/A**
+
+30. The tool writes the levels 2b, 2u and 3b. It does not write level 1, and not level "a", because that level needs a description of the structure that no program can make reliably.
+31. A page becomes a picture with hidden text when it uses a font that is missing or faulty, or something that PDF/A forbids and that cannot be taken out. The result page names these pages. Some older Chinese, Japanese and Korean files need a public table that the app does not have, so their pages become pictures too.
+32. Form fields and comments become part of the page. Sticky notes stay. Scripts, sounds, videos and, below level 3b, attached files are taken out.
+33. The project's own check finds no fault in the test files. The official test program veraPDF is set up in the public tests of the project, but it did not judge a file yet. If a file must follow the standard for a court or an office, check it with veraPDF.
+
+**Compare**
+
+34. "Words" compares the text. It does not see changes of fonts or colors. Text that moved shows as removed and added. Scans need "Make text searchable" first.
+35. "Look" compares page by page, so text that moved to another page shows as different. The tool has no search box for the text of the two files.
+36. In the report, a letter that no bundled font has shows as "?".
+
 **PDF to JPG, PNG and thumbnails**
 
-8. Chinese text without its own font is drawn with one bundled font, so it can look different. Korean and rare letters without their own font can stay blank. The text inside a new PDF is not affected.
-9. One picture can have 16,384 pixels on a side and 200 million pixels in total. A larger one is refused with a message.
+37. Chinese text without its own font is drawn with one bundled font, so it can look different. Korean and rare letters without their own font can stay blank. The text inside a new PDF is not affected.
+38. One picture can have 16,384 pixels on a side and 200 million pixels in total. A larger one is refused with a message.
 
 **Extract images**
 
-10. JPG pictures are saved without a change. All other pictures are saved as PNG, without their transparency.
-11. Drawings made of lines are not pictures and are not saved.
+39. JPG pictures are saved without a change. All other pictures are saved as PNG, without their transparency.
+40. Drawings made of lines are not pictures and are not saved.
 
 **Reader**
 
-12. Forms are shown, but the reader does not fill them in. The tool "Fill in a form" does that.
-13. Printing sends each page as a picture with 200 dpi. The paper looks the same, but a "PDF printer" gives a file without text.
+41. Forms are shown, but the reader does not fill them in. The tool "Fill in a form" does that.
+42. Printing sends each page as a picture with 200 dpi. The paper looks the same, but a "PDF printer" gives a file without text.
 
 **Crop**
 
-14. The part outside the frame is hidden, but it stays inside the file, as on the sites that we compared. The tool says so. Crop is not a way to remove private content. Redaction comes in Phase 4.
+43. The part outside the frame is hidden, but it stays inside the file, as on the sites that we compared. The tool says so. Crop is not a way to remove private content. Redaction comes in Phase 4.
 
 **Compress**
 
-15. Only pictures get smaller, and the file is packed again. Text, lines and fonts stay as they are, so a file without large pictures saves little. The result page shows both sizes.
-16. Black-and-white scans with one bit for each pixel, pictures with inverted or masked colours, and pictures in print colours (CMYK) stay as they are.
-17. A target size can be out of reach. Then the tool gives the smallest file that it can make and says so. The tool tries several levels, so this takes about seven times longer than one level: 77 seconds instead of 11 for 20 scanned pages with 300 dpi on a desktop PC.
+44. Only pictures get smaller, and the file is packed again. Text, lines and fonts stay as they are, so a file without large pictures saves little. The result page shows both sizes.
+45. Black-and-white scans with one bit for each pixel, pictures with inverted or masked colours, and pictures in print colours (CMYK) stay as they are.
+46. A target size can be out of reach. Then the tool gives the smallest file that it can make and says so. The tool tries several levels, so this takes about seven times longer than one level: 77 seconds instead of 11 for 20 scanned pages with 300 dpi on a desktop PC.
 
 **Edit, Sign, Watermark, Page numbers and Create a form**
 
-18. The bundled fonts have Latin, Greek, Cyrillic, Chinese and Japanese letters. Text in Korean, Thai, Arabic, Hebrew, Hindi and other scripts, and emoji, is refused, and the message names the missing letter. In the fonts "Plain", "Book" and "Typewriter", a line with letters outside Western Europe, such as Polish, Turkish or Greek, is written in one plain font.
-19. Highlight draws a rectangle. It does not follow the lines of the text.
-20. New marks lie on top of the page. Text that is already in the PDF cannot be changed. That comes in Phase 4.
-21. A mark cannot be changed any more after the file is saved and opened again.
-22. A page that is cropped keeps the content outside its visible part in the file, but after these tools that content no longer appears when somebody makes the visible part larger again.
+47. The bundled fonts have Latin, Greek, Cyrillic, Chinese and Japanese letters. Text in Korean, Thai, Arabic, Hebrew, Hindi and other scripts, and emoji, is refused, and the message names the missing letter. In the fonts "Plain", "Book" and "Typewriter", a line with letters outside Western Europe, such as Polish, Turkish or Greek, is written in one plain font.
+48. Highlight draws a rectangle. It does not follow the lines of the text.
+49. New marks lie on top of the page. Text that is already in the PDF cannot be changed. That comes in Phase 4.
+50. A mark cannot be changed any more after the file is saved and opened again.
+51. A page that is cropped keeps the content outside its visible part in the file, but after these tools that content no longer appears when somebody makes the visible part larger again.
 
 **Fill in a form**
 
-23. One answer uses one font. An answer that mixes Chinese with letters such as Polish or Turkish is refused. Calculations and checks that a form runs in Adobe Reader do not run here. Forms that exist only in the old XFA format have no fields that the tool can find. Signature fields and buttons are left out.
-24. On a phone, zoom in to reach small fields.
+52. One answer uses one font. An answer that mixes Chinese with letters such as Polish or Turkish is refused. Calculations and checks that a form runs in Adobe Reader do not run here. Forms that exist only in the old XFA format have no fields that the tool can find. Signature fields and buttons are left out.
+53. On a phone, zoom in to reach small fields.
 
 **Create a form**
 
-25. There are text fields, check boxes, "choose one" groups and lists. Fields that are already in the file stay, but the tool does not change them.
+54. There are text fields, check boxes, "choose one" groups and lists. Fields that are already in the file stay, but the tool does not change them.
 
 **Flatten**
 
-26. The choice "The whole page" makes one picture of each page. Nobody can select or search the text any more, and links are gone.
-27. The words inside a sticky note are not printed on the page. Only its icon stays. A note without its own icon stays a comment.
+55. The choice "The whole page" makes one picture of each page. Nobody can select or search the text any more, and links are gone.
+56. The words inside a sticky note are not printed on the page. Only its icon stays. A note without its own icon stays a comment.
 
 **Protect**
 
-28. The password to open a file is strong: 256-bit AES. The limits for printing, copying and changing are only a request. Some PDF programs do not respect them.
+57. The password to open a file is strong: 256-bit AES. The limits for printing, copying and changing are only a request. Some PDF programs do not respect them.
 
 **Sign**
 
-29. A signature is a picture on the page, the same as on paper. It is not a certificate and does not prove who signed or that the file did not change. The tool says so. Certificate signatures come in Phase 4.
+58. A signature is a picture on the page, the same as on paper. It is not a certificate and does not prove who signed or that the file did not change. The tool says so. Certificate signatures come in Phase 4.
 
 **Browsers and languages**
 
-30. The app is tested in current versions of Chromium, Firefox and WebKit, the engine of Safari. Browsers that are more than about two years old may fail. The image tools, Cancel and printing were not run in WebKit, because its Windows build lacks a function that Safari has. Nothing was tested on a real iPhone or Mac.
-31. The Chinese screen text uses the font of the device.
-32. The size of a file is limited by the memory of the browser. On a desktop PC, a PDF of 990 MB with 660 pages opened in 1.4 seconds and was rotated in 32 seconds. Phones have much less memory and were not measured.
+59. The app is tested in current versions of Chromium, Firefox and WebKit, the engine of Safari. Browsers that are more than about two years old may fail. Images, Scan, PDF to Word, PDF to PowerPoint, Cancel and printing were not run in WebKit, because its Windows build lacks a function that Safari has. Nothing was tested on a real iPhone or Mac.
+60. The Chinese screen text uses the font of the device.
+61. The size of a file is limited by the memory of the browser. On a desktop PC, a PDF of 990 MB with 660 pages opened in 1.4 seconds and was rotated in 32 seconds. Phones have much less memory and were not measured.
 
 ## Limits that we expect in later phases
 
 Each one is measured in its phase and then moves to the section above.
 
-1. **HTML to PDF** takes an HTML file, a ZIP, or pasted HTML. It cannot take a website URL, because a browser page may not read other websites. LibreOffice also supports only part of modern CSS.
-2. **PDF to Word, Excel and PowerPoint** rebuild a layout from positioned text. Simple documents convert well. Complex layouts will be weaker than on the paid sites.
-3. **PDF to PDF/A** targets level 2b first. Level "a" needs a tagged document structure, which cannot be created reliably from an untagged file.
-4. **Edit existing text** works one line or text run at a time. Paragraphs do not reflow. An embedded font often lacks new letters, so a bundled font replaces it.
-5. **HWP and Apple Pages** support is uncertain. If the test in Phase 3 fails, the tool is removed, not faked.
-6. **Certificate signature** has no trusted timestamp, because a timestamp needs an online service.
-7. **Request signatures** works by file. You send the prepared PDF yourself, the other person signs it in OwnPDF, and sends it back.
+1. **Edit existing text** works one line or text run at a time. Paragraphs do not reflow. An embedded font often lacks new letters, so a bundled font replaces it.
+2. **Certificate signature** has no trusted timestamp, because a timestamp needs an online service.
+3. **Request signatures** works by file. You send the prepared PDF yourself, the other person signs it in OwnPDF, and sends it back.

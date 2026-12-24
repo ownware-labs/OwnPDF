@@ -12,14 +12,17 @@ Fixes go into the newest release only.
 - **No tracking.** There is no telemetry, no account and no cookie. Only the language and the color choice are stored on the device.
 - **Passwords are not kept.** They stay in memory while a file is open. OwnPDF never guesses a password.
 - **No scripts from PDF files.** JavaScript inside a PDF is never run.
+- **No macros and no web content from Office files.** The LibreOffice in the Office pack has no part that runs macros and no part that loads from the web. Tests check both.
+- **OCR runs on the device.** The language data is part of the app.
 - **Deleted pages are really gone.** A test searches the new file for the text of the deleted page.
 - **The launcher answers this computer only.** It listens on `localhost` and gives out only the `app` folder.
 
 ## What it cannot promise
 
-- PDF files are complex, and the engines (PDFium, qpdf and pdf.js) can have bugs. They run as WebAssembly or JavaScript inside the browser's sandbox.
+- PDF files are complex, and the engines (PDFium, qpdf, pdf.js, Tesseract and LibreOffice) can have bugs. They run as WebAssembly or JavaScript inside the browser's sandbox.
 - Browser extensions can read pages and files that you open. Use a clean browser profile for very private documents.
 - If you use OwnPDF from a website, you trust that host to give you the real app. Your own copy from the ZIP file avoids this. Each release has a SHA-256 checksum.
+- Repair opens damaged files. It shows only what it finds, and it can miss parts of a file. Keep the original.
 - Removing a page is not the same as redaction. Redaction is planned and is not in the app yet. Crop only hides content, and a shape on top of text does not remove the text.
 - "Protect" encrypts a file with 256-bit AES. Limits such as "no printing" are only a request to the reader program.
 - A drawn or typed signature is a picture. It does not prove who signed.
