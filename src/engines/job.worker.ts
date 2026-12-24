@@ -5,6 +5,7 @@ import { exportFiles } from './export.ts';
 import { asProblem } from './failure.ts';
 import { fillForms } from './fill.ts';
 import { flatten } from './flatten.ts';
+import { readScans } from './ocr.ts';
 import { documentsToPdf } from './office.ts';
 import { extractPictures, renderPages } from './pictures.ts';
 import type { JobNote, JobReply, JobReport, JobRequest, OutputFile } from './protocol.ts';
@@ -32,6 +33,7 @@ function carryOut({ plan, files, pictures, home }: Extract<JobRequest, { type: '
     case 'security': return secure(plan, files, report);
     case 'office': return documentsToPdf(plan, files, home, report);
     case 'export': return exportFiles(plan, files, report);
+    case 'ocr': return readScans(plan, files, report);
   }
 }
 

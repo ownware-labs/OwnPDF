@@ -83,6 +83,10 @@ export const en: Words = {
     'some-no-text': { title: 'Some pages have no text', help: 'They are pictures, such as a scan. Use the tool Make text searchable first to get their words too.' },
     'no-tables': { title: 'No tables found', help: 'Choose the whole text of each page to get everything else.' },
     'slides-pictures': { title: 'Some slides are only pictures', help: 'Their pages have no text that you can change, as in a scan.' },
+    'pick-language': { title: 'Choose at least one language', help: '' },
+    'has-text': { title: 'This file already has text', help: 'You can search and copy it now. To read the words in its pictures too, choose the option for all pages.' },
+    'nothing-read': { title: 'No text could be read', help: 'The pictures may hold no text, a language that is not chosen, or handwriting.' },
+    'hard-to-read': { title: 'Some pages were hard to read', help: 'Check the words before you use them. A sharper scan gives better text.' },
   },
   archiveSkipped: 'Some files in the ZIP file were left out, because OwnPDF cannot read their type.',
   office: {

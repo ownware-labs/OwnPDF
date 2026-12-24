@@ -34,10 +34,14 @@
     "@fontsource-variable/atkinson-hyperlegible-next": "5.3.1",
     "@jsquash/jpeg": "1.6.0",
     "@neslinesli93/qpdf-wasm": "0.3.1",
+    "@tesseract.js-data/chi_sim": "1.0.0",
+    "@tesseract.js-data/eng": "1.0.0",
+    "@tesseract.js-data/msa": "1.0.0",
     "fflate": "0.8.4",
     "pdfjs-dist": "6.5.438",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "tesseract.js-core": "6.1.2",
     "utif2": "4.1.0"
   },
   "devDependencies": {

@@ -10,6 +10,7 @@ export const PROBLEMS = [
   'office-locked', 'apple-file', 'copy-protected', 'empty-archive', 'archive-large', 'archive-locked', 'office-refused', 'office-blank', 'office-start',
   'reading-fields', 'no-fields', 'nothing-filled', 'answer-long', 'already-small', 'over-target',
   'no-text', 'some-no-text', 'no-tables', 'slides-pictures',
+  'pick-language', 'has-text', 'nothing-read', 'hard-to-read',
 ] as const;
 
 export type ProblemCode = (typeof PROBLEMS)[number];

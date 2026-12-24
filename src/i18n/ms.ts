@@ -80,6 +80,10 @@ export const ms: Words = {
     'some-no-text': { title: 'Sesetengah halaman tiada teks', help: 'Halaman itu ialah gambar, contohnya imbasan. Guna alat Jadikan teks boleh dicari dahulu untuk mendapatkan perkataannya juga.' },
     'no-tables': { title: 'Tiada jadual ditemui', help: 'Pilih seluruh teks setiap halaman untuk mendapatkan kandungan lain.' },
     'slides-pictures': { title: 'Sesetengah slaid hanya gambar', help: 'Halamannya tiada teks yang boleh diubah, seperti imbasan.' },
+    'pick-language': { title: 'Pilih sekurang-kurangnya satu bahasa', help: '' },
+    'has-text': { title: 'Fail ini sudah ada teks', help: 'Anda sudah boleh mencari dan menyalinnya. Untuk membaca perkataan dalam gambarnya juga, pilih semua halaman.' },
+    'nothing-read': { title: 'Tiada teks dapat dibaca', help: 'Gambar itu mungkin tiada teks, menggunakan bahasa yang tidak dipilih, atau tulisan tangan.' },
+    'hard-to-read': { title: 'Sesetengah halaman sukar dibaca', help: 'Semak perkataannya sebelum digunakan. Imbasan yang lebih jelas memberi teks yang lebih baik.' },
   },
   archiveSkipped: 'Sebahagian fail dalam fail ZIP ditinggalkan, kerana OwnPDF tidak dapat membaca jenisnya.',
   office: {

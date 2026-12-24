@@ -80,6 +80,10 @@ export const zh: Words = {
     'some-no-text': { title: '部分页面没有文字', help: '这些页面是图片，例如扫描件。如需其中的文字，请先使用“识别文字”工具。' },
     'no-tables': { title: '没有找到表格', help: '如需其他内容，请选择“每页的全部文字”。' },
     'slides-pictures': { title: '部分幻灯片只有图片', help: '这些页面没有可修改的文字，例如扫描件。' },
+    'pick-language': { title: '请至少选择一种语言', help: '' },
+    'has-text': { title: '此文件已有文字', help: '现在就可以搜索和复制。如需识别其中图片上的文字，请选择“所有页面”。' },
+    'nothing-read': { title: '没有识别到文字', help: '图片中可能没有文字、使用了未选择的语言，或是手写内容。' },
+    'hard-to-read': { title: '部分页面难以识别', help: '使用前请检查文字。扫描件越清晰，结果越好。' },
   },
   archiveSkipped: 'ZIP 中有些文件被略过，因为 OwnPDF 无法读取其类型。',
   office: {

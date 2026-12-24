@@ -15,18 +15,26 @@ const INSIDE: [string, string, string, string][] = [
   ['qpdf 12.2.0', 'Apache-2.0', '@neslinesli93/qpdf-wasm', 'qpdf-NOTICE.md'],
   ['libjpeg-turbo', 'IJG and BSD-3-Clause and Zlib', '@neslinesli93/qpdf-wasm, @embedpdf/pdfium', 'libjpeg-turbo.md'],
   ['MozJPEG', 'IJG and BSD-3-Clause and Zlib', '@jsquash/jpeg', 'mozjpeg.md'],
-  ['Independent JPEG Group code', 'IJG', '@neslinesli93/qpdf-wasm, @embedpdf/pdfium, @jsquash/jpeg', 'libjpeg-ijg.txt'],
-  ['zlib', 'Zlib', '@neslinesli93/qpdf-wasm, @embedpdf/pdfium', 'zlib.txt'],
+  ['Independent JPEG Group code', 'IJG', '@neslinesli93/qpdf-wasm, @embedpdf/pdfium, @jsquash/jpeg, tesseract.js-core', 'libjpeg-ijg.txt'],
+  ['zlib', 'Zlib', '@neslinesli93/qpdf-wasm, @embedpdf/pdfium, tesseract.js-core', 'zlib.txt'],
   ['FreeType', 'FTL', '@embedpdf/pdfium', 'freetype.txt'],
   ['Anti-Grain Geometry 2.3', 'AGG permissive', '@embedpdf/pdfium', 'agg23.txt'],
   ['Little CMS', 'MIT', '@embedpdf/pdfium', 'lcms2.txt'],
-  ['libpng', 'libpng-2.0', '@embedpdf/pdfium', 'libpng.txt'],
+  ['libpng', 'libpng-2.0', '@embedpdf/pdfium, tesseract.js-core', 'libpng.txt'],
   ['ICU', 'Unicode-3.0', '@embedpdf/pdfium', 'icu.txt'],
   ['Abseil', 'Apache-2.0', '@embedpdf/pdfium', 'abseil.txt'],
+  ['Leptonica', 'BSD-2-Clause', 'tesseract.js-core', 'leptonica.txt'],
+  ['LibTIFF', 'libtiff', 'tesseract.js-core', 'libtiff.txt'],
+  ['libwebp', 'BSD-3-Clause', 'tesseract.js-core', 'libwebp.txt'],
+  ['GIFLIB', 'MIT', 'tesseract.js-core', 'giflib.txt'],
+  ['OpenLibm', 'MIT and ISC and BSD-2-Clause and FDLIBM', 'tesseract.js-core', 'openlibm.txt'],
 ];
 
 /** Packages that name a license, but forgot to add its text. Look at the package again when its version changes. */
-const WITHOUT_TEXT: Record<string, string> = { 'brotli 1.3.3': 'brotli-js.txt', 'dfa 1.2.0': 'dfa.txt' };
+const WITHOUT_TEXT: Record<string, string> = {
+  'brotli 1.3.3': 'brotli-js.txt', 'dfa 1.2.0': 'dfa.txt',
+  '@tesseract.js-data/eng 1.0.0': 'tessdata.txt', '@tesseract.js-data/msa 1.0.0': 'tessdata.txt', '@tesseract.js-data/chi_sim 1.0.0': 'tessdata.txt',
+};
 
 interface Package { version: string; license?: string; dev?: boolean; devOptional?: boolean; optional?: boolean }
 const lock = JSON.parse(readFileSync('package-lock.json', 'utf8')) as { packages: Record<string, Package> };

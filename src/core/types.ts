@@ -4,6 +4,7 @@ import type { FileFormat, FileKind } from './fileKinds.ts';
 import type { Answer } from './forms.ts';
 import type { Box, PageFacts, Turn } from './geometry.ts';
 import type { Mark } from './marks.ts';
+import type { OcrLanguage, OcrPages } from './ocr/words.ts';
 
 export type { Box, PageFacts, Turn } from './geometry.ts';
 export type { FileFormat, FileKind } from './fileKinds.ts';
@@ -111,4 +112,6 @@ export type Plan =
   | { kind: 'compress'; outputs: FileOutput[]; goal: { squeeze: Squeeze } | { maxBytes: number }; archive: string }
   | { kind: 'security'; outputs: FileOutput[]; lock: Lock | null; archive: string }
   | { kind: 'office'; outputs: OfficeOutput[]; settings: OfficeSettings; archive: string }
-  | { kind: 'export'; outputs: FileOutput[]; target: ExportTarget; archive: string };
+  | { kind: 'export'; outputs: FileOutput[]; target: ExportTarget; archive: string }
+  /** "turn": pages that stand on their side are turned upright. */
+  | { kind: 'ocr'; outputs: FileOutput[]; languages: OcrLanguage[]; which: OcrPages; turn: boolean; archive: string };
