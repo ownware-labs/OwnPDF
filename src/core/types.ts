@@ -1,3 +1,4 @@
+import type { Comparison } from './compare/comparison.ts';
 import type { Squeeze } from './compress.ts';
 import type { ExportTarget } from './export/target.ts';
 import type { FileFormat, FileKind } from './fileKinds.ts';
@@ -101,6 +102,9 @@ export interface OfficeSettings {
 /** One new PDF from one or more documents, pictures or PDFs. */
 export interface OfficeOutput { name: string; fileIds: string[] }
 
+/** "lang": the language of the report. "every": it also shows the pages without a difference. */
+export interface CompareOutput { name: string; old: string; new: string; comparison: Comparison; every: boolean; lang: 'en' | 'ms' | 'zh' }
+
 export type Plan =
   | { kind: 'assemble'; outputs: OutputDoc[]; archive: string }
   | { kind: 'split-by-size'; fileId: string; pageCount: number; maxBytes: number; baseName: string; archive: string }
@@ -119,5 +123,6 @@ export type Plan =
   /** "turn": pages that stand on their side are turned upright. */
   | { kind: 'ocr'; outputs: FileOutput[]; languages: OcrLanguage[]; which: OcrPages; turn: boolean; archive: string }
   | { kind: 'repair'; outputs: FileOutput[]; archive: string }
+  | { kind: 'compare'; outputs: [CompareOutput]; archive: string }
   /** "straighten": finds the paper in each photo and makes it a straight page. */
   | { kind: 'scan'; outputs: { name: string; pages: ImagePage[] }[]; layout: ImageLayout; look: ScanLook; straighten: boolean; archive: string };

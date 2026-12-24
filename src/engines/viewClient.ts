@@ -1,7 +1,8 @@
 import { Problem } from '../core/errors.ts';
+import type { Comparison } from '../core/compare/comparison.ts';
 import type { FormField } from '../core/forms.ts';
 import type { FileFacts } from '../core/types.ts';
-import type { Unpacked, ViewReply, ViewRequest, ViewValue } from './protocol.ts';
+import type { DifferentAreas, Unpacked, ViewReply, ViewRequest, ViewValue } from './protocol.ts';
 
 /** Talks to the view worker. Opening a file goes first; page pictures wait in a queue, newest first. */
 
@@ -44,6 +45,18 @@ class ViewClient {
   async fields(id: string): Promise<FormField[]> {
     await (this.opened.get(id) ?? this.open(id));
     return (await this.call({ type: 'fields', id })) as FormField[];
+  }
+
+  /** What the words of two PDFs have different. Null when one of them was closed. */
+  async compare(id: string, other: string): Promise<Comparison | null> {
+    for (const file of [id, other]) await (this.opened.get(file) ?? this.open(file));
+    return (await this.call({ type: 'compare', id, other })) as Comparison | null;
+  }
+
+  /** Where one page of each PDF looks different. */
+  async look(id: string, page: number, other: string, otherPage: number): Promise<DifferentAreas | null> {
+    for (const file of [id, other]) await (this.opened.get(file) ?? this.open(file));
+    return (await this.call({ type: 'look', id, page, other, otherPage })) as DifferentAreas | null;
   }
 
   forget(id: string): void {

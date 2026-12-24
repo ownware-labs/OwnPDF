@@ -1,8 +1,9 @@
+import { edgeNames, edgesOf, placeKey, repeatedPlaces } from './edges.ts';
 import { gridsOf, type Grid } from './grids.ts';
-import { plain, rowsOf, type Line, type Row } from './lines.ts';
-import { around, isWide, leaning, median, within, type Area, type Letter, type PageText } from './page.ts';
+import { joined, plain, rowsOf, type Line, type Row } from './lines.ts';
+import { around, isWide, leaning, within, type Area, type Letter, type PageText } from './page.ts';
 import { append, isBold, paragraphsOf, type Paragraph } from './paragraphs.ts';
-import { regionsOf, type TableLines } from './regions.ts';
+import { regionsOf, type Region, type TableLines } from './regions.ts';
 
 /** The whole document as blocks in reading order. All "PDF to ..." tools use it. */
 
@@ -26,57 +27,6 @@ function turnedBack(letters: Letter[], angle: number): Letter[] {
     const x = letter.x * Math.cos(turn) - letter.base * Math.sin(turn);
     return { ...letter, x, right: x + letter.right - letter.x, base: letter.x * Math.sin(turn) + letter.base * Math.cos(turn), angle: 0 };
   });
-}
-
-const EDGE = 0.13;
-/** The text of a row in every form that can come back on another page: each number stays the same, or it counts the pages. */
-function forms(row: Row, page: number): string[] {
-  const parts = row.pieces.map((piece) => plain(piece.runs)).join(' ').replaceAll(/\s+/g, ' ').split(/(\d+)/);
-  let out = [''];
-  for (const [i, part] of parts.entries()) out = i % 2 && i < 8 ? out.flatMap((form) => [form + part, `${form}#${Number(part) - page}`]) : out.map((form) => form + part);
-  return out;
-}
-
-/** The repeated rows that stand at the edge, with a clear gap to the text. A line of the text can come back at the same place too. */
-function outermost(rows: Row[], isRepeated: (row: Row) => boolean): Row[] {
-  const count = rows.findIndex((row) => !isRepeated(row));
-  if (count < 1) return count ? rows : [];
-  const [last, next] = [rows[count - 1]!, rows[count]!];
-  const size = Math.max(...next.pieces.map((piece) => piece.size));
-  const usual = median(rows.slice(1).map((row, i) => Math.abs(row.base - rows[i]!.base)));
-  return Math.abs(next.base - last.base) > Math.max(1.6 * size, 1.1 * Math.min(usual, 2.2 * size)) ? rows.slice(0, count) : [];
-}
-
-/** Books put a different line on left and right pages. */
-const mostPages = (count: number): number => Math.max(2, Math.ceil(count * (count > 5 ? 0.4 : 0.6)));
-
-const placeKey = (area: Area): string => [area.x, area.y, area.right, area.bottom].map(Math.round).join(' ');
-/** A picture at the edge that comes back at the same place, such as a logo. */
-function repeatedPlaces(pages: PageText[]): Set<string> {
-  const counts = new Map<string, number>();
-  for (const { height, pictures } of pages) for (const key of new Set(pictures.filter(({ y, bottom }) => bottom < EDGE * height || y > (1 - EDGE) * height).map(placeKey))) counts.set(key, (counts.get(key) ?? 0) + 1);
-  return new Set([...counts].flatMap(([key, count]) => (count >= mostPages(pages.length) ? [key] : [])));
-}
-
-/** Rows at the top or bottom edge that come back on most pages: page numbers, titles, dates. */
-function repeated(pages: { height: number; rows: Row[] }[]): Set<Row> {
-  const out = new Set<Row>();
-  if (pages.length < 2) return out;
-  const found = new Map<string, Row[]>();
-  for (const [i, { height, rows }] of pages.entries()) {
-    for (const row of rows) {
-      if (row.base > EDGE * height && row.base < (1 - EDGE) * height) continue;
-      const place = Math.round((row.base > height / 2 ? height - row.base : row.base) / 4);
-      for (const form of forms(row, i)) found.set(`${form}|${place}`, [...(found.get(`${form}|${place}`) ?? []), row]);
-    }
-  }
-  const least = mostPages(pages.length);
-  for (const rows of found.values()) if (rows.length >= least) for (const row of rows) out.add(row);
-  return new Set(pages.flatMap(({ height, rows }) => {
-    const top = rows.filter((row) => row.base <= height / 2 || !out.has(row));
-    const bottom = rows.filter((row) => row.base > height / 2 || !out.has(row)).reverse();
-    return [...outermost(top, (row) => out.has(row)), ...outermost(bottom, (row) => out.has(row))];
-  }));
 }
 
 const spread = (values: number[]): number => Math.max(...values) - Math.min(...values);
@@ -103,17 +53,22 @@ const asTable = (table: TableLines): Table => setAligns({
   cells: table.cells.map(({ lines, ...cell }) => ({ ...cell, paragraphs: paragraphsOf(lines, { x: table.xs[cell.col]!, right: table.xs[cell.col + 1]! }) })),
 });
 
+const linesIn = (region: Region): Line[] => (region.kind === 'lines' ? region.lines : region.table.cells.flatMap((cell) => cell.lines));
+const readingLines = (rows: Row[], column?: Pick<Area, 'x' | 'right'>): Line[] => (rows.length ? regionsOf(rows, column).flatMap(linesIn) : []);
+
+interface Filled { table: Table; letters: Set<Letter>; lines: Line[] }
 /** A ruled table, when enough of its cells have text. Otherwise the lines are a drawing or a frame. */
-function filled(grid: Grid, page: PageText): { table: Table; letters: Set<Letter> } | null {
+function filled(grid: Grid, page: PageText): Filled | null {
+  const all: Line[] = [];
   const inside = page.letters.filter((letter) => leans(letter) === 0 && within(grid, (letter.x + letter.right) / 2, letter.base - letter.style.size * 0.3));
   const cells = grid.cells.map((cell): TableCell => {
-    const own = inside.filter((letter) => within(cell, (letter.x + letter.right) / 2, letter.base - letter.style.size * 0.3));
-    const lines = regionsOf(rowsOf(own, page.links)).flatMap((region): Line[] => (region.kind === 'lines' ? region.lines : region.table.cells.flatMap((part) => part.lines)));
+    const lines = readingLines(rowsOf(inside.filter((letter) => within(cell, (letter.x + letter.right) / 2, letter.base - letter.style.size * 0.3)), page.links));
+    all.push(...lines);
     return { row: cell.row, col: cell.col, rows: cell.rows, cols: cell.cols, paragraphs: paragraphsOf(lines, { x: cell.x + 2, right: cell.right - 2 }) };
   });
   const full = cells.filter((cell) => cell.paragraphs.length > 0).length;
   if (full < 2 || full < cells.length * 0.15) return null;
-  return { table: setAligns({ x: grid.x, y: grid.y, right: grid.right, bottom: grid.bottom, xs: grid.xs, ys: grid.ys, rows: grid.ys.length - 1, cells, ruled: true }), letters: new Set(inside) };
+  return { table: setAligns({ x: grid.x, y: grid.y, right: grid.right, bottom: grid.bottom, xs: grid.xs, ys: grid.ys, rows: grid.ys.length - 1, cells, ruled: true }), letters: new Set(inside), lines: all };
 }
 
 const bodySize = (pages: Paragraph[]): number => {
@@ -172,25 +127,63 @@ function insert(blocks: Block[], picture: Block): void {
   blocks.splice(at < 0 ? blocks.length : at, 0, picture);
 }
 
+interface PageParts { page: PageText; height: number; tables: Filled[]; rows: Row[]; turned: { angle: number; rows: Row[] }[] }
+
+/** The ruled tables, the rows outside them, and the rows that do not stand level. */
+function partsOf(page: PageText): PageParts {
+  const tables = gridsOf(page.rules).flatMap((grid) => filled(grid, page) ?? []);
+  const free = page.letters.filter((letter) => !tables.some((table) => table.letters.has(letter)));
+  const angles = [...new Set(free.map(leans))].filter((angle) => angle !== 0);
+  return {
+    page, height: page.height, tables, rows: rowsOf(free.filter((letter) => leans(letter) === 0), page.links),
+    turned: angles.map((angle) => ({ angle, rows: rowsOf(turnedBack(free.filter((letter) => leans(letter) === angle), angle), []) })),
+  };
+}
+
+/** A ruled table divides the text above it from the text below it. */
+function divided(rows: Row[], tables: Area[]): { tops: number[]; bands: Row[][] } {
+  const tops = tables.map((table) => table.y).sort((a, b) => a - b);
+  return { tops, bands: [...tops, Infinity].map((to, i) => rows.filter((row) => row.base <= to && row.base > (tops[i - 1] ?? -Infinity))) };
+}
+
+/** A line with the angle of its text. The places of a turned line are those before the turn. */
+export interface ReadLine { line: Line; angle: number }
+/** The lines of one page in reading order. "edges" are the titles and page numbers that come back on most pages. */
+export interface PageLines { text: ReadLine[]; edges: ReadLine[] }
+
+/** The lines of several files. What one file repeats at the edge of its pages is also found in the others, because a file with one page cannot show it. */
+export function linesOf(files: PageText[][]): PageLines[][] {
+  const parts = files.map((pages) => pages.map(partsOf));
+  const known = new Set(parts.flatMap((pages) => [...edgeNames(pages)]));
+  const level = (line: Line): ReadLine => ({ line, angle: 0 });
+  return parts.map((pages) => {
+    const edges = edgesOf(pages, known);
+    return pages.map(({ tables, rows, turned }): PageLines => {
+      const kept = rows.filter((row) => !edges.has(row));
+      const areas = tables.map(({ table }) => table);
+      const { tops, bands } = divided(kept, areas);
+      const column = around([...kept.flatMap((row) => row.pieces), ...areas]);
+      return {
+        text: [
+          ...bands.flatMap((band, i) => [...readingLines(band, column), ...tables.filter(({ table }) => table.y === tops[i]).flatMap(({ lines }) => lines)]).map(level),
+          ...turned.flatMap(({ angle, rows: part }) => readingLines(part).map((line) => ({ line, angle }))),
+        ],
+        edges: rows.filter((row) => edges.has(row)).map((row) => level(joined(row.pieces))),
+      };
+    });
+  });
+}
+
 export interface StoryOptions { withoutEdges: boolean }
 
 export function storyOf(pages: PageText[], { withoutEdges }: StoryOptions): Story {
-  const parts = pages.map((page) => {
-    const tables = gridsOf(page.rules).flatMap((grid) => filled(grid, page) ?? []);
-    const free = page.letters.filter((letter) => !tables.some((table) => table.letters.has(letter)));
-    const turned = [...new Set(free.map(leans))].filter((angle) => angle !== 0);
-    return {
-      page, height: page.height, tables: tables.map(({ table }) => table), rows: rowsOf(free.filter((letter) => leans(letter) === 0), page.links),
-      turned: turned.map((angle) => rowsOf(turnedBack(free.filter((letter) => leans(letter) === angle), angle), [])),
-    };
-  });
-  const edges = withoutEdges ? repeated(parts) : new Set<Row>();
+  const parts = pages.map(partsOf);
+  const edges = withoutEdges ? edgesOf(parts, edgeNames(parts)) : new Set<Row>();
   const logos = withoutEdges ? repeatedPlaces(pages) : new Set<string>();
-  const out = parts.map(({ page, tables, rows, turned }): StoryPage => {
+  const out = parts.map(({ page, tables: found, rows, turned }): StoryPage => {
+    const tables = found.map(({ table }) => table);
     const kept = rows.filter((row) => !edges.has(row));
-    // A ruled table divides the text above it from the text below it.
-    const tops = tables.map((table) => table.y).sort((a, b) => a - b);
-    const bands = [...tops, Infinity].map((to, i) => kept.filter((row) => row.base <= to && row.base > (tops[i - 1] ?? -Infinity)));
+    const { tops, bands } = divided(kept, tables);
     const column = around([...kept.flatMap((row) => row.pieces), ...tables]);
     const blocks = bands.flatMap((band, i): Block[] => [
       ...regionsOf(band, column).flatMap((region): Block[] => (region.kind === 'table' ? [{ kind: 'table', table: asTable(region.table) }] : paragraphsOf(region.lines, region.column).map((paragraph) => ({ kind: 'paragraph', paragraph, turned: false })))),
@@ -204,7 +197,7 @@ export function storyOf(pages: PageText[], { withoutEdges }: StoryOptions): Stor
       if (Math.min(width, height) >= 8 && !(page.letters.length && width * height > 0.85 * whole)) insert(blocks, { kind: 'picture', spot, area });
     }
     const text = blocks.length ? around(blocks.map(areaOf)) : null;
-    for (const part of turned) for (const region of regionsOf(part)) if (region.kind === 'lines') blocks.push(...paragraphsOf(region.lines, region.column).map((paragraph): Block => ({ kind: 'paragraph', paragraph, turned: true })));
+    for (const { rows: part } of turned) for (const region of regionsOf(part)) if (region.kind === 'lines') blocks.push(...paragraphsOf(region.lines, region.column).map((paragraph): Block => ({ kind: 'paragraph', paragraph, turned: true })));
     return { width: page.width, height: page.height, blocks, text };
   });
   const free = out.flatMap((page) => page.blocks.flatMap((block) => (block.kind === 'paragraph' ? [block.paragraph] : [])));

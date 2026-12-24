@@ -17,7 +17,7 @@ export const zh: Words = {
   working: '正在处理', cancel: '取消', ready: (n) => (n === 1 ? '文件已准备好' : `${n} 个文件已准备好`),
   download: '下载', downloadAll: '全部下载（ZIP）', downloadOne: (name) => `下载 ${name}`, preparingZip: '正在准备 ZIP',
   size: '大小', smaller: (now, before, percent) => `${now}，原来 ${before}（缩小 ${percent}%）`, check: '检查', checkOk: '可以正常打开', continueWith: '继续处理此结果', startAgain: '用其他文件重新开始', changeSettings: '返回页面', moreFiles: (n) => `还有 ${n} 个文件`,
-  password: '密码', ownerPassword: '所有者密码', openFile: '打开文件', oneFileOnly: '此工具每次只处理一个文件，已保留第一个。', forFile: '文件',
+  password: '密码', ownerPassword: '所有者密码', openFile: '打开文件', oneFileOnly: '此工具每次只处理一个文件，已保留第一个。', twoFilesOnly: '此工具比较两个文件，已保留前两个。', forFile: '文件',
   category: { organize: '整理', improve: '优化', 'to-pdf': '转为 PDF', 'from-pdf': 'PDF 转为', edit: '阅读和编辑', protect: '保护和签名', repeat: '重复任务' },
   problem: {
     unsupported: { title: 'OwnPDF 无法读取这种文件', help: '支持 PDF、图片、Word、Excel、PowerPoint、OpenDocument、RTF、文本、CSV、网页、EPUB 电子书和 ZIP 文件。' },
@@ -89,6 +89,8 @@ export const zh: Words = {
     repaired: { title: '文件已修复', help: '文件有损坏，但所有页面都在。删除原文件前，请先检查新文件。' },
     'pages-lost': { title: '部分页面已丢失', help: '损坏的文件中已没有这些页面。如果需要，请寻找其他副本。' },
     'pages-weak': { title: '部分页面不完整', help: '这些页面上可能缺少文字、字体或图片。' },
+    'comparing': { title: '正在比较两个文件', help: '' },
+    'no-changes': { title: '没有发现差异', help: '' },
     'no-paper': { title: '部分照片保持原样', help: '没有找到清晰的纸张边缘。把纸放在深色桌面上会更容易识别。' },
     'camera-refused': { title: '未获准使用相机', help: '请在浏览器中允许此页面使用相机，然后重新打开。您也可以从设备中选择照片。' },
     'camera-missing': { title: '没有找到相机', help: '请连接相机，或从设备中选择照片。' },

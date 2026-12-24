@@ -1,5 +1,3 @@
-import { fileOrder } from '../../core/arrange.ts';
-import { Problem } from '../../core/errors.ts';
 import { baseName } from '../../core/fileNames.ts';
 import { pdfName, toRef, type ToolLogic } from '../../core/tool.ts';
 import type { Bookmark, PageRef } from '../../core/types.ts';
@@ -8,13 +6,12 @@ export interface MergeOptions { pageSize: 'keep' | 'a4'; bookmarks: boolean; odd
 
 export const merge: ToolLogic<MergeOptions> = {
   manifest: {
-    id: 'merge', category: 'organize', order: 1, accepts: ['pdf', 'image'], maxFiles: null,
+    id: 'merge', category: 'organize', order: 1, accepts: ['pdf', 'image'], minFiles: 2, maxFiles: null,
     views: ['files', 'pages'], pageMode: 'arrange', writesFile: true, nameable: true,
   },
   defaults: { pageSize: 'keep', bookmarks: true, oddStart: false },
   plan(input) {
     const { docs, items, options } = input;
-    if (fileOrder(items).length < 2) throw new Problem('one-more-file');
     const byId = new Map(docs.map((doc) => [doc.id, doc]));
     const seen = new Set<string>();
     const pages: PageRef[] = [];

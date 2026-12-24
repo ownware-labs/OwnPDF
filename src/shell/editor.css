@@ -90,7 +90,45 @@ dialog.camera{width:min(860px,calc(100vw - 24px));padding:24px}
 .dialog-go{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
 .dialog-go .go{flex:1 1 200px}
 
+/* the compare tool */
+.compare-names{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.compare-names p{display:flex;align-items:center;gap:10px;min-width:0;margin:0;padding:4px 4px 4px 14px;border:1px solid var(--line);border-radius:6px;background:var(--surface)}
+.compare-names span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.compare-names .square{flex:none;width:40px;height:40px;padding:0;border:0;border-radius:5px;background:none;display:inline-grid;place-items:center}
+.compare-names .square:hover{background:var(--bg)}
+.compare-stage{padding:12px;gap:18px;justify-content:start}
+.compare-row{display:flex;gap:12px;align-items:start}
+.compare-row.one{justify-content:center;min-width:100%}
+.compare-page{margin:0;flex:none}
+.compare-page figcaption{color:var(--mat-ink);font-size:14px;line-height:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.page-gap{border:1.5px dashed var(--grid-2);border-radius:3px}
+.near,.near canvas{position:absolute;inset:0;width:100%;height:100%}
+.change-marks{position:absolute;inset:0;width:100%;height:100%;mix-blend-mode:multiply}
+.change{cursor:pointer}
+.change.added rect{fill:#B5EBC3}.change.removed rect{fill:#FFC4BE}.change.changed rect{fill:#FFE08A}
+.change.gap.added rect{fill:#12703A}.change.gap.removed rect{fill:#B3261E}
+.change.pictured rect{fill:rgba(255,224,138,.25);stroke:#8A5A00;stroke-width:1.5}
+.change.pictured.added rect{fill:rgba(181,235,195,.3);stroke:#12703A}.change.pictured.removed rect{fill:rgba(255,196,190,.3);stroke:#B3261E}
+.change[data-chosen] rect{stroke:#14261F;stroke-width:2;paint-order:stroke;vector-effect:non-scaling-stroke}
+.layer{position:absolute;left:0;top:0;isolation:isolate;mix-blend-mode:multiply}
+.layer::after{content:"";position:absolute;inset:0;mix-blend-mode:screen}
+.compare[data-above] .old b{color:#D3261E}.compare[data-above] .new b{color:#00807A}
+[data-theme=dark] .compare[data-above] .old b{color:#FF9087}[data-theme=dark] .compare[data-above] .new b{color:#4CC9BE}
+.layer.old::after{background:#D3261E}.layer.new::after{background:#00807A}
+.change-count{margin:22px 0 10px;font-size:17px;font-weight:700}
+.change-list{list-style:none;margin:0;padding:0;max-height:min(46vh,460px);overflow:auto;border:1px solid var(--line);border-radius:6px}
+.change-list li+li{border-top:1px solid var(--line)}
+.change-list button{display:grid;gap:3px;width:100%;padding:9px 12px 10px;border:0;border-left:5px solid;background:none;color:inherit;text-align:left;font-size:15px;line-height:1.4}
+.change-list .added{border-color:#3FA583}.change-list .removed{border-color:#D3554C}.change-list .changed{border-color:#E0A800}
+.change-list button:hover{background:var(--bg)}
+.change-list [aria-current]{background:var(--ink);color:var(--bg)}.change-list [aria-current]:hover{background:var(--ink)}
+.change-list :focus-visible{outline-offset:-3px}
+.change-list del,.change-list ins{text-decoration:none;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.change-list del{text-decoration:line-through}
+
 @media (max-width:780px){
+  .compare-names{gap:6px}
+  .compare-names p{padding-left:10px;gap:6px}
   .stage{min-height:300px;max-height:calc(100dvh - 300px);padding:12px}
   .editor .page-bar{position:static}
   .page-bar .named span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}

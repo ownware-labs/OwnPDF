@@ -19,7 +19,7 @@ const EditorView = lazy(() => import('./editor/EditorView.tsx'));
 /** Things that the user simply has not done yet. They are hints and not errors. */
 const QUIET = new Set([
   'nothing-turned', 'nothing-changed', 'pick-pages', 'no-cuts', 'one-more-file', 'files-opening', 'no-files', 'files-need-attention', 'password-missing', 'owner-missing', 'limits-missing', 'not-protected',
-  'write-text', 'pick-picture', 'nothing-added', 'nothing-cropped', 'reading-fields', 'nothing-filled',
+  'write-text', 'pick-picture', 'nothing-added', 'nothing-cropped', 'reading-fields', 'nothing-filled', 'comparing', 'no-changes',
 ]);
 const NO_MARKS: ReadonlyMap<string, Mark[]> = new Map();
 
@@ -87,16 +87,16 @@ export function ToolPage({ t, lang, tool, work, phone, over, onChoose }: { t: Wo
 
   return (
     <main className="wrap" ref={heading}>
-      <ToolHead t={t} title={w.name} count={count} views={manifest.views} view={session.view} canSort={(manifest.pageMode === 'arrange' || manifest.pageMode === 'order') && docs.length > 1} addLabel={manifest.maxFiles === 1 ? t.replaceFile : t.addFiles}
+      <ToolHead t={t} title={w.name} count={count} views={manifest.views} view={session.view} canSort={!manifest.editor && (manifest.pageMode === 'arrange' || manifest.pageMode === 'order') && docs.length > 1} addLabel={manifest.maxFiles === 1 ? t.replaceFile : t.addFiles}
         busy={session.job !== null} onView={(next) => send({ type: 'view', view: next })} onSort={() => send({ type: 'sort' })} onAdd={onChoose} onCamera={onCamera} />
       {filming && <Suspense fallback={null}><CameraDialog t={t} first={files.length + 1} onPhoto={(photo) => work.addFiles([photo])} onClose={() => setFilming(false)} /></Suspense>}
-      {session.notice && <p className="note" role="status">{session.notice === 'one-file-only' ? t.oneFileOnly : t.archiveSkipped}</p>}
+      {session.notice && <p className="note" role="status">{session.notice === 'archive-skipped' ? t.archiveSkipped : manifest.maxFiles === 1 ? t.oneFileOnly : t.twoFilesOnly}</p>}
       {!files.length ? <StartMat t={t} title={w.start} over={over} onChoose={onChoose} onCamera={onCamera} /> : (
         <div className="work">
           <div className="desk">
             {pages && items.length > 0 && (manifest.pageMode === 'arrange' || manifest.pageMode === 'pick') && <PageBar t={t} picked={counts.picked} arrange={manifest.pageMode === 'arrange'} onAct={act} />}
-            {manifest.editor && docs[0] ? (
-              <div inert={session.job !== null}><Suspense fallback={<p role="status">{t.opening}</p>}><EditorView editor={manifest.editor} lang={lang} doc={docs[0]} options={options} set={set} pickPicture={pickPicture} /></Suspense></div>
+            {manifest.editor && docs.length >= (manifest.minFiles ?? 1) ? (
+              <div inert={session.job !== null}><Suspense fallback={<p role="status">{t.opening}</p>}><EditorView editor={manifest.editor} lang={lang} docs={docs} options={options} set={set} send={send} pickPicture={pickPicture} /></Suspense></div>
             ) : <View t={t} manifest={manifest} work={work} docs={docs} marks={marks} drawn={drawn} phone={phone} over={over} />}
           </div>
           <SidePanel t={t} action={w.action(counts)} disabled={!plan || pickProblem !== null} job={session.job} isError={session.failure !== null || Boolean(shown && !QUIET.has(shown.code))}

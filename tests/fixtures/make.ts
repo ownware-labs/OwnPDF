@@ -45,6 +45,69 @@ async function chinese(): Promise<PDFDocument> {
   return pdf;
 }
 
+/** The clauses of a small contract. Each one is a list of words that flows over lines and pages. */
+const CLAUSES = [
+  'This agreement is made on 4 March 2026 between Meranti Trading and the customer named on the first page. It replaces all earlier agreements between them.',
+  'The customer pays a deposit of RM 1,200 before the work starts. The rest is due within thirty days after the last delivery, by bank transfer to the account on the invoice.',
+  'Meranti Trading delivers the goods to the address of the customer on working days between nine in the morning and five in the afternoon.',
+  'The customer checks the goods when they arrive and reports missing or broken parts within seven days. Later reports are accepted only for hidden faults.',
+  'All prices include packing and transport inside Peninsular Malaysia. Transport to Sabah and Sarawak costs extra and is agreed in writing before each order.',
+  'The goods stay the property of Meranti Trading until the customer has paid the full price. The customer keeps them safe and insured during this time.',
+  'Each side can end this agreement with a notice of sixty days. Orders that were accepted before the notice are still carried out.',
+  'Neither side is responsible for a delay that comes from floods, strikes, or orders of the government, as long as it tells the other side without delay.',
+  'Both sides keep the prices and the names of their customers secret for two years after the end of this agreement.',
+  'The law of Malaysia applies to this agreement. The courts of Ipoh decide when the two sides cannot find a solution together.',
+];
+
+/** An old and a new version of one contract, as an office program writes them: a title and a page number on each page, flowing text, a table and a stamp. */
+async function contract(isNew: boolean): Promise<PDFDocument> {
+  const pdf = await PDFDocument.create();
+  pdf.registerFontkit(fontkit as unknown as Parameters<PDFDocument['registerFontkit']>[0]);
+  const [font, bold] = [await pdf.embedFont(StandardFonts.Helvetica), await pdf.embedFont(StandardFonts.HelveticaBold)];
+  const han = await pdf.embedFont(readFileSync(FONT), { subset: false });
+  let clauses = CLAUSES;
+  if (isNew) {
+    clauses = CLAUSES.map((text) => text.replace('RM 1,200', 'RM 1,500').replace('thirty days after', 'fourteen days after').replace('sixty days', 'ninety days'));
+    clauses.splice(8, 1);
+    clauses.splice(3, 0, 'The customer names one person who receives the goods. This person signs the delivery note with the full name, the date and the time.');
+  }
+  let page = pdf.addPage([595.28, 841.89]);
+  let y = 720;
+  page.drawText('Supply agreement', { x: 60, y: 750, size: 24, font: bold });
+  for (const [i, clause] of clauses.entries()) {
+    const words = `${i + 1}. ${clause}`.split(' ');
+    let line = '';
+    const write = () => {
+      if (y < 110) [page, y] = [pdf.addPage([595.28, 841.89]), 750];
+      page.drawText(line, { x: 60, y, size: 14, font });
+      y -= 27;
+      line = '';
+    };
+    for (const word of words) {
+      if (font.widthOfTextAtSize(`${line} ${word}`, 14) > 475) write();
+      line = line ? `${line} ${word}` : word;
+    }
+    write();
+    y -= 18;
+  }
+  page.drawText(isNew ? '买方应在十四天内付款。' : '买方应在三十天内付款。', { x: 60, y: y - 4, size: 14, font: han });
+  if (isNew) {
+    const extra = pdf.insertPage(1, [595.28, 841.89]);
+    extra.drawText('Annex A: price list', { x: 60, y: 740, size: 18, font: bold });
+    for (const [i, [name, price]] of [['Steel shelf', 'RM 240'], ['Wooden desk', 'RM 655'], ['Office chair', 'RM 310']].entries()) {
+      extra.drawText(name!, { x: 70, y: 690 - i * 24, size: 12, font });
+      extra.drawText(price!, { x: 300, y: 690 - i * 24, size: 12, font });
+    }
+  }
+  for (const [i, each] of pdf.getPages().entries()) {
+    each.drawText('Meranti Trading, supply agreement', { x: 60, y: 805, size: 9, font });
+    each.drawText(`Page ${i + 1} of ${pdf.getPageCount()}`, { x: 480, y: 40, size: 9, font });
+  }
+  // The stamp has no words. Only its color is different.
+  pdf.getPage(0).drawCircle({ x: 500, y: 765, size: 22, color: isNew ? rgb(0.1, 0.45, 0.8) : rgb(0.8, 0.15, 0.1) });
+  return pdf;
+}
+
 /** Chinese text that names a font, but does not contain it. Many office programs write such files. */
 function withoutFont(): string {
   const text = [...'合同第一页'].map((letter) => letter.charCodeAt(0).toString(16).padStart(4, '0')).join('');
@@ -259,6 +322,8 @@ export async function makeFixtures(): Promise<void> {
   save('chinese.pdf', await (await chinese()).save());
   save('chinese-no-font.pdf', withoutFont());
   save('mixed.pdf', await (await mixed()).save());
+  save('contract-old.pdf', await (await contract(false)).save());
+  save('contract-new.pdf', await (await contract(true)).save());
   save('form.pdf', await (await form()).save());
   save('questions.pdf', await (await questions()).save());
   save('boxes.pdf', await (await boxes()).save());

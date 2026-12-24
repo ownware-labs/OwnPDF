@@ -2,6 +2,7 @@ import { Problem } from '../core/errors.ts';
 import { documentPage, fileFormat, hasPages, kindOf } from '../core/fileKinds.ts';
 import type { FileFacts } from '../core/types.ts';
 import { bytesOf } from './bytes.ts';
+import { comparePictures, compareText } from './compare.ts';
 import { asProblem } from './failure.ts';
 import { imageFacts, openImage, type OpenImage } from './images.ts';
 import type { PdfiumDoc } from './pdfium.ts';
@@ -68,6 +69,12 @@ async function answer(request: ViewRequest): Promise<ViewValue> {
   if (request.type === 'open') return open(request);
   if (request.type === 'thumb') return thumb(request.id, request.page, request.width);
   if (request.type === 'fields') return pdfs.get(request.id)?.fields() ?? [];
+  if (request.type === 'compare' || request.type === 'look') {
+    const [old, now] = [pdfs.get(request.id), pdfs.get(request.other)];
+    // The user can remove a file while the work waits.
+    if (!old || !now) return null;
+    return request.type === 'compare' ? compareText(old, now) : comparePictures(old, request.page, now, request.otherPage);
+  }
   close(request.id);
   return null;
 }

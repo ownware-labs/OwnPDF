@@ -2,13 +2,17 @@ import type { CropOptions } from '../../core/cropping.ts';
 import type { EditState } from '../../core/editing.ts';
 import type { FillOptions } from '../../core/forms.ts';
 import type { Editor } from '../../core/tool.ts';
+import type { CompareOptions } from '../../core/compare/options.ts';
+import { CompareEditor } from './CompareEditor.tsx';
 import { CropEditor } from './CropEditor.tsx';
 import { FormEditor } from './FormEditor.tsx';
 import { MarksEditor } from './MarksEditor.tsx';
-import type { EditorProps } from './props.ts';
+import type { EditorProps, PairProps } from './props.ts';
 
 /** Opens the editor that the manifest of the tool names. The options of that tool then have the type that the editor needs. */
-export default function EditorView({ editor, ...props }: EditorProps<object> & { editor: Editor }) {
+export default function EditorView({ editor, docs, send, ...rest }: Omit<EditorProps<object>, 'doc'> & PairProps<object> & { editor: Editor }) {
+  if (editor.kind === 'compare') return <CompareEditor key={docs.map((doc) => doc.id).join()} {...({ ...rest, docs, send } as PairProps<CompareOptions>)} />;
+  const props = { ...rest, doc: docs[0]! };
   const key = props.doc.id;
   switch (editor.kind) {
     case 'marks': return <MarksEditor key={key} {...(props as EditorProps<EditState>)} tools={editor.tools} />;

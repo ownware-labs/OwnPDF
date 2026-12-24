@@ -47,10 +47,13 @@ export interface Run { text: string; font: PDFFont }
  */
 export class Fonts {
   private readonly pdf: PDFDocument;
+  /** Takes the place of a letter that no font has. */
+  private readonly stand: string | null;
   private readonly ready = new Map<AnyFont, Promise<{ font: PDFFont; letters: Set<number> }>>();
 
-  constructor(pdf: PDFDocument) {
+  constructor(pdf: PDFDocument, stand: string | null = null) {
     this.pdf = pdf;
+    this.stand = stand;
     pdf.registerFontkit(fontkit as unknown as Parameters<PDFDocument['registerFontkit']>[0]);
   }
 
@@ -66,7 +69,7 @@ export class Fonts {
     return making;
   }
 
-  /** Cuts one line into parts that each have one font. A letter that no font has stops the work: an empty box would be worse. */
+  /** Cuts one line into parts that each have one font. A letter that no font has stops the work, because an empty box would be worse. A report of other text uses a sign in its place. */
   async runs(text: string, name: FontName, bold: boolean): Promise<Run[]> {
     const [plain, strong, ...rest] = ORDER[name];
     const lead = bold ? strong : plain;
@@ -75,7 +78,7 @@ export class Fonts {
     const toWide = !isFile(lead) && needsWideFont(line, (await this.get(lead)).letters);
     const order: AnyFont[] = toWide ? [wide, ...rest, 'han'] : [lead, ...rest, wide, 'han'];
     const runs: Run[] = [];
-    for (const letter of Array.from(line)) {
+    for (let letter of Array.from(line)) {
       const code = letter.codePointAt(0)!;
       let found: PDFFont | null = null;
       for (const candidate of order) {
@@ -85,6 +88,7 @@ export class Fonts {
           break;
         }
       }
+      if (!found && this.stand) [letter, found] = [this.stand, (await this.get(lead)).font];
       if (!found) throw new Problem('no-letter', letter);
       const last = runs[runs.length - 1];
       if (last?.font === found) last.text += letter;

@@ -14,7 +14,7 @@ export const CATEGORIES = ['organize', 'improve', 'to-pdf', 'from-pdf', 'edit', 
 export type Category = (typeof CATEGORIES)[number];
 
 export type MarkTool = 'text' | 'picture' | ShapeName | 'draw' | 'note' | 'signature' | 'initials' | 'date' | 'field-text' | 'field-check' | 'field-radio' | 'field-choice';
-export type Editor = { kind: 'marks'; tools: MarkTool[] } | { kind: 'crop' } | { kind: 'form' };
+export type Editor = { kind: 'marks'; tools: MarkTool[] } | { kind: 'crop' } | { kind: 'form' } | { kind: 'compare' };
 
 export interface Manifest {
   id: string;
@@ -23,6 +23,8 @@ export interface Manifest {
   order: number;
   accepts: FileKind[];
   maxFiles: number | null;
+  /** The tool needs this many files before it can start. Without it, one file is enough. */
+  minFiles?: number;
   /** The first view is the one that opens. */
   views: MatView[];
   /** What a click on a page does. "order": only whole files move. */
@@ -119,6 +121,7 @@ export function makePlan<O extends object>(tool: ToolLogic<O>, files: FileEntry[
   if (!files.length) return stop('no-files');
   if (files.some((file) => file.status === 'problem')) return stop('files-need-attention');
   if (files.some((file) => file.status === 'opening')) return stop('files-opening');
+  if (input.docs.length < (tool.manifest.minFiles ?? 1)) return stop('one-more-file');
   try {
     return { plan: tool.plan(input), problem: null };
   } catch (error) {

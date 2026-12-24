@@ -21,7 +21,7 @@ describe('open files', () => {
   it('replaces the file in a tool for one file and says so', () => {
     const session = run(open(['a', 1]), use({ maxFiles: 1 }), add(['b', 'c']));
     expect(session.files.map((file) => file.id)).toEqual(['b']);
-    expect(session.notice).toBe('one-file-only');
+    expect(session.notice).toBe('too-many-files');
   });
   it('keeps page numbers that were typed while the file opened', () => {
     const session = run(emptySession, use({ maxFiles: 1 }), add(['a']), { type: 'pick-text', text: '2-3' }, { type: 'opened', id: 'a', facts: facts(4) });

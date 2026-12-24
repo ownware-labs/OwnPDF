@@ -1,5 +1,7 @@
 import type { ProblemCode } from '../core/errors.ts';
+import type { Comparison } from '../core/compare/comparison.ts';
 import type { FormField } from '../core/forms.ts';
+import type { Area } from '../core/layout/page.ts';
 import type { Note } from '../core/session.ts';
 import type { FileFacts, FileFormat, FileKind, Plan } from '../core/types.ts';
 
@@ -7,10 +9,14 @@ import type { FileFacts, FileFormat, FileKind, Plan } from '../core/types.ts';
 
 export interface OpenRequest { type: 'open'; call: number; id: string; name: string; blob: Blob; password: string }
 export interface ThumbRequest { type: 'thumb'; call: number; id: string; page: number; width: number }
-export type ViewRequest = OpenRequest | ThumbRequest | { type: 'close' | 'fields'; call: number; id: string };
+/** Compares the words of two open files, or the pictures of two of their pages. */
+export interface CompareRequest { type: 'compare'; call: number; id: string; other: string }
+export interface LookRequest { type: 'look'; call: number; id: string; page: number; other: string; otherPage: number }
+export type ViewRequest = OpenRequest | ThumbRequest | CompareRequest | LookRequest | { type: 'close' | 'fields'; call: number; id: string };
 /** The files from a ZIP file. "skipped" counts those that nothing here can read. */
 export interface Unpacked { files: { name: string; blob: Blob }[]; skipped: number }
-export type ViewValue = FileFacts | Unpacked | FormField[] | ImageBitmap | null;
+export type DifferentAreas = { old: Area[]; new: Area[] };
+export type ViewValue = FileFacts | Unpacked | FormField[] | Comparison | DifferentAreas | ImageBitmap | null;
 export type ViewReply = { call: number; value: ViewValue } | { call: number; problem: ProblemCode; detail: string };
 
 export interface JobFile { id: string; name: string; kind: FileKind; format: FileFormat; blob: Blob; password: string; guarded: boolean }

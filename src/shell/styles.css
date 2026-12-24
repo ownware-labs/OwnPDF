@@ -95,6 +95,7 @@ button{cursor:pointer}
 .i-y{fill:var(--blade);stroke:#14261F;stroke-width:1.6;stroke-linejoin:round}
 .i-l{fill:none;stroke:#14261F;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .i-s{fill:none;stroke:#8FA39A;stroke-width:1.6;stroke-linecap:round}
+.i-m{stroke:none}
 .i-cut{fill:none;stroke:#D99A00;stroke-width:2.2;stroke-dasharray:3.5 2.6}
 .i-k{fill:#14261F}
 .i-t{font:800 8.6px "Atkinson Hyperlegible Next Variable",sans-serif;fill:#14261F;text-anchor:middle}

@@ -4,7 +4,7 @@ import { EDITOR_WORDS } from '../i18n/editor.ts';
 import { READER_WORDS } from '../i18n/reader.ts';
 import { Glyph, type GlyphName } from './glyphs.tsx';
 
-const Square = ({ glyph, label, disabled, pressed, onClick }: { glyph: GlyphName; label: string; disabled?: boolean; pressed?: boolean; onClick: () => void }) => (
+export const Square = ({ glyph, label, disabled, pressed, onClick }: { glyph: GlyphName; label: string; disabled?: boolean; pressed?: boolean; onClick: () => void }) => (
   <button type="button" className="square" aria-label={label} title={label} aria-pressed={pressed} disabled={disabled} onClick={onClick}><Glyph name={glyph} /></button>
 );
 

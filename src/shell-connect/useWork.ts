@@ -46,7 +46,7 @@ export function useWork() {
     if (!files.length) return;
     const added = files.map((file, i) => ({ id: `f${nextId.current++}`, file, password: passwords[i] ?? '' }));
     send({ type: 'add', files: added.map(({ id, file }) => ({ id, name: file.name, size: file.size })) });
-    for (const { id, file, password } of rules.current.maxFiles === 1 ? added.slice(0, 1) : added) {
+    for (const { id, file, password } of added.slice(0, rules.current.maxFiles ?? undefined)) {
       view.register(id, file.name, file, password);
       known.current.add(id);
       load(id);

@@ -3,8 +3,10 @@ import { around, isWide, median, within, type Area, type Letter, type Link, type
 /** Turns letters into rows of text. */
 
 export interface Run { text: string; style: Style; url: string | null; raise: 'up' | 'down' | null }
+/** One word, or one Chinese letter, with its place on the line. "spaced": a space stands before it. */
+export interface Word { text: string; x: number; right: number; spaced: boolean }
 /** Text on one line without a wide gap in it. */
-export interface Line extends Area { base: number; size: number; runs: Run[] }
+export interface Line extends Area { base: number; size: number; runs: Run[]; words: Word[] }
 export interface Row { base: number; pieces: Line[] }
 
 /** A gap that is wider than this many letter heights starts a new piece: it may be a gutter or the next cell of a table. */
@@ -84,7 +86,7 @@ function piecesOf({ letters, base, size }: Band, links: Link[], spaced: boolean)
     const own = letter.style.size;
     const raise = own < SMALL * size && Math.abs(letter.base - base) > 0.1 * size ? (letter.base < base ? 'up' : 'down') : null;
     const url = links.find((link) => within(link, (letter.x + letter.right) / 2, letter.base - own * 0.3))?.url ?? null;
-    if (gap > WIDE_GAP * size || (spaced && !space && !wide && gap > MOVED_GAP * size)) out.push({ x: letter.x, right: letter.right, y: base - size * 0.8, bottom: base + size * 0.2, base, size, runs: [] });
+    if (gap > WIDE_GAP * size || (spaced && !space && !wide && gap > MOVED_GAP * size)) out.push({ x: letter.x, right: letter.right, y: base - size * 0.8, bottom: base + size * 0.2, base, size, runs: [], words: [] });
     const piece = out.at(-1)!;
     const before = space || gap > (wide ? WORD_GAP_WIDE : WORD_GAP) * size ? piece.runs.at(-1) : undefined;
     // The space after a raised letter or a link is a normal space.
@@ -92,6 +94,9 @@ function piecesOf({ letters, base, size }: Band, links: Link[], spaced: boolean)
     if (before && !moved) before.text += ' ';
     addRun(piece.runs, { text: moved ? ` ${text}` : text, style: letter.style, url, raise });
     piece.right = Math.max(piece.right, letter.right);
+    const word = piece.words.at(-1);
+    if (!word || before || wide) piece.words.push({ text, x: letter.x, right: letter.right, spaced: Boolean(before) });
+    else [word.text, word.right] = [word.text + text, Math.max(word.right, letter.right)];
     last = letter;
     space = false;
   }
@@ -110,5 +115,5 @@ export function joined(pieces: Line[]): Line {
     if (i) addRun(runs, { ...runs.at(-1)!, text: piece.x - pieces[i - 1]!.right > WIDE_GAP * piece.size ? '\t' : ' ' });
     for (const run of piece.runs) addRun(runs, run);
   }
-  return { ...around(pieces), base: pieces[0]!.base, size: Math.max(...pieces.map((piece) => piece.size)), runs };
+  return { ...around(pieces), base: pieces[0]!.base, size: Math.max(...pieces.map((piece) => piece.size)), runs, words: pieces.flatMap((piece) => piece.words.map((word, i) => (i ? word : { ...word, spaced: true }))) };
 }

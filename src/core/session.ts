@@ -37,7 +37,7 @@ export interface Session {
   job: { done: number; total: number } | null;
   failure: { code: ProblemCode; detail: string } | null;
   result: Result | null;
-  notice: 'one-file-only' | 'archive-skipped' | null;
+  notice: 'too-many-files' | 'archive-skipped' | null;
   /** The tool that the options and the view belong to. Null means the home page. */
   tool: string | null;
   rules: ToolRules;
@@ -172,7 +172,7 @@ function limitFiles(session: Session): Session {
   const order = [...fileOrder(session.items), ...session.files.filter((file) => file.status !== 'ready').map((file) => file.id)];
   const keep = new Set(order.slice(0, maxFiles));
   return {
-    ...session, notice: 'one-file-only',
+    ...session, notice: 'too-many-files',
     files: session.files.filter((file) => keep.has(file.id)), items: session.items.filter((item) => keep.has(item.fileId)),
   };
 }
@@ -181,11 +181,15 @@ function change(session: Session, action: Action): Session {
   const setItems = (items: PageItem[]): Session => ({ ...session, items, pickText: null });
   switch (action.type) {
     case 'add': {
-      const added = action.files.map(opening);
-      if (session.rules.maxFiles !== 1) return { ...session, files: [...session.files, ...added], notice: null };
-      const first = added[0];
-      if (!first) return session;
-      return { ...session, options: session.rules.fresh ?? session.options, files: [first], items: [], outName: null, pickText: null, anchor: null, notice: added.length > 1 ? 'one-file-only' : null };
+      const { fresh, maxFiles } = session.rules;
+      const added = action.files.map(opening).slice(0, maxFiles ?? undefined);
+      if (!added.length) return session;
+      const notice = added.length < action.files.length ? 'too-many-files' : null;
+      if (maxFiles === 1) return { ...session, options: fresh ?? session.options, files: added, items: [], outName: null, pickText: null, anchor: null, notice };
+      // A tool with a limit lets the first files on the mat go, so that the newest ones have a place.
+      const order = [...session.files.filter((file) => file.status !== 'ready').map((file) => file.id), ...fileOrder(session.items)];
+      const kept = maxFiles === null ? session.files : order.slice(Math.max(0, order.length + added.length - maxFiles)).map((id) => session.files.find((file) => file.id === id)!);
+      return { ...session, files: [...kept, ...added], items: session.items.filter((item) => kept.some((file) => file.id === item.fileId)), notice };
     }
     case 'opening': return { ...session, files: withFile(session, action.id, { status: 'opening', problem: null }) };
     case 'opened': {

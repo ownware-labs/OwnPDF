@@ -115,9 +115,10 @@ async function addField(pdf: PDFDocument, page: PDFPage, mark: FieldMark, fonts:
   }
 }
 
-export async function drawMarks(marks: Mark[], sizes: PageFacts[], pictures: JobPicture[]): Promise<{ bytes: Uint8Array; pages: number[] }> {
+/** "stand" is the sign for letters that no font has. Without it, such a letter stops the work. */
+export async function drawMarks(marks: Mark[], sizes: PageFacts[], pictures: JobPicture[], stand: string | null = null): Promise<{ bytes: Uint8Array; pages: number[] }> {
   const pdf = await PDFDocument.create();
-  const fonts = new Fonts(pdf);
+  const fonts = new Fonts(pdf, stand);
   const embedded = new Map<string, PDFImage>();
   const pages = [...new Set(marks.map((mark) => mark.page))].sort((a, b) => a - b);
   for (const number of pages) {
