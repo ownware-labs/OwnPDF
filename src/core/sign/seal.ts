@@ -84,8 +84,10 @@ export function sealMarks({ signature, name, date, reason, place, words }: SealL
   const whole: Part = { x: PAD, y: PAD, width: Math.max(1, width - 2 * PAD), height: Math.max(1, height - 2 * PAD) };
   if (!signature) return writing(lines, whole);
   if (width / height >= WIDE) {
-    const half = (whole.width - PAD) / 2;
-    return [written(signature, { ...whole, width: half }), ...writing(lines, { ...whole, x: PAD + half + PAD, width: half })];
+    // The last stroke of a handwriting font goes past the width of its letters.
+    const gap = Math.min(4 * PAD, whole.width / 10);
+    const half = (whole.width - gap) / 2;
+    return [written(signature, { ...whole, width: half }), ...writing(lines, { ...whole, x: PAD + half + gap, width: half })];
   }
   const half = (whole.height - PAD) / 2;
   return [written(signature, { ...whole, height: half }), ...writing(lines, { ...whole, y: PAD + half + PAD, height: half })];
