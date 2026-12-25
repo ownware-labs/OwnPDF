@@ -167,7 +167,7 @@ test('phone: the tools of the editor fit, and a finger can draw', async ({ app }
 });
 
 const PHASE_4 = ['redact', 'edit-text', 'sign-certificate'];
-const PHASE_5 = ['workflow'];
+const PHASE_5 = ['workflow', 'request-signatures', 'sign-request'];
 const PHASE_3 = ['ocr', 'repair', 'scan', 'compare', 'word-to-pdf', 'any-to-pdf', 'pdf-to-word', 'pdf-to-excel', 'pdf-to-powerpoint', 'pdf-to-text', 'pdf-to-markdown', 'pdf-to-pdfa'];
 
 test('phone: no sideways scrolling, in every language', async ({ app }) => {
@@ -284,6 +284,40 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await scan('run');
     await app.open('workflow');
     await scan('list');
+  });
+
+  test(`accessibility rules hold in the signature requests in ${colorScheme} mode`, async ({ app }) => {
+    const { page } = app;
+    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+    const scan = async (name: string) => {
+      const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+      expect.soft(violations.map((found) => `${name}: ${found.id} ${found.nodes.map((node) => node.html.slice(0, 160)).slice(0, 3).join(', ')}`)).toEqual([]);
+    };
+    await app.open('request-signatures', pdf('small'));
+    await scan('empty');
+    for (const [i, person] of ['Aminah', 'Ravi'].entries()) {
+      if (i) await app.button('Add a person').click();
+      await page.getByLabel(`Name of person ${i + 1}`).fill(person);
+      for (const [step, tool] of ['Signature', 'Name', 'Date', 'Text', 'Check box'].entries()) {
+        await page.locator('.palette').getByRole('button', { name: tool }).press('Enter');
+        await page.locator('.surface').press('Enter');
+        for (let move = 0; move < 12; move += 1) await page.keyboard.press(i ? 'Shift+ArrowRight' : 'Shift+ArrowLeft');
+        for (let move = 0; move < step * 6; move += 1) await page.keyboard.press('Shift+ArrowUp');
+      }
+    }
+    await page.getByLabel('They sign in this order').check();
+    await scan('two people');
+    await page.getByLabel('They sign in this order').uncheck();
+    await app.run('Make the request');
+    await scan('result');
+    await app.passTo('sign-request');
+    await scan('choose a person');
+    await page.locator('.guide').getByRole('button', { name: 'Ravi' }).click();
+    await scan('places');
+    await app.button('Sign here').click();
+    await page.getByRole('radio', { name: 'Type' }).check();
+    await app.button('Put on the page').click();
+    await scan('signed place');
   });
 
   test(`accessibility rules hold in the certificate tool in ${colorScheme} mode`, async ({ app }) => {

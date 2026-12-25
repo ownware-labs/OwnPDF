@@ -1,6 +1,6 @@
 import { LANGS, type Lang } from '../core/tool.ts';
 
-/** Only the language and the colors are stored. Documents and passwords never are. */
+/** Only the language and the colors are here. Workflows have their own store. Documents and passwords are never stored. */
 export interface Settings { lang: Lang | null; theme: 'light' | 'dark' | null }
 const KEY = 'ownpdf-settings';
 

@@ -3,7 +3,7 @@ import { Problem, type ProblemCode } from './errors.ts';
 import type { ExportTarget } from './export/target.ts';
 import { hasPages } from './fileKinds.ts';
 import { baseName, uniqueNames, withExtension } from './fileNames.ts';
-import type { Mark, ShapeName } from './marks.ts';
+import type { Mark, PlaceKind, ShapeName } from './marks.ts';
 import type { FileEntry, MatView } from './session.ts';
 import type { Doc, FileKind, PageItem, PageRef, Plan } from './types.ts';
 
@@ -13,8 +13,8 @@ export type Lang = (typeof LANGS)[number];
 export const CATEGORIES = ['organize', 'improve', 'to-pdf', 'from-pdf', 'edit', 'protect', 'repeat'] as const;
 export type Category = (typeof CATEGORIES)[number];
 
-export type MarkTool = 'text' | 'words' | 'picture' | ShapeName | 'draw' | 'note' | 'signature' | 'initials' | 'date' | 'field-text' | 'field-check' | 'field-radio' | 'field-choice';
-export type Editor = { kind: 'marks'; tools: MarkTool[] } | { kind: 'text' } | { kind: 'redact' } | { kind: 'crop' } | { kind: 'form' } | { kind: 'compare' } | { kind: 'seal' };
+export type MarkTool = 'text' | 'words' | 'picture' | ShapeName | 'draw' | 'note' | 'signature' | 'initials' | 'date' | 'field-text' | 'field-check' | 'field-radio' | 'field-choice' | `place-${PlaceKind}`;
+export type Editor = { kind: 'marks'; tools: MarkTool[] } | { kind: 'text' } | { kind: 'redact' } | { kind: 'crop' } | { kind: 'form' } | { kind: 'compare' } | { kind: 'seal' } | { kind: 'ask' } | { kind: 'answer' };
 
 /** How a tool works as a step of a workflow. */
 export interface StepRule {
@@ -90,6 +90,8 @@ export interface ToolLogic<O extends object> {
   defaults: O;
   /** Returns the work to do. Throws a Problem when the user must do something first. */
   plan: (input: PlanInput<O>) => Plan;
+  /** The name of the new file while there is no plan yet, when it is not the name of the first file and the suffix. */
+  outputName?: (docs: Doc[], suffix: string, lang: Lang) => string | null;
   /** What the options mean for the pages on the mat. */
   marks?: (items: PageItem[], options: O) => PageMarks;
   /** What the tool will draw on each page, for the pictures on the mat. The key is the id of the page item. */

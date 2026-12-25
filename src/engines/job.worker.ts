@@ -15,6 +15,7 @@ import type { Note } from '../core/session.ts';
 import type { JobReply, JobReport, JobRequest, OutputFile } from './protocol.ts';
 import { redactFiles } from './redact.ts';
 import { repair } from './repair.ts';
+import { writeAnswers, writeRequests } from './request.ts';
 import { scanPhotos } from './scan.ts';
 import { secure } from './security.ts';
 import { crop, stamp } from './stamp.ts';
@@ -45,6 +46,8 @@ function carryOut({ plan, files, pictures, keys, home }: Extract<JobRequest, { t
     case 'edit-text': return editTexts(plan, files, report);
     case 'redact': return redactFiles(plan, files, report);
     case 'certify': return import('./sign.ts').then(({ signFiles }) => signFiles(plan, files, keys, pictures, report));
+    case 'request': return writeRequests(plan, files, report);
+    case 'answer': return writeAnswers(plan, files, pictures, report);
     case 'repair': return repair(plan, files, report);
     case 'compare': return writeReport(plan, files, report);
     case 'scan': return scanPhotos(plan, files, report);

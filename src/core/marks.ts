@@ -1,4 +1,5 @@
 import type { Box, PageFacts } from './geometry.ts';
+import { LETTER_WIDTHS } from './letterWidths.ts';
 
 /** Everything that a user can put on a page. Positions are PDF points on the page as it is seen, from its upper left corner. */
 
@@ -6,6 +7,9 @@ export const FONT_NAMES = ['sans', 'serif', 'mono', 'hand', 'script', 'brush'] a
 export type FontName = (typeof FONT_NAMES)[number];
 export type ShapeName = 'rect' | 'ellipse' | 'line' | 'arrow' | 'check' | 'cross' | 'highlight' | 'area';
 export type FieldName = 'text' | 'check' | 'radio' | 'choice';
+/** What somebody puts into a place of a signature request. */
+export const PLACE_KINDS = ['signature', 'initials', 'name', 'date', 'text', 'check'] as const;
+export type PlaceKind = (typeof PLACE_KINDS)[number];
 export type Align = 'left' | 'center' | 'right';
 /** A place inside the box of a mark: 0,0 is its upper left corner and 1,1 its lower right corner. */
 export type Unit = readonly [number, number];
@@ -31,10 +35,12 @@ export interface ShapeMark extends Place { kind: 'shape'; shape: ShapeName; colo
 export interface InkMark extends Place { kind: 'ink'; strokes: Unit[][]; color: string; line: number; opacity: number }
 export interface NoteMark extends Place { kind: 'note'; text: string; color: string }
 export interface FieldMark extends Place { kind: 'field'; field: FieldName; name: string; options: string[]; multiline: boolean; required: boolean }
-export type Mark = TextMark | PictureMark | ShapeMark | InkMark | NoteMark | FieldMark;
+/** A place for one person. "color" and "text" show whose it is, and come from the list of people. */
+export interface PlaceMark extends Place { kind: 'place'; want: PlaceKind; person: string; label: string; required: boolean; color: string; text: string }
+export type Mark = TextMark | PictureMark | ShapeMark | InkMark | NoteMark | FieldMark | PlaceMark;
 export type NewMark = Mark extends infer M ? (M extends Mark ? Omit<M, 'id'> : never) : never;
 type Rest<M> = Omit<M, 'kind' | 'id'>;
-export type MarkPatch = Partial<Rest<TextMark> & Rest<PictureMark> & Rest<ShapeMark> & Rest<InkMark> & Rest<FieldMark>>;
+export type MarkPatch = Partial<Rest<TextMark> & Rest<PictureMark> & Rest<ShapeMark> & Rest<InkMark> & Rest<FieldMark> & Rest<PlaceMark>>;
 
 /** The height of a text line, and the place of its base line, as a share of the letter size. */
 export const LINE_HEIGHT = 1.2;
@@ -42,21 +48,21 @@ export const BASELINE = 0.95;
 export const NOTE_SIZE = 22;
 const SMALLEST = 4;
 
-/** Widths of the Helvetica letters from space to tilde, in thousandths of the letter size. */
-const WIDTHS = [
-  278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 278, 278, 584, 584, 584, 556,
-  1015, 667, 667, 722, 722, 667, 611, 778, 722, 278, 500, 667, 556, 833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 278, 278, 278, 469, 556,
-  333, 556, 556, 500, 556, 556, 278, 556, 556, 222, 222, 500, 222, 833, 556, 556, 556, 556, 333, 500, 278, 556, 500, 722, 500, 500, 500, 334, 260, 334, 584,
-];
-const NARROWER: Record<FontName, number> = { sans: 1, serif: 0.92, mono: 1, hand: 0.76, script: 0.84, brush: 0.8 };
+/** The other fonts for reading, as a share of Helvetica. */
+const SERIF = 0.92;
+/** For a letter that is not in the table, such as "é". */
+const USUAL = 'n'.charCodeAt(0) - 32;
 
-/** Close to the real width, and exact for plain letters in the first font. The screen uses it for frames, never for the letters. */
+/** Close to the real width, and exact for plain letters in most fonts. The screen uses it for frames, never for the letters. */
 export function textWidth({ text, font, bold, size }: Pick<TextMark, 'text' | 'font' | 'bold' | 'size'>): number {
   const line = (letters: string) => Array.from(letters).reduce((sum, letter) => {
     const code = letter.codePointAt(0)!;
     if (code >= 0x2e80) return sum + 1000;
     if (font === 'mono') return sum + 600;
-    return sum + (WIDTHS[code - 32] ?? 556) * NARROWER[font] * (bold && font !== 'hand' ? 1.06 : 1);
+    const widths = LETTER_WIDTHS[font === 'serif' ? 'sans' : font];
+    // The handwriting fonts have one weight.
+    const share = (font === 'serif' ? SERIF : 1) * (bold && (font === 'sans' || font === 'serif') ? 1.06 : 1);
+    return sum + (widths[code - 32] ?? widths[USUAL]!) * share;
   }, 0);
   return (Math.max(...text.split('\n').map(line)) * size) / 1000;
 }

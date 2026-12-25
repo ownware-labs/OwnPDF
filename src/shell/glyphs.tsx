@@ -9,6 +9,7 @@ const PATHS = {
   words: 'M4 5h16M4 19h10M3 9h18v6H3zM7 12h10', area: 'M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M9 9h6v6H9z',
   cross: 'M7 7l10 10M17 7L7 17', highlight: 'M9 15l-3 5h5l1-2M9 15l7-11 4 3-7 11zM4 20h2', draw: 'M4 20l1-5L16 4l4 4L9 19zM13 7l4 4', note: 'M4 5h16v11h-9l-4 4v-4H4zM8 9h8M8 12h5',
   signature: 'M3 17c4-1 7-11 9-11 2.500 0-3 10-1 10s3-4 4.500-4 .5 3 2 3 2-1 3.500-1M4 21h16', initials: 'M4 18l4-12 4 12M5.500 14h5M15 18V8M13.500 18H19', date: 'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5',
+  name: 'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 20c1-4 4-5 8-5s7 1 8 5',
   'field-text': 'M3 7h18v10H3zM7 10v4', 'field-check': 'M5 5h14v14H5zM8 12l3 3 5-6', 'field-radio': 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4z', 'field-choice': 'M3 7h18v10H3zM14 11l2 2 2-2',
   beside: 'M3 5h8v14H3zM13 5h8v14h-8z', above: 'M4 3h11v14H4zM9 7h11v14H9z', swap: 'M4 9h15M15 5l4 4-4 4M20 16H5M9 12l-4 4 4 4',
 } as const;

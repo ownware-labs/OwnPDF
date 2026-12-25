@@ -54,7 +54,7 @@ button{cursor:pointer}
 .go:hover{background:#FFD14F}
 .hero .go{margin-top:26px}
 .plain{min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:6px;background:var(--surface);font-weight:600}
-.plain:hover{border-color:var(--ink-2)}
+.plain:hover:not(:disabled){border-color:var(--ink-2)}.plain:disabled{opacity:.55;cursor:default}
 .mat .plain{background:var(--mat-deep);border-color:var(--grid-2);color:var(--mat-ink)}
 
 .drawn{display:block;filter:drop-shadow(0 1px 1px rgba(0,0,0,.35)) drop-shadow(0 5px 7px rgba(0,0,0,.2))}
@@ -66,7 +66,7 @@ button{cursor:pointer}
 
 /* open files on the home page */
 .hero.has-file .hero-copy h1{font-size:32px;overflow-wrap:anywhere}
-.hero-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:24px}
+.hero-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:24px}.hero-actions .go{margin-top:0}
 .hero-sheets.center{display:grid;place-items:center;padding:24px 0}
 .hero-problem{max-width:25em}
 @media (prefers-reduced-motion:no-preference){

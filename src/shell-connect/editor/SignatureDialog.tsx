@@ -22,8 +22,8 @@ function still(signature: Signature): Mark {
 }
 
 /** Makes a signature. It stays in the memory of this page and goes away with it. */
-export function SignatureDialog({ lang, kind, last, pickPicture, onDone, onClose }: {
-  lang: Lang; kind: 'signature' | 'initials'; last: Signature | null; pickPicture: (done: (picture: Picture) => void) => void; onDone: (signature: Signature) => void; onClose: () => void;
+export function SignatureDialog({ lang, kind, name: known = '', last, pickPicture, onDone, onClose }: {
+  lang: Lang; kind: 'signature' | 'initials'; name?: string; last: Signature | null; pickPicture: (done: (picture: Picture) => void) => void; onDone: (signature: Signature) => void; onClose: () => void;
 }) {
   const [t, m] = [EDITOR_WORDS[lang], MARK_WORDS[lang]];
   const dialog = useRef<HTMLDialogElement>(null);
@@ -32,7 +32,7 @@ export function SignatureDialog({ lang, kind, last, pickPicture, onDone, onClose
   const [how, setHow] = useState<'draw' | 'type' | 'picture'>('draw');
   const [strokes, setStrokes] = useState<Unit[][]>([]);
   const [now, setNow] = useState<Unit[]>([]);
-  const [name, setName] = useState('');
+  const [name, setName] = useState(known);
   const [font, setFont] = useState<FontName>('hand');
   const [color, setColor] = useState(BLUE);
   useEffect(() => dialog.current!.showModal(), []);

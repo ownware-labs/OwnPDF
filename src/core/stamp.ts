@@ -37,5 +37,5 @@ export function previewOf(docs: Doc[], marksFor: (doc: Doc) => NewMark[]): Map<s
 /** The ids of the pictures that a plan needs. */
 export function picturesIn(plan: Plan): Set<string> {
   if (plan.kind === 'certify') return new Set(plan.look?.signature?.kind === 'picture' ? [plan.look.signature.picture.asset] : []);
-  return new Set(plan.kind === 'stamp' ? plan.outputs.flatMap((output) => output.marks.flatMap((mark) => (mark.kind === 'picture' ? [mark.asset] : []))) : []);
+  return new Set(plan.kind === 'stamp' || plan.kind === 'answer' ? plan.outputs.flatMap((output) => output.marks.flatMap((mark) => (mark.kind === 'picture' ? [mark.asset] : []))) : []);
 }

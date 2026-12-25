@@ -1,4 +1,4 @@
-import type { PageFacts } from '../geometry.ts';
+import type { Box, PageFacts } from '../geometry.ts';
 import type { Area } from '../layout/page.ts';
 import { LINE_HEIGHT, fitText, textWidth, type Mark, type Signature } from '../marks.ts';
 
@@ -19,8 +19,6 @@ const PAD = 3;
 const WIDE = 1.8;
 /** The real letters can be a little wider than the known widths. */
 const SPARE = 0.96;
-
-interface Part { x: number; y: number; width: number; height: number }
 
 /** Breaks a line at its spaces, and a long word anywhere. */
 function broken(text: string, width: number, size: number): string[] {
@@ -49,7 +47,8 @@ function broken(text: string, width: number, size: number): string[] {
 
 const style = { font: 'sans', bold: false, opacity: 1, angle: 0, align: 'left' } as const;
 
-function writing(lines: string[], part: Part): Mark[] {
+/** Writes the lines as large as their part allows, up to the usual size. */
+export function fitLines(lines: string[], part: Box): Mark[] {
   for (let size = LARGEST; size >= SMALLEST; size -= STEP) {
     const all = lines.flatMap((line) => broken(line, part.width * SPARE, size));
     const height = all.length * LINE_HEIGHT * size;
@@ -60,7 +59,7 @@ function writing(lines: string[], part: Part): Mark[] {
 }
 
 /** Makes a written signature as large as its part allows, in the middle. */
-function written(signature: Signature, part: Part): Mark {
+export function fitSignature(signature: Signature, part: Box): Mark {
   const base = { id: 'signature', page: 1, x: 0, y: 0, opacity: 1 };
   if (signature.kind === 'text') {
     const full = textWidth({ text: signature.text, font: signature.font, bold: false, size: 1 });
@@ -81,14 +80,14 @@ export const readableTime = (iso: string): string => `${iso.slice(0, 10)} ${iso.
 /** "when" is the date as people read it. The marks lie on a page of the given size. */
 export function sealMarks({ signature, name, date, reason, place, words }: SealLook, { width, height }: PageFacts, when: string): Mark[] {
   const lines = [`${words.by} ${name}`, ...(date ? [`${words.date} ${when}`] : []), ...(reason.trim() ? [`${words.reason} ${reason.trim()}`] : []), ...(place.trim() ? [`${words.place} ${place.trim()}`] : [])];
-  const whole: Part = { x: PAD, y: PAD, width: Math.max(1, width - 2 * PAD), height: Math.max(1, height - 2 * PAD) };
-  if (!signature) return writing(lines, whole);
+  const whole: Box = { x: PAD, y: PAD, width: Math.max(1, width - 2 * PAD), height: Math.max(1, height - 2 * PAD) };
+  if (!signature) return fitLines(lines, whole);
   if (width / height >= WIDE) {
     // The last stroke of a handwriting font goes past the width of its letters.
     const gap = Math.min(4 * PAD, whole.width / 10);
     const half = (whole.width - gap) / 2;
-    return [written(signature, { ...whole, width: half }), ...writing(lines, { ...whole, x: PAD + half + gap, width: half })];
+    return [fitSignature(signature, { ...whole, width: half }), ...fitLines(lines, { ...whole, x: PAD + half + gap, width: half })];
   }
   const half = (whole.height - PAD) / 2;
-  return [written(signature, { ...whole, height: half }), ...writing(lines, { ...whole, y: PAD + half + PAD, height: half })];
+  return [fitSignature(signature, { ...whole, height: half }), ...fitLines(lines, { ...whole, y: PAD + half + PAD, height: half })];
 }

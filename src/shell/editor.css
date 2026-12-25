@@ -19,7 +19,7 @@
 .field input[type=color]{display:block;width:100%;height:44px;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:5px}
 .field input[type=range]{display:block;width:100%;height:32px;margin:0;accent-color:var(--link)}
 .field output{float:right;font-weight:400;color:var(--ink-2);font-variant-numeric:tabular-nums}
-.side-list{display:grid;gap:8px;margin:16px 0}.side-list .field{margin:0}.side-list .plain:disabled{opacity:.55}
+.side-list{display:grid;gap:8px;margin:16px 0}.side-list .field{margin:0}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
 .pair.four .field{margin-top:0}.pair.four{gap:12px}.pair.four label{font-weight:400}
 .spots>div{display:grid;grid-template-columns:repeat(3,1fr);width:132px;background:#fff;border:1px solid var(--ink-2);border-radius:2px;padding:4px}
@@ -93,6 +93,30 @@ textarea.answer{resize:none;padding:3px}
 .answer[aria-required]{border-left-width:5px;border-left-color:#B3261E}
 .stage .answer:focus-visible{outline:3px solid #0A4B39;outline-offset:1px}
 
+/* signature requests */
+.people ol{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:8px}
+.people li{display:flex;align-items:center;gap:4px}
+.people li>input{flex:1 1 110px;min-width:0;height:44px;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:0 9px}
+.person-dot{position:relative;flex:none;display:grid;place-items:center;width:34px;height:44px;cursor:pointer}
+.person-dot input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.person-dot i{width:20px;height:20px;border-radius:50%;outline:2px solid transparent;outline-offset:3px}
+.person-dot input:checked+i{outline-color:var(--ink)}
+.person-dot input:focus-visible+i{outline:3px solid var(--link);outline-offset:4px}
+.person-acts{display:flex}
+.person-acts .square{width:30px;height:44px;padding:0;border:0;border-radius:5px;background:none;display:inline-grid;place-items:center}
+.person-acts .square:hover:not(:disabled){background:var(--bg)}.person-acts .square:disabled{opacity:.4}
+.dot{outline:1px solid var(--line);display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px}
+.place-settings{border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:16px 0;padding:14px 0}
+.place-settings h3{margin:0;overflow-wrap:anywhere}.place-settings>.plain{margin-top:12px}
+.letter{margin:12px 0 18px;padding:12px 14px;border:1px solid var(--line);border-left:5px solid #3FA583;border-radius:6px}
+.letter figcaption{font-weight:700}.letter blockquote{margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.ask{position:absolute;margin:0;padding:0;border:1.5px solid;border-radius:2px;background:#FFF6D6;font-weight:700;line-height:1.1;display:grid;place-items:center;overflow:hidden;color-scheme:light}
+button.ask{cursor:pointer}button.ask:hover{background:#FFEBA8}
+.ask.filled,button.ask.filled:hover{background:#fff}
+.stage .ask:focus-visible{outline:3px solid #0A4B39;outline-offset:1px}
+.page-bar .count{padding:0 10px;font-variant-numeric:tabular-nums}
+.page-bar .guide{flex-wrap:wrap}.page-bar .guide button{display:inline-flex;align-items:center;gap:7px;border-color:var(--line);overflow-wrap:anywhere}.guide .dot{flex:none;margin:0}
+
 dialog{width:min(560px,calc(100vw - 24px));border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);padding:0}
 dialog form{padding:24px}
 dialog::backdrop{background:rgba(9,24,19,.6)}
@@ -101,7 +125,8 @@ dialog h2{font-size:22px;font-weight:700}
 .pad::after{content:"";position:absolute;left:6%;right:6%;bottom:22%;border-bottom:1px solid #B9C7C0}
 .pad svg{position:absolute;inset:0;width:100%;height:100%}
 .pad p{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:16px;pointer-events:none}
-.still{display:block;height:44px;max-width:100%}
+/* The width of a text is an estimate, so the last letter can lie a little outside. */
+.still{display:block;height:44px;max-width:100%;overflow:visible}
 .sign-fonts .check{align-items:center;background:#fff;border:1px solid var(--line);border-radius:6px;padding:6px 12px;margin-top:8px}
 .last-sign{display:flex;align-items:center;gap:14px;width:100%;margin-top:16px;padding:8px 14px}
 .last-sign .still{background:#fff;max-width:200px;border-radius:3px}
@@ -155,4 +180,6 @@ dialog.camera{width:min(860px,calc(100vw - 24px));padding:24px}
   .page-bar .named span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   .page-bar .named{width:44px;padding:0;justify-content:center}
   .editor .group-acts{flex-wrap:wrap}
+  .person-dot,.person-acts .square{width:44px}
+  .people li{flex-wrap:wrap}.person-acts:has(>:nth-child(2)){flex:1 0 100%;justify-content:flex-end}
 }

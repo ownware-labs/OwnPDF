@@ -3,6 +3,7 @@ import { formatBytes, paperName } from '../core/format.ts';
 import { matScale } from '../core/scale.ts';
 import { sessionDocs } from '../core/session.ts';
 import { fitsTool, type Lang } from '../core/tool.ts';
+import { REQUEST_WORDS } from '../i18n/request.ts';
 import type { Words } from '../i18n/words.ts';
 import { EmptyHero, FileHero, ToolIndex } from '../shell/Home.tsx';
 import { Paper } from '../shell/Mat.tsx';
@@ -29,6 +30,8 @@ export function HomePage({ t, lang, tools: all, work, query, over, phone, onChoo
   const pages = docs.reduce((sum, doc) => sum + doc.pages.length, 0);
   const paged = docs.every((doc) => hasPages(doc.kind));
   const size = files.reduce((sum, file) => sum + file.size, 0);
+  /** A file that asks for signatures most likely came for that. */
+  const signs = docs.length === 1 && first?.request ? all.find((tool) => tool.logic.manifest.editor?.kind === 'answer') : null;
   const other = <button type="button" className="plain" onClick={() => { send({ type: 'clear' }); onChoose(); }}>{t.otherFile}</button>;
   return (
     <main className="wrap">
@@ -46,7 +49,8 @@ export function HomePage({ t, lang, tools: all, work, query, over, phone, onChoo
           ) : (
             <>
               <p role="status">{first ? `${[paged && t.countPages(pages), paged && docs.length === 1 && sheet && paperName(sheet.width, sheet.height), formatBytes(size)].filter(Boolean).join(t.comma)}. ${t.toolsForFile}` : t.opening}</p>
-              <div className="hero-actions">{other}</div>
+              {signs && <p><strong>{REQUEST_WORDS[lang].asks}</strong></p>}
+              <div className="hero-actions">{signs && <button type="button" className="go" onClick={() => onOpen(signs.logic.manifest.id)}>{REQUEST_WORDS[lang].open}</button>}{other}</div>
             </>
           )}
         </FileHero>

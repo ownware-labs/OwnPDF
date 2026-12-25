@@ -23,6 +23,7 @@ const EditorView = lazy(() => import('./editor/EditorView.tsx'));
 const QUIET = new Set([
   'nothing-turned', 'nothing-changed', 'pick-pages', 'no-cuts', 'one-more-file', 'files-opening', 'no-files', 'files-need-attention', 'password-missing', 'owner-missing', 'limits-missing', 'not-protected',
   'write-text', 'pick-picture', 'nothing-added', 'nothing-cropped', 'reading-fields', 'nothing-filled', 'comparing', 'no-changes', 'nothing-marked', 'no-text-changed', 'certificate-missing', 'signature-place',
+  'person-name', 'person-place', 'choose-person', 'places-left',
 ]);
 const NO_MARKS: ReadonlyMap<string, Mark[]> = new Map();
 
@@ -101,13 +102,13 @@ export function ToolPage({ t, lang, tool, work, phone, over, onChoose }: { t: Wo
             ) : <View t={t} manifest={manifest} work={work} docs={docs} marks={marks} drawn={drawn} phone={phone} over={over} />}
           </div>
           <SidePanel t={t} action={w.action(counts)} disabled={!plan || pickProblem !== null} job={session.job} isError={session.failure !== null || Boolean(shown && !QUIET.has(shown.code))}
-            message={text ? (session.failure ? `${session.failure.step ? `${t.stepOf(session.failure.step)}: ` : ''}${text.title}. ${text.help}${session.failure.detail && ` (${session.failure.detail})`}` : text.title) : null}
+            message={text ? (session.failure ? `${session.failure.step ? `${t.stepOf(session.failure.step)}: ` : ''}${text.title}. ${text.help}${session.failure.detail && ` (${session.failure.detail})`}` : QUIET.has(shown!.code) ? text.title : `${text.title}. ${text.help}`) : null}
             onRun={() => plan && work.run(plan, docs)} onCancel={work.cancel}>
             {manifest.pageMode === 'pick' && (
               <TextField label={t.whichPages} value={pickFieldText(session)} hint={t.pagesHint} error={pickProblem && t.problem[pickProblem.code].title} onChange={(value) => send({ type: 'pick-text', text: value })} />
             )}
             {Panel && <Panel options={options} set={set} lang={lang} docs={docs} send={send} pickPicture={pickPicture} pickCertificate={pickCertificate} />}
-            {manifest.nameable && outputs <= 1 && docs.length > 0 && <TextField label={t.fileName} value={outName ?? firstName(plan) ?? defaultName(docs, w.suffix)} onChange={(name) => send({ type: 'name', name })} />}
+            {manifest.nameable && outputs <= 1 && docs.length > 0 && <TextField label={t.fileName} value={outName ?? firstName(plan) ?? logic.outputName?.(docs, w.suffix, lang) ?? defaultName(docs, w.suffix)} onChange={(name) => send({ type: 'name', name })} />}
           </SidePanel>
         </div>
       )}

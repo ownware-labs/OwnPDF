@@ -37,7 +37,7 @@ describe('which tool can follow which', () => {
   });
   it('leaves out every tool that needs a person for each file', () => {
     const never = [...tools.values()].filter(({ manifest }) => !manifest.step).map(({ manifest }) => manifest.id);
-    expect(never.sort()).toEqual(['compare', 'create-forms', 'crop', 'edit', 'edit-text', 'fill-forms', 'organize', 'read', 'redact', 'sign', 'sign-certificate', 'unlock', 'workflow']);
+    expect(never.sort()).toEqual(['compare', 'create-forms', 'crop', 'edit', 'edit-text', 'fill-forms', 'organize', 'read', 'redact', 'request-signatures', 'sign', 'sign-certificate', 'sign-request', 'unlock', 'workflow']);
   });
 });
 

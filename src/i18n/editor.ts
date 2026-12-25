@@ -23,6 +23,7 @@ export const EDITOR_WORDS: Record<Lang, EditorWords> = {
     tools: {
       text: 'Text', words: 'Mark text', area: 'Mark area', picture: 'Picture', rect: 'Rectangle', ellipse: 'Ellipse', line: 'Line', arrow: 'Arrow', check: 'Check mark', cross: 'Cross', highlight: 'Highlight', draw: 'Draw', note: 'Comment',
       signature: 'Signature', initials: 'Initials', date: 'Date', 'field-text': 'Text field', 'field-check': 'Check box', 'field-radio': 'Choose one', 'field-choice': 'List',
+      'place-signature': 'Signature', 'place-initials': 'Initials', 'place-name': 'Name', 'place-date': 'Date', 'place-text': 'Text', 'place-check': 'Check box',
     },
     undo: 'Undo', redo: 'Redo', copy: 'Duplicate', remove: 'Delete', page: 'Page',
     place: 'Click on the page, or drag to set the size.', placeWords: 'Drag over the text, or click a word.', marked: 'Marked area', start: 'Choose a tool above the page. Select something on the page to move or change it.', selected: 'Selected',
@@ -41,6 +42,7 @@ export const EDITOR_WORDS: Record<Lang, EditorWords> = {
     tools: {
       text: 'Teks', words: 'Tanda teks', area: 'Tanda kawasan', picture: 'Gambar', rect: 'Segi empat', ellipse: 'Elips', line: 'Garisan', arrow: 'Anak panah', check: 'Tanda betul', cross: 'Pangkah', highlight: 'Serlah', draw: 'Lukis', note: 'Komen',
       signature: 'Tandatangan', initials: 'Parap', date: 'Tarikh', 'field-text': 'Medan teks', 'field-check': 'Kotak semak', 'field-radio': 'Pilih satu', 'field-choice': 'Senarai',
+      'place-signature': 'Tandatangan', 'place-initials': 'Parap', 'place-name': 'Nama', 'place-date': 'Tarikh', 'place-text': 'Teks', 'place-check': 'Kotak semak',
     },
     undo: 'Buat asal', redo: 'Buat semula', copy: 'Salin', remove: 'Padam', page: 'Halaman',
     place: 'Klik pada halaman, atau seret untuk menetapkan saiz.', placeWords: 'Seret di atas teks, atau klik satu perkataan.', marked: 'Kawasan bertanda', start: 'Pilih alat di atas halaman. Pilih sesuatu pada halaman untuk mengalih atau mengubahnya.', selected: 'Dipilih',
@@ -59,6 +61,7 @@ export const EDITOR_WORDS: Record<Lang, EditorWords> = {
     tools: {
       text: '文字', words: '标记文字', area: '标记区域', picture: '图片', rect: '矩形', ellipse: '椭圆', line: '直线', arrow: '箭头', check: '对勾', cross: '叉号', highlight: '高亮', draw: '手绘', note: '批注',
       signature: '签名', initials: '缩写签名', date: '日期', 'field-text': '文本框', 'field-check': '复选框', 'field-radio': '单选组', 'field-choice': '下拉列表',
+      'place-signature': '签名', 'place-initials': '缩写签名', 'place-name': '姓名', 'place-date': '日期', 'place-text': '文字', 'place-check': '复选框',
     },
     undo: '撤销', redo: '重做', copy: '复制', remove: '删除', page: '页',
     place: '在页面上点击，或拖动来设定大小。', placeWords: '拖过文字，或点击一个词。', marked: '已标记的区域', start: '在页面上方选择工具。选中页面上的内容即可移动或修改。', selected: '已选中',

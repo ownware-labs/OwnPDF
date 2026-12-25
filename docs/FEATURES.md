@@ -84,7 +84,7 @@ Source: live capture of ilovepdf.com and smallpdf.com on 2026-12-23. iLovePDF li
 | Compare PDF | Yes | No | iL: text differences or content overlay, scroll sync, search, change report download | Own code + PDFium WASM | 3 | Weak |
 | Sign PDF | Yes | Yes | iL: simple signature, only me or several people. S: draw, type or upload, initials, date, text, checkbox | Own drawing pad + @cantoo/pdf-lib + qpdf WASM | 2 | Weak |
 | Certificate signature | Pro | No | iL: "Digital Signature" | Own code + WebCrypto (signs) + node-forge (opens certificate files) + qpdf WASM | 4 | Weak |
-| Request signatures | Yes | Yes | iL: several people, by email. S: moved to Sign.com | Own code, by file exchange | 5 | Not started |
+| Request signatures | Yes | Yes | iL: several people, by email. S: moved to Sign.com. Ours: several people, any or a fixed order, a message, six kinds of places | Own code, by file exchange + @cantoo/pdf-lib + qpdf WASM + PDFium WASM | 5 | Weak |
 
 ## General
 
@@ -93,7 +93,7 @@ Source: live capture of ilovepdf.com and smallpdf.com on 2026-12-23. iLovePDF li
 | Batch processing | Yes | Yes | Add more files in most tools, ZIP result | Own code | 1 | Done |
 | Send result to the next tool | Not checked | Yes | iL: result page not opened. S: "Or continue in" with a tool list | Own code | 1 | Done |
 | Universal converter | No | Yes | S: one drop area, picks the converter by file type | Own code. The home page and the tool "Any files" both do this | 3 | Done |
-| Saved workflows | Yes | No | iL: chain of tools, reusable | Own code | 5 | Not started |
+| Saved workflows | Yes | No | iL: chain of tools, reusable. Ours: also as a file for another device | Own code | 5 | Weak |
 
 ## Not included
 
@@ -111,7 +111,7 @@ OCR is included. It runs on the user's machine and only reads characters from a 
 
 ## Limits of the finished tools
 
-Phase 1 was tested on 2026-12-23, Phases 2 and 3 on 2026-12-24, and Phase 4 on 2026-12-25. "Weak" in the tables means that one of these limits applies.
+Phase 1 was tested on 2026-12-23, Phases 2 and 3 on 2026-12-24, and Phases 4 and 5 on 2026-12-25. "Weak" in the tables means that one of these limits applies.
 
 **All tools that write a PDF**
 
@@ -260,14 +260,22 @@ Phase 1 was tested on 2026-12-23, Phases 2 and 3 on 2026-12-24, and Phase 4 on 2
 74. A visible signature can break the rules of PDF/A, because its font may not be part of the file. Turn off "Show the signature on a page" for a PDF/A file.
 75. OpenSSL confirms the signatures in the tests, with RSA keys and with the elliptic curves P-256, P-384 and P-521. They were not opened in Adobe Reader.
 
+**Request signatures and Sign a request**
+
+76. OwnPDF sends nothing. You send the file yourself, and it goes from one person to the next. There are no reminders. Every PDF program shows the places, but only OwnPDF fills them in, so each person opens it in a browser.
+77. The people sign one after another in the same file. Two copies that were signed at the same time cannot be joined.
+78. Nothing proves who signed. A name is what the sender wrote, and the date comes from the clock of the device. There is no record of events. The signatures are pictures and do not protect the file against changes. For that, sign the finished file with a certificate.
+79. Everybody who has the file can read the names, the message and the times of signing until the last person has signed. After that they are gone from the file.
+80. A request stops when somebody removes, moves or flattens its pages. It can have up to 20 people and 500 places.
+
+**Saved workflows**
+
+81. A tool that needs a person for each file cannot be a step: Organize, Crop, the editors, forms, signatures, Redact, Compare, Read and Unlock. Protect and PDF/A can only be the last step. Word, Excel, PowerPoint and web pages to PDF can only be the first one. A workflow has up to 20 steps.
+82. You get only the files of the last step. When one step fails, the run stops with its name and makes no file.
+83. Workflows are in this browser only. They are gone when you clear its data, and a private window may not keep them. "Save as a file" makes a copy for another device.
+
 **Browsers and languages**
 
-76. The app is tested in current versions of Chromium, Firefox and WebKit, the engine of Safari. Browsers that are more than about two years old may fail. Images, Scan, PDF to Word, PDF to PowerPoint, Redact, Edit text, Cancel and printing were not run in WebKit, because its Windows build lacks a function that Safari has. Nothing was tested on a real iPhone or Mac.
-77. The Chinese screen text uses the font of the device.
-78. The size of a file is limited by the memory of the browser. On a desktop PC, a PDF of 990 MB with 660 pages opened in 1.4 seconds and was rotated in 32 seconds. Phones have much less memory and were not measured.
-
-## Limits that we expect in later phases
-
-Each one is measured in its phase and then moves to the section above.
-
-1. **Request signatures** works by file. You send the prepared PDF yourself, the other person signs it in OwnPDF, and sends it back.
+84. The app is tested in current versions of Chromium, Firefox and WebKit, the engine of Safari. Browsers that are more than about two years old may fail. Images, Scan, PDF to Word, PDF to PowerPoint, Redact, Edit text, Cancel, printing and workflows with pictures were not run in WebKit, because its Windows build lacks a function that Safari has. Nothing was tested on a real iPhone or Mac.
+85. The Chinese screen text uses the font of the device.
+86. The size of a file is limited by the memory of the browser. On a desktop PC, a PDF of 990 MB with 660 pages opened in 1.4 seconds and was rotated in 32 seconds. Phones have much less memory and were not measured.

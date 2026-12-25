@@ -22,7 +22,7 @@ const GRIP = 5;
 /** Finds the marks for a drag with the tool "words". It can wait for the text of the page. */
 type Snap = (from: Unit, to: Unit) => NewMark[] | Promise<NewMark[]>;
 
-export function MarksEditor({ lang, doc, options, set, tools, pickPicture, snap }: EditorProps<EditState> & { tools: MarkTool[]; snap?: Snap }) {
+export function MarksEditor({ lang, doc, options, set, tools, pickPicture, snap, dress }: EditorProps<EditState> & { tools: MarkTool[]; snap?: Snap; dress?: (mark: Mark) => Mark }) {
   const t = EDITOR_WORDS[lang];
   const { page, armed, typing, drawing } = options;
   const facts = doc.pages[page - 1]!;
@@ -41,11 +41,13 @@ export function MarksEditor({ lang, doc, options, set, tools, pickPicture, snap 
   };
   // A signature or picture comes from a window or a file, not from a press on the page. So its place can be out of view.
   const reveal = useRef(false);
+  // A mark that came from the keyboard gets the focus, so that the arrow keys can move it at once.
+  const enter = useRef(false);
   useEffect(() => {
-    if (!reveal.current) return;
-    reveal.current = false;
-    sheet.current?.querySelector('.frame .edge')?.scrollIntoView({ block: 'center', inline: 'nearest' });
-  }, [drawing]);
+    if (reveal.current) sheet.current?.querySelector('.frame .edge')?.scrollIntoView({ block: 'center', inline: 'nearest' });
+    if (enter.current && !typing) sheet.current?.querySelector<SVGElement>(`[data-mark="${drawing.selected}"]`)?.focus();
+    reveal.current = enter.current = false;
+  }, [drawing, typing]);
   const updateInView = (patch: EditState) => {
     reveal.current = true;
     update(patch);
@@ -57,8 +59,9 @@ export function MarksEditor({ lang, doc, options, set, tools, pickPicture, snap 
   };
 
   const selected = selectedMark(drawing);
-  const shown = drawing.marks.filter((mark) => mark.page === page).map((mark) => ghosts.find((ghost) => ghost.id === mark.id) ?? mark);
-  shown.push(...ghosts.filter((ghost) => ghost.id.startsWith(DRAFT)));
+  const now = drawing.marks.filter((mark) => mark.page === page).map((mark) => ghosts.find((ghost) => ghost.id === mark.id) ?? mark);
+  // "dress" adds what the look of a mark takes from other settings.
+  const shown = [...now, ...ghosts.filter((ghost) => ghost.id.startsWith(DRAFT))].map((mark) => dress?.(mark) ?? mark);
   const framed = shown.find((mark) => mark.id === drawing.selected) ?? null;
 
   const words = () => ({ today: new Intl.DateTimeFormat(HTML_LANG[lang], { dateStyle: 'medium' }).format(new Date()), fields: t.fieldNames, option: t.option });
@@ -189,7 +192,7 @@ export function MarksEditor({ lang, doc, options, set, tools, pickPicture, snap 
         bar={<><Palette lang={lang} tools={tools} armed={armed} onTool={choose} /><EditActs lang={lang} onAct={act} can={{ undo: drawing.past.length > 0, redo: drawing.future.length > 0, copy: selected !== null, remove: selected !== null }} /></>}>
         {(scale) => (
           <div className="surface" onPointerDown={(event) => pressSheet(event, scale)} role={canPlace ? 'button' : undefined} tabIndex={canPlace ? 0 : undefined} aria-label={canPlace ? `${t.tools[armed!]}. ${t.place}` : undefined}
-            onKeyDown={(event) => { if (canPlace && event.key === 'Enter' && event.target === event.currentTarget) { event.preventDefault(); put([[facts.width / 2, facts.height / 2]]); } }}>
+            onKeyDown={(event) => { if (canPlace && event.key === 'Enter' && event.target === event.currentTarget) { event.preventDefault(); enter.current = true; put([[facts.width / 2, facts.height / 2]]); } }}>
             <MarksLayer marks={shown} page={facts} wrap={mark(scale)} />
             {framed && <Frame mark={framed} scale={scale} page={facts} onCorner={(event) => pressCorner(event, framed, scale)} />}
             {written && <Typing key={written.id} label={t.writeHere} mark={written} scale={scale} onText={(text) => update({ drawing: changeMark(latest.current.drawing, written.id, { text }, 'type') })} onEnd={() => { if (latest.current.typing === written.id) update(rested()); }} />}

@@ -37,6 +37,9 @@ export function EditorBar({ lang, page, pages, zoom, canOut, canIn, onPage, onZo
   );
 }
 
+const PLACE = 'place-';
+/** A place has the picture of what belongs into it. */
+const glyphOf = (tool: MarkTool): GlyphName => (tool === 'place-check' ? 'field-check' : tool === 'place-text' ? 'field-text' : (tool.startsWith(PLACE) ? tool.slice(PLACE.length) : tool) as GlyphName);
 const SHOWS_NAME = new Set<MarkTool>(['text', 'words', 'area', 'signature', 'initials', 'field-text', 'field-check', 'field-radio', 'field-choice']);
 
 /** The tools that put something on the page. */
@@ -44,9 +47,9 @@ export function Palette({ lang, tools, armed, onTool }: { lang: Lang; tools: Mar
   const t = EDITOR_WORDS[lang];
   return (
     <span className="group-acts palette">
-      {tools.map((tool) => (SHOWS_NAME.has(tool)
-        ? <button key={tool} type="button" className="named" aria-pressed={armed === tool} onClick={() => onTool(tool)}><Glyph name={tool} /><span>{t.tools[tool]}</span></button>
-        : <Square key={tool} glyph={tool} label={t.tools[tool]} pressed={armed === tool} onClick={() => onTool(tool)} />))}
+      {tools.map((tool) => (SHOWS_NAME.has(tool) || tool.startsWith(PLACE)
+        ? <button key={tool} type="button" className="named" aria-pressed={armed === tool} onClick={() => onTool(tool)}><Glyph name={glyphOf(tool)} /><span>{t.tools[tool]}</span></button>
+        : <Square key={tool} glyph={glyphOf(tool)} label={t.tools[tool]} pressed={armed === tool} onClick={() => onTool(tool)} />))}
     </span>
   );
 }

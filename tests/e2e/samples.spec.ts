@@ -116,11 +116,28 @@ const JOBS: Record<string, (app: App, pages: number) => Promise<number[]>> = {
     await app.run('Sign the file');
     return [pages];
   },
+  // The request goes to the person who signs, in the same test.
+  async 'request-signatures'(app, pages) {
+    await app.page.getByLabel('Name of person 1').fill('Aminah Yusof');
+    await app.page.locator('.palette').getByRole('button', { name: 'Signature' }).press('Enter');
+    await app.page.locator('.surface').press('Enter');
+    await app.run('Make the request');
+    await app.passTo('sign-request');
+    await app.button('Sign here').click();
+    await app.page.getByRole('radio', { name: 'Type' }).check();
+    await app.button('Put on the page').click();
+    await app.run('Save the signed file');
+    return [pages];
+  },
 };
 /** What some tools promise beyond a sound file. */
 const PROMISES: Record<string, (bytes: Uint8Array) => Promise<void>> = {
   async 'sign-certificate'(bytes) {
     expect((await signaturesOf(bytes)).map(({ name, whole }) => [name, whole])).toEqual([['Aminah Yusof', true]]);
+  },
+  async 'request-signatures'(bytes) {
+    expect((await expectSound(bytes)).text[0]).toContain('Aminah Yusof');
+    expect(new TextDecoder('latin1').decode(bytes)).not.toContain('ownpdf-');
   },
 };
 

@@ -18,6 +18,7 @@ export const PROBLEMS = [
   'no-text-changed', 'text-stuck', 'font-replaced',
   'certificate-missing', 'certificate-broken', 'certificate-password', 'certificate-no-key', 'certificate-expired', 'certificate-not-for-signing', 'certificate-key', 'signature-place', 'signed-final', 'signed-before', 'needs-https',
   'step-missing', 'step-order', 'step-unknown', 'name-missing', 'workflow-broken', 'storage-blocked',
+  'person-name', 'person-same', 'person-place', 'places-many', 'request-there', 'no-request', 'request-broken', 'choose-person', 'places-left', 'request-ready', 'request-next', 'request-done',
   'no-paper', 'camera-refused', 'camera-missing', 'camera-busy',
 ] as const;
 

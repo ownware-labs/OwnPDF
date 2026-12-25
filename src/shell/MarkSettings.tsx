@@ -17,6 +17,7 @@ export function markName(lang: Lang, mark: Mark): string {
     case 'picture': return t.tools.picture;
     case 'shape': return mark.shape === 'area' ? t.marked : t.tools[mark.shape];
     case 'field': return t.mark(t.tools[`field-${mark.field}`], mark.name);
+    case 'place': return mark.text;
   }
 }
 

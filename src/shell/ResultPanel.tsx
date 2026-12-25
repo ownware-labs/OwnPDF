@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import type { ProblemCode } from '../core/errors.ts';
 import { formatBytes, savedPercent } from '../core/format.ts';
 import { formatPages } from '../core/ranges.ts';
 import type { Note, Result, ResultFile } from '../core/session.ts';
@@ -11,8 +12,10 @@ import type { ToolDef } from './toolDef.ts';
 const SHOWN = 100;
 const sizeText = (t: Words, { size, before }: ResultFile): string => (before ? t.smaller(formatBytes(size), formatBytes(before), savedPercent(before, size)) : formatBytes(size));
 
-const aboutFile = (t: Words, { detail, pages, count }: Note): string =>
-  [`${t.forFile}: ${detail}`, count && t.countPages(count), pages && `${t.pages}: ${formatPages(pages)}`].filter(Boolean).join(t.comma);
+/** These notes name people and not a file. */
+const ABOUT_PEOPLE = new Set<ProblemCode>(['request-ready', 'request-next']);
+const aboutFile = (t: Words, { code, detail, pages, count }: Note): string =>
+  [`${ABOUT_PEOPLE.has(code) ? t.nextPeople : t.forFile}: ${detail}`, count && t.countPages(count), pages && `${t.pages}: ${formatPages(pages)}`].filter(Boolean).join(t.comma);
 
 export function ResultPanel({ t, lang, result, next, zip, onDownload, onDownloadAll, onNext, onBack, onAgain }: {
   t: Words; lang: Lang; result: Result; next: ToolDef[]; zip: ReactNode;

@@ -1,7 +1,7 @@
 import { Problem } from './errors.ts';
 import {
   NOTE_SIZE, addMarks, boxAround, changeMark, emptyDrawing, isEmpty, moveBox, removeMark, selectMark, selectedMark, thinOut, usedMarks,
-  type Drawing, type FieldName, type Mark, type MarkPatch, type NewMark, type Picture, type ShapeName, type Signature, type Unit,
+  type Drawing, type FieldName, type Mark, type MarkPatch, type NewMark, type Picture, type PlaceKind, type ShapeName, type Signature, type Unit,
 } from './marks.ts';
 import type { MarkTool, PlanInput } from './tool.ts';
 import { pdfName } from './tool.ts';
@@ -10,7 +10,7 @@ import type { Box, PageFacts, Plan } from './types.ts';
 /** The state of the editor, and what each of its tools puts on a page. */
 
 /** Marks of one group share their settings. A new mark takes the last settings of its group. */
-export type Group = 'text' | 'shape' | 'highlight' | 'ink' | 'picture' | 'note' | 'field';
+export type Group = 'text' | 'shape' | 'highlight' | 'ink' | 'picture' | 'note' | 'field' | 'place';
 
 export interface EditState {
   page: number;
@@ -33,6 +33,7 @@ export const newEditState = (armed: MarkTool | null = null): EditState => ({
     picture: { opacity: 1, angle: 0, multiply: false },
     note: { color: '#ffc31f' },
     field: { multiline: false, required: false },
+    place: { person: 'p1' },
   },
 });
 
@@ -40,11 +41,15 @@ export const groupOf = (mark: Mark | NewMark): Group => (mark.kind === 'shape' &
 
 const TOOL_GROUP: Partial<Record<MarkTool, Group>> = {
   text: 'text', date: 'text', highlight: 'highlight', draw: 'ink', note: 'note', 'field-text': 'field', 'field-check': 'field', 'field-radio': 'field', 'field-choice': 'field',
+  'place-signature': 'place', 'place-initials': 'place', 'place-name': 'place', 'place-date': 'place', 'place-text': 'place', 'place-check': 'place',
   rect: 'shape', ellipse: 'shape', line: 'shape', arrow: 'shape', check: 'shape', cross: 'shape',
 };
 export const toolGroup = (tool: MarkTool): Group | null => TOOL_GROUP[tool] ?? null;
 
 const FIELD_SIZE: Record<FieldName, PageFacts> = { text: { width: 180, height: 22 }, check: { width: 15, height: 15 }, radio: { width: 120, height: 40 }, choice: { width: 150, height: 22 } };
+const PLACE_SIZE: Record<PlaceKind, PageFacts> = {
+  signature: { width: 170, height: 46 }, initials: { width: 70, height: 32 }, name: { width: 160, height: 22 }, date: { width: 110, height: 22 }, text: { width: 180, height: 22 }, check: { width: 16, height: 16 },
+};
 const SHAPE_SIZE: Record<ShapeName, PageFacts> = {
   rect: { width: 120, height: 70 }, ellipse: { width: 120, height: 70 }, line: { width: 120, height: 0 }, arrow: { width: 120, height: 0 }, check: { width: 18, height: 18 }, cross: { width: 16, height: 16 }, highlight: { width: 150, height: 16 }, area: { width: 120, height: 20 },
 };
@@ -96,6 +101,12 @@ export function drawnMark(state: EditState, page: PageFacts, points: Unit[], wor
       const options = field === 'radio' || field === 'choice' ? [`${words.option} 1`, `${words.option} 2`] : [];
       return make('field', { ...place, width: Math.max(place.width, 8), height: Math.max(place.height, 8) }, { kind: 'field', field, name: freeName(fieldNames(drawing), words.fields[field]), options, multiline: field === 'text' && place.height > 40 });
     }
+    case 'place-signature': case 'place-initials': case 'place-name': case 'place-date': case 'place-text': case 'place-check': {
+      const want = armed.slice(6) as PlaceKind;
+      const place = sized(PLACE_SIZE[want]);
+      const least = PLACE_SIZE.check.height;
+      return make('place', moveBox({ ...place, width: Math.max(place.width, least), height: Math.max(place.height, least) }, 0, 0, page), { kind: 'place', want, label: '', required: want !== 'check', color: INK, text: '' });
+    }
     default: return null;
   }
 }
@@ -140,7 +151,7 @@ export function placePicture(state: EditState, page: PageFacts, picture: Picture
 }
 
 /** Text, names and answers belong to one mark. The other settings are kept for the next mark of the group. */
-const OWN = new Set(['text', 'name', 'options', 'asset', 'src']);
+const OWN = new Set(['text', 'name', 'options', 'asset', 'src', 'label']);
 
 /** Changes the selected mark, or the settings of the tool that is ready. */
 export function changeSettings(state: EditState, patch: MarkPatch): EditState {

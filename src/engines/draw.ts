@@ -132,7 +132,8 @@ export async function drawMarks(marks: Mark[], sizes: PageFacts[], pictures: Job
       else if (mark.kind === 'shape' || mark.kind === 'ink') drawPath(page, mark);
       else if (mark.kind === 'note') addNote(pdf, page, mark);
       else if (mark.kind === 'field') await addField(pdf, page, mark, fonts);
-      else {
+      // A place of a signature request is a stamp and not a part of the page: see request.ts.
+      else if (mark.kind === 'picture') {
         let picture = embedded.get(mark.asset);
         if (!picture) {
           const bytes = await bytesOf(pictures.find((entry) => entry.id === mark.asset)!.blob);

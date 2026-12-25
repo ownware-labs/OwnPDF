@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { NOTE_LINES, NOTE_PATH, markPath, paintOf } from '../core/markShapes.ts';
 import { BASELINE, LINE_HEIGHT, type FieldMark, type Mark, type TextMark } from '../core/marks.ts';
+import { placeLook } from '../core/request/looks.ts';
 import type { PageFacts } from '../core/types.ts';
 import { FONT_FAMILY, fontWeight } from './markFonts.ts';
 
@@ -50,6 +51,7 @@ export function MarkShape({ mark }: { mark: Mark }) {
   switch (mark.kind) {
     case 'text': return <TextShape mark={mark} />;
     case 'field': return <FieldShape mark={mark} />;
+    case 'place': return <>{placeLook(mark).map((part) => <MarkShape key={part.id} mark={part} />)}</>;
     case 'picture': {
       const { x, y, width, height, angle } = mark;
       return <image href={mark.src} x={x} y={y} width={width} height={height} opacity={mark.opacity} preserveAspectRatio="none" transform={angle ? `rotate(${-angle} ${x + width / 2} ${y + height / 2})` : undefined} />;

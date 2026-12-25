@@ -8,6 +8,7 @@ import type { FileFacts, PageFacts } from '../core/types.ts';
 import { fontWasMissed, installFont, loadFont } from './cjkFont.ts';
 import { readFields } from './formFields.ts';
 import { hidePageText, readPageText } from './pageText.ts';
+import { requestIn } from './requestData.ts';
 
 const ERROR_PASSWORD = 4;
 const RENDER_ANNOTATIONS = 0x01;
@@ -146,7 +147,9 @@ export class PdfiumDoc {
       encrypted: this.lib.EPDF_IsEncrypted(this.doc), ownerUnlocked: this.lib.EPDF_IsOwnerUnlocked(this.doc),
       permissions: this.lib.FPDF_GetDocPermissions(this.doc),
     };
-    return { kind: 'pdf', format: 'pdf', pages: this.pageSizes(), guard: guardOf(protection), printable: canPrint(protection) };
+    const pages = this.pageSizes();
+    const request = requestIn({ lib: this.lib, doc: this.doc, pages, withPage: (page, work) => this.withPage(page, work), readBuffer: (fill) => this.readBuffer(fill) });
+    return { kind: 'pdf', format: 'pdf', pages, guard: guardOf(protection), printable: canPrint(protection), ...(request && { request }) };
   }
 
   private pageSizes(): PageFacts[] {

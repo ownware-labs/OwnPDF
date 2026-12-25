@@ -12,12 +12,13 @@ You open OwnPDF in a browser, but there is no server behind it. Your files are r
 | Improve | Compress, also to a size that you choose, make scanned text searchable (OCR), repair damaged files |
 | Edit | Change the text of a page, add text, pictures, shapes, drawing, highlight, comments, page numbers, watermark |
 | Forms | Fill in, create, flatten |
-| Protect and sign | Set a password, remove a password that you know, redact private content, sign by drawing, typing or with a picture, sign with a certificate, compare two files |
+| Protect and sign | Set a password, remove a password that you know, redact private content, sign by drawing, typing or with a picture, sign with a certificate, ask other people to sign, compare two files |
 | Turn into PDF | Images, Word, Excel, PowerPoint, OpenDocument, RTF, text, CSV, saved web pages, EPUB books, ZIP files, and paper with the camera |
 | Turn PDF into | Word, Excel, PowerPoint, text, Markdown, PDF/A, JPG or PNG, or save the pictures inside it |
 | Read | View, search and print |
+| Repeat work | Save several tools with their settings as a workflow, and run them with one click |
 
-More tools are planned: saved workflows and signature requests by file. [docs/FEATURES.md](docs/FEATURES.md) lists every feature, its status and its known limits.
+[docs/FEATURES.md](docs/FEATURES.md) lists every feature, its status and its known limits.
 
 The screen is available in English, Bahasa Malaysia and Simplified Chinese, in light and dark colors, on computers and phones.
 
@@ -52,7 +53,7 @@ npm run release    # ZIP file in release/
 
 - A Content Security Policy in the page lets the browser block every request to another host.
 - The browser tests run with the network off and fail if the app asks for anything from another host.
-- OwnPDF stores only your language and color choice. It never stores files, file names or passwords.
+- OwnPDF stores only your language, your color choice and the workflows that you save. It never stores documents, their names or passwords.
 
 [SECURITY.md](SECURITY.md) has the details.
 

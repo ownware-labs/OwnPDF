@@ -9,6 +9,7 @@ import type { Box, PageFacts, Turn } from './geometry.ts';
 import type { Area } from './layout/page.ts';
 import type { Mark } from './marks.ts';
 import type { OcrLanguage, OcrPages } from './ocr/words.ts';
+import type { SignRequest } from './request/request.ts';
 import type { ScanLook } from './scan/looks.ts';
 import type { SealLook, SealPlace } from './sign/seal.ts';
 import type { Step } from './workflow/workflow.ts';
@@ -28,6 +29,8 @@ export interface FileFacts {
   printable: boolean;
   /** The file is damaged. Its pages come from the parts that are left, and only a tool that mends files can use it. */
   rescued?: boolean;
+  /** The file asks people for signatures. "broken": the pages no longer fit the request. */
+  request?: SignRequest | 'broken';
 }
 
 /** A file that is open and ready for a tool. */
@@ -90,6 +93,9 @@ export interface FileOutput { fileId: string; name: string }
 /** Marks for the pages of one file. "under" puts them below the content of the page. */
 export interface StampOutput extends FileOutput { marks: Mark[]; under: boolean }
 
+/** The visible place of a request. The marks lie on a page of its size. */
+export interface PlaceStamp extends Box { id: string; page: number; text: string; marks: Mark[] }
+
 /** At least one of the two passwords is not empty. The owner password lifts the limits. */
 export interface Lock { open: string; owner: string; print: boolean; copy: boolean; change: boolean }
 
@@ -137,6 +143,9 @@ export type Plan =
   | { kind: 'edit-text'; outputs: (FileOutput & { edits: BlockEdit[]; only: number | null })[]; archive: string }
   /** "certificate" names a key that the job gets beside the plan. No look: nobody sees the signature on the page. */
   | { kind: 'certify'; outputs: (FileOutput & { place: SealPlace })[]; certificate: string; look: SealLook | null; reason: string; location: string; archive: string }
+  | { kind: 'request'; outputs: (FileOutput & { request: SignRequest; stamps: PlaceStamp[] })[]; archive: string }
+  /** "request" is the state before this person signs. */
+  | { kind: 'answer'; outputs: (FileOutput & { request: SignRequest; person: string; marks: Mark[] })[]; archive: string }
   | { kind: 'repair'; outputs: FileOutput[]; archive: string }
   | { kind: 'compare'; outputs: [CompareOutput]; archive: string }
   /** "straighten": finds the paper in each photo and makes it a straight page. */
