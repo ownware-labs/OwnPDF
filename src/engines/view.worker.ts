@@ -95,6 +95,9 @@ async function answer(request: ViewRequest): Promise<ViewValue> {
   if (request.type === 'letters') return letters(request.id, request.page);
   if (request.type === 'blocks') return blocks(request.id, request.page);
   if (request.type === 'fields') return pdfs.get(request.id)?.fields() ?? [];
+  if (request.type === 'open-key') return (await import('./certificates.ts')).openCertificate(await bytesOf(request.blob), request.password);
+  if (request.type === 'make-key') return (await import('./certificates.ts')).makeCertificate(request.name, request.password);
+  if (request.type === 'signatures') return (await import('./signatures.ts')).readSignatures(request.blob, request.password, request.guarded);
   if (request.type === 'compare' || request.type === 'look') {
     const [old, now] = [pdfs.get(request.id), pdfs.get(request.other)];
     // The user can remove a file while the work waits.

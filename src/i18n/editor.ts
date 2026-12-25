@@ -1,4 +1,5 @@
 import type { FieldName } from '../core/marks.ts';
+import type { SealWords } from '../core/sign/seal.ts';
 import type { Lang, MarkTool } from '../core/tool.ts';
 
 /** Words of the editor: the large page, its tools and the settings of one mark. */
@@ -12,6 +13,8 @@ export interface EditorWords {
   signature: string; initials: string; draw: string; type: string; picture: string; how: string; drawHere: string; yourName: string; clear: string; use: string; again: string; close: string; signPicture: string;
   frame: string; handles: Record<'tl' | 't' | 'tr' | 'l' | 'r' | 'bl' | 'b' | 'br', string>;
   answered: (done: number, all: number) => string; fieldsOn: (pages: string) => string; noAnswer: string;
+  /** For a signature with a certificate. "look" stands on the page. */
+  seal: { here: string; hand: string; noHand: string; frame: string; field: (name: string) => string; look: SealWords };
 }
 
 export const EDITOR_WORDS: Record<Lang, EditorWords> = {
@@ -31,6 +34,7 @@ export const EDITOR_WORDS: Record<Lang, EditorWords> = {
     signPicture: 'A photo or scan on white paper works best. The white becomes see-through.',
     frame: 'Part to keep', handles: { tl: 'Top left corner', t: 'Top edge', tr: 'Top right corner', l: 'Left edge', r: 'Right edge', bl: 'Bottom left corner', b: 'Bottom edge', br: 'Bottom right corner' },
     answered: (done, all) => `${done} of ${all} fields changed`, fieldsOn: (pages) => `Fields are on page ${pages}.`, noAnswer: 'No answer',
+    seal: { here: 'Place it on this page', hand: 'Add handwriting', noHand: 'Remove the handwriting', frame: 'Box for the signature', field: (name) => `Sign in the field “${name}”`, look: { by: 'Digitally signed by', date: 'Date:', reason: 'Reason:', place: 'Place:' } },
   },
   ms: {
     editor: 'Penyunting halaman',
@@ -48,6 +52,7 @@ export const EDITOR_WORDS: Record<Lang, EditorWords> = {
     signPicture: 'Foto atau imbasan pada kertas putih paling sesuai. Warna putih menjadi lut sinar.',
     frame: 'Bahagian yang disimpan', handles: { tl: 'Sudut kiri atas', t: 'Tepi atas', tr: 'Sudut kanan atas', l: 'Tepi kiri', r: 'Tepi kanan', bl: 'Sudut kiri bawah', b: 'Tepi bawah', br: 'Sudut kanan bawah' },
     answered: (done, all) => `${done} daripada ${all} medan diubah`, fieldsOn: (pages) => `Medan ada pada halaman ${pages}.`, noAnswer: 'Tiada jawapan',
+    seal: { here: 'Letak pada halaman ini', hand: 'Tambah tulisan tangan', noHand: 'Buang tulisan tangan', frame: 'Kotak tandatangan', field: (name) => `Tandatangan dalam medan “${name}”`, look: { by: 'Ditandatangani secara digital oleh', date: 'Tarikh:', reason: 'Sebab:', place: 'Tempat:' } },
   },
   zh: {
     editor: '页面编辑器',
@@ -65,5 +70,6 @@ export const EDITOR_WORDS: Record<Lang, EditorWords> = {
     signPicture: '最好使用白纸上的照片或扫描件，白色会变透明。',
     frame: '要保留的部分', handles: { tl: '左上角', t: '上边', tr: '右上角', l: '左边', r: '右边', bl: '左下角', b: '下边', br: '右下角' },
     answered: (done, all) => `已修改 ${done} 个表单域，共 ${all} 个`, fieldsOn: (pages) => `表单域在第 ${pages} 页。`, noAnswer: '未选择',
+    seal: { here: '放在此页', hand: '添加手写签名', noHand: '移除手写签名', frame: '签名框', field: (name) => `在签名域“${name}”中签名`, look: { by: '数字签名人：', date: '日期：', reason: '原因：', place: '地点：' } },
   },
 };

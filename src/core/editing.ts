@@ -1,7 +1,7 @@
 import { Problem } from './errors.ts';
 import {
   NOTE_SIZE, addMarks, boxAround, changeMark, emptyDrawing, isEmpty, moveBox, removeMark, selectMark, selectedMark, thinOut, usedMarks,
-  type Drawing, type FieldName, type FontName, type Mark, type MarkPatch, type NewMark, type Picture, type ShapeName, type Unit,
+  type Drawing, type FieldName, type Mark, type MarkPatch, type NewMark, type Picture, type ShapeName, type Signature, type Unit,
 } from './marks.ts';
 import type { MarkTool, PlanInput } from './tool.ts';
 import { pdfName } from './tool.ts';
@@ -111,11 +111,6 @@ export function placeMark(state: EditState, ...marks: NewMark[]): EditState {
   const stays = state.armed !== null && REPEATS.has(state.armed);
   return { ...state, drawing: stays ? selectMark(drawing, null) : drawing, armed: stays ? state.armed : null, typing: mark.kind === 'text' && !mark.text ? drawing.selected : null };
 }
-
-export type Signature =
-  | { kind: 'ink'; strokes: Unit[][]; width: number; height: number; color: string }
-  | { kind: 'text'; text: string; font: FontName; color: string }
-  | { kind: 'picture'; picture: Picture };
 
 /** Puts a picture or a signature on the open page, below the middle, where most people sign. */
 export function placeSignature(state: EditState, page: PageFacts, signature: Signature, width: number): EditState {

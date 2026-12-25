@@ -14,7 +14,7 @@ const TESTS = ['**/*.test.ts'];
 const ban = (message, ...group) => ({ group, message });
 const wiring = ban('A pure layer never imports a wiring layer.', '**/engines/**', '**/storage/**', '**/shell-connect/**');
 const screen = ban('Logic does not know the screen.', 'react', 'react-dom', 'react/*', '**/shell/**');
-const libraries = ban('A pure layer does not use the PDF libraries.', '@cantoo/*', '@embedpdf/*', '@neslinesli93/*', 'pdfjs-dist', 'pdfjs-dist/*', 'utif2', 'fflate');
+const libraries = ban('A pure layer does not use the PDF libraries.', '@cantoo/*', '@embedpdf/*', '@neslinesli93/*', 'pdfjs-dist', 'pdfjs-dist/*', 'utif2', 'fflate', 'node-forge', 'node-forge/*');
 const upward = ban('A connector does not know the screen.', '**/shell/**', '**/shell-connect/**', '**/tools/**', 'react', 'react-dom');
 
 const pure = (files, ...patterns) => ({

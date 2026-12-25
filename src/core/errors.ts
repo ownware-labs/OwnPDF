@@ -16,6 +16,7 @@ export const PROBLEMS = [
   'pages-drawn', 'files-dropped', 'archive-failed',
   'nothing-marked', 'redact-drawn', 'redact-failed',
   'no-text-changed', 'text-stuck', 'font-replaced',
+  'certificate-missing', 'certificate-broken', 'certificate-password', 'certificate-no-key', 'certificate-expired', 'certificate-not-for-signing', 'certificate-key', 'signature-place', 'signed-final', 'signed-before', 'needs-https',
   'no-paper', 'camera-refused', 'camera-missing', 'camera-busy',
 ] as const;
 

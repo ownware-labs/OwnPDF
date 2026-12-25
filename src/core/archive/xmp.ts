@@ -50,9 +50,11 @@ ${lines.filter(Boolean).join('\n')}
 <?xpacket end="w"?>`;
 }
 
+/** "2026-03-04T10:15:00+08:00" in the form of a PDF. */
+export const pdfDate = (iso: string): string => `u:D:${iso.replace(/[-:T]/g, '').slice(0, 14)}${/[+-]\d\d:\d\d$/.test(iso) ? iso.slice(-6).replace(':', "'") : 'Z'}`;
+
 /** The same facts for older readers. */
 export function archiveInfo(about: About, now: string): Dict {
-  const date = (iso: string) => `u:D:${iso.replace(/[-:T]/g, '').slice(0, 14)}${/[+-]\d\d:\d\d$/.test(iso) ? iso.slice(-6).replace(':', "'") : 'Z'}`;
   const facts: [string, string][] = [['/Title', about.title], ['/Author', about.author], ['/Subject', about.subject], ['/Keywords', about.keywords], ['/Creator', about.creator], ['/Producer', 'OwnPDF']];
-  return { ...Object.fromEntries(facts.filter(([, text]) => text).map(([key, text]) => [key, `u:${text}`])), '/CreationDate': date(about.created ?? now), '/ModDate': date(now) };
+  return { ...Object.fromEntries(facts.filter(([, text]) => text).map(([key, text]) => [key, `u:${text}`])), '/CreationDate': pdfDate(about.created ?? now), '/ModDate': pdfDate(now) };
 }

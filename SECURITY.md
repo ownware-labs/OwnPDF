@@ -15,6 +15,7 @@ Fixes go into the newest release only.
 - **No macros and no web content from Office files.** The LibreOffice in the Office pack has no part that runs macros and no part that loads from the web. Tests check both.
 - **OCR runs on the device.** The language data is part of the app.
 - **Redacted content is really gone.** Redact deletes the marked text, pictures and lines from the file, reads the new file again and stops when something is still there. Tests search the new file for the removed words, also with text recognition.
+- **Your signing key stays with you.** Certificate signature opens your certificate file in memory and gives the key to the cryptography of the browser, in a form that nobody can read out again. OwnPDF never stores the key or its password, and forgets both when you leave the tool.
 - **Deleted pages are really gone.** A test searches the new file for the text of the deleted page.
 - **The launcher answers this computer only.** It listens on `localhost` and gives out only the `app` folder.
 
@@ -27,3 +28,4 @@ Fixes go into the newest release only.
 - Removing a page is not the same as redaction. Crop only hides content, and a shape on top of text does not remove the text. "Edit text" is for corrections, not for private content. Use Redact, look at every page of the result, and read its limits in [docs/FEATURES.md](docs/FEATURES.md).
 - "Protect" encrypts a file with 256-bit AES. Limits such as "no printing" are only a request to the reader program.
 - A drawn or typed signature is a picture. It does not prove who signed.
+- A certificate signature proves as much as its certificate. One that you make yourself does not prove your name. OwnPDF does not check signatures that other people made.

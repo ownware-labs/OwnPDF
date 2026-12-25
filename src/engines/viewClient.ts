@@ -3,8 +3,9 @@ import type { Comparison } from '../core/compare/comparison.ts';
 import type { TextBlock } from '../core/edit/blocks.ts';
 import type { FormField } from '../core/forms.ts';
 import type { Letter } from '../core/layout/page.ts';
+import type { SignFacts } from '../core/sign/places.ts';
 import type { FileFacts } from '../core/types.ts';
-import type { DifferentAreas, Unpacked, ViewReply, ViewRequest, ViewValue } from './protocol.ts';
+import type { DifferentAreas, OpenKey, Unpacked, ViewReply, ViewRequest, ViewValue } from './protocol.ts';
 
 /** Talks to the view worker. Opening a file goes first; page pictures wait in a queue, newest first. */
 
@@ -48,6 +49,17 @@ class ViewClient {
     await (this.opened.get(id) ?? this.open(id));
     return (await this.call({ type: 'fields', id })) as FormField[];
   }
+
+  /** What a PDF says about signatures. */
+  async signatures(id: string, guarded: boolean): Promise<SignFacts> {
+    const source = this.sources.get(id);
+    if (!source) throw new Problem('job-failed', 'unknown file');
+    return (await this.call({ type: 'signatures', blob: source.blob, password: source.password, guarded })) as SignFacts;
+  }
+
+  openKey(blob: Blob, password: string): Promise<OpenKey> { return this.call({ type: 'open-key', blob, password }) as Promise<OpenKey>; }
+  /** A new certificate file for a name. */
+  makeKey(name: string, password: string): Promise<Blob> { return this.call({ type: 'make-key', name, password }) as Promise<Blob>; }
 
   /** The letters of a page, with the answers and comments on it. */
   async letters(id: string, page: number): Promise<Letter[]> {

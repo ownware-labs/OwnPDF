@@ -10,6 +10,7 @@ import type { Area } from './layout/page.ts';
 import type { Mark } from './marks.ts';
 import type { OcrLanguage, OcrPages } from './ocr/words.ts';
 import type { ScanLook } from './scan/looks.ts';
+import type { SealLook, SealPlace } from './sign/seal.ts';
 
 export type { Box, PageFacts, Turn } from './geometry.ts';
 export type { FileFormat, FileKind } from './fileKinds.ts';
@@ -133,6 +134,8 @@ export type Plan =
   | { kind: 'redact'; outputs: (FileOutput & { pages: PageAreas[] })[]; color: string; keepBookmarks: boolean; archive: string }
   /** "only": the new file has this page alone, to show it on the screen. */
   | { kind: 'edit-text'; outputs: (FileOutput & { edits: BlockEdit[]; only: number | null })[]; archive: string }
+  /** "certificate" names a key that the job gets beside the plan. No look: nobody sees the signature on the page. */
+  | { kind: 'certify'; outputs: (FileOutput & { place: SealPlace })[]; certificate: string; look: SealLook | null; reason: string; location: string; archive: string }
   | { kind: 'repair'; outputs: FileOutput[]; archive: string }
   | { kind: 'compare'; outputs: [CompareOutput]; archive: string }
   /** "straighten": finds the paper in each photo and makes it a straight page. */

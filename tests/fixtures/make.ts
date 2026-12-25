@@ -5,6 +5,7 @@ import { crc32, deflateSync } from 'node:zlib';
 import { PDFDict, PDFDocument, PDFName, PDFString, StandardFonts, cmyk, degrees, rgb, type PDFPage } from '@cantoo/pdf-lib';
 import fontkit from '@cantoo/fontkit';
 import { qpdf } from '../qpdf.ts';
+import { makeCertificates } from './certificates.ts';
 import { secrets } from './secrets.ts';
 
 /** Writes the sample PDFs. They are made on each machine, so no large file is in the repository. */
@@ -12,6 +13,7 @@ import { secrets } from './secrets.ts';
 const here = dirname(fileURLToPath(import.meta.url));
 export const FILES = join(here, 'files');
 export const IMAGES = join(here, 'images');
+export const CERTIFICATES = join(FILES, 'certificates');
 export const USER_PASSWORD = 'open me';
 export const OWNER_PASSWORD = 'boss 1';
 const FONT = 'node_modules/@embedpdf/fonts-sc/fonts/NotoSansHans-Regular.otf';
@@ -341,6 +343,35 @@ async function heavy(): Promise<PDFDocument> {
   return pdf;
 }
 
+/** Fields that wait for a signature: one on a plain page, one on a page that is stored sideways and cut, and one that nobody can see. */
+async function toSign(): Promise<PDFDocument> {
+  const pdf = await text('DEED', 3);
+  const [, second, third] = pdf.getPages() as [PDFPage, PDFPage, PDFPage];
+  second.setRotation(degrees(90));
+  second.setCropBox(50, 100, 500, 600);
+  third.setRotation(degrees(180));
+  const fields = ([['Buyer', 0, [320, 60, 540, 130]], ['Seller', 1, [420, 200, 490, 420]], ['Unseen', 0, [0, 0, 0, 0]]] as const).map(([name, index, rect]) => {
+    const page = pdf.getPage(index);
+    const field = pdf.context.register(pdf.context.obj({ Type: 'Annot', Subtype: 'Widget', FT: 'Sig', T: PDFString.of(name), F: 4, Rect: [...rect], P: page.ref }));
+    page.node.addAnnot(field);
+    return field;
+  });
+  pdf.catalog.set(PDFName.of('AcroForm'), pdf.context.register(pdf.context.obj({ Fields: fields })));
+  return pdf;
+}
+
+/** The first signature of this file allows no change after it. It holds no real signature, because nobody looks at that here. */
+async function final(): Promise<PDFDocument> {
+  const pdf = await text('FINAL', 1);
+  const rule = { Type: 'SigRef', TransformMethod: 'DocMDP', TransformParams: { Type: 'TransformParams', P: 1, V: PDFName.of('1.2') } };
+  const signature = pdf.context.register(pdf.context.obj({ Type: 'Sig', Filter: 'Adobe.PPKLite', SubFilter: 'adbe.pkcs7.detached', Reference: [rule] }));
+  const field = pdf.context.register(pdf.context.obj({ Type: 'Annot', Subtype: 'Widget', FT: 'Sig', T: PDFString.of('First'), F: 132, Rect: [0, 0, 0, 0], V: signature }));
+  pdf.getPage(0).node.addAnnot(field);
+  pdf.catalog.set(PDFName.of('AcroForm'), pdf.context.obj({ Fields: [field], SigFlags: 3 }));
+  pdf.catalog.set(PDFName.of('Perms'), pdf.context.obj({ DocMDP: signature }));
+  return pdf;
+}
+
 export async function makeFixtures(): Promise<void> {
   if (existsSync(join(FILES, 'done'))) return;
   mkdirSync(FILES, { recursive: true });
@@ -364,6 +395,11 @@ export async function makeFixtures(): Promise<void> {
   save('colours.pdf', colours());
   save('comments.pdf', await (await comments()).save());
   save('risky.pdf', await (await risky()).save());
+  const deed = await (await toSign()).save();
+  save('to-sign.pdf', deed);
+  save('to-sign-table.pdf', (await qpdf({ 'in.pdf': deed }, ['in.pdf', '--object-streams=disable', 'out.pdf'])).out!);
+  save('final.pdf', await (await final()).save());
+  makeCertificates(CERTIFICATES);
   save('secrets.pdf', await (await secrets()).save());
   const lock = async (...args: string[]): Promise<Uint8Array> => {
     const own = args.filter((arg) => arg !== '--object-streams=disable');

@@ -2,10 +2,11 @@ import { useCallback, useEffect, useReducer, useRef } from 'react';
 import { Problem } from '../core/errors.ts';
 import type { Picture } from '../core/marks.ts';
 import { OPEN_RULES, emptySession, reduce, type ResultFile } from '../core/session.ts';
+import type { Certificate } from '../core/sign/certificate.ts';
 import { picturesIn } from '../core/stamp.ts';
 import type { Doc, Plan } from '../core/types.ts';
 import { startJob, type RunningJob } from '../engines/jobClient.ts';
-import type { OutputFile } from '../engines/protocol.ts';
+import type { JobKey, OutputFile } from '../engines/protocol.ts';
 import { readPicture } from '../engines/userPicture.ts';
 import { view } from '../engines/viewClient.ts';
 import type { ToolDef } from '../shell/toolDef.ts';
@@ -21,6 +22,10 @@ export function useWork() {
   const shown = useRef(new Set<string>());
   const job = useRef<RunningJob | null>(null);
   const pictures = useRef(new Map<string, { blob: Blob; src: string }>());
+
+  /** The certificate that the user opened last. It stays in memory only, until the user leaves the tool. */
+  const signing = useRef<{ certificate: Certificate; key: JobKey } | null>(null);
+  const visit = useRef(0);
 
   const load = useCallback((first: string) => {
     const open = (id: string): void => {
@@ -66,6 +71,8 @@ export function useWork() {
     job.current?.cancel();
     for (const { src } of pictures.current.values()) URL.revokeObjectURL(src);
     pictures.current.clear();
+    signing.current = null;
+    visit.current++;
     const manifest = tool?.logic.manifest;
     rules.current = manifest ? { writesFile: manifest.writesFile, mends: manifest.mends ?? false, accepts: manifest.accepts, maxFiles: manifest.maxFiles, fresh: manifest.editor ? tool.logic.defaults : null } : OPEN_RULES;
     send({ type: 'use-tool', tool: manifest?.id ?? null, options: tool?.logic.defaults ?? {}, view: manifest?.views[0] ?? 'files', rules: rules.current });
@@ -74,8 +81,9 @@ export function useWork() {
   const run = useCallback((plan: Plan, docs: Doc[]) => {
     const files = docs.map(jobFile);
     const needed = [...picturesIn(plan)].flatMap((id) => pictures.current.has(id) ? [{ id, blob: pictures.current.get(id)!.blob }] : []);
+    const keys = plan.kind === 'certify' && signing.current ? [signing.current.key] : [];
     send({ type: 'job', done: 0, total: 1 });
-    const running = startJob({ type: 'run', plan, files, pictures: needed, home: document.baseURI }, (done, total) => send({ type: 'job', done, total }));
+    const running = startJob({ type: 'run', plan, files, pictures: needed, keys, home: document.baseURI }, (done, total) => send({ type: 'job', done, total }));
     job.current = running;
     running.result.then((out) => {
       if (job.current !== running) return;
@@ -101,6 +109,18 @@ export function useWork() {
     return picture;
   }, []);
 
+  /** Opens a certificate file. The key stays here, and the screen gets only what the certificate says. */
+  const openCertificate = useCallback(async (file: Blob, password: string): Promise<Certificate> => {
+    const now = visit.current;
+    const { certificate, chain, key } = await view.openKey(file, password);
+    // The user left the tool in the meantime, so the key must not stay.
+    if (visit.current !== now) throw new Problem('certificate-missing');
+    const id = `k${nextId.current++}`;
+    signing.current = { certificate: { ...certificate, id }, key: { id, chain, key } };
+    return signing.current.certificate;
+  }, []);
+  const signer = useCallback((): Certificate | null => signing.current?.certificate ?? null, []);
+
   const cancel = useCallback(() => job.current?.cancel(), []);
   const output = useCallback((id: string) => outputs.current.get(id), []);
 
@@ -118,7 +138,7 @@ export function useWork() {
     }
   }, [session.files, session.result]);
 
-  return { session, send, addFiles, addPicture, unlock, enter, run, cancel, output };
+  return { session, send, addFiles, addPicture, openCertificate, signer, unlock, enter, run, cancel, output };
 }
 
 export type Work = ReturnType<typeof useWork>;

@@ -83,7 +83,7 @@ Source: live capture of ilovepdf.com and smallpdf.com on 2026-12-23. iLovePDF li
 | Redact PDF | Yes | Yes | iL: mark text, search text, mark pages. S: mark areas | Own code + qpdf WASM + PDFium WASM | 4 | Weak |
 | Compare PDF | Yes | No | iL: text differences or content overlay, scroll sync, search, change report download | Own code + PDFium WASM | 3 | Weak |
 | Sign PDF | Yes | Yes | iL: simple signature, only me or several people. S: draw, type or upload, initials, date, text, checkbox | Own drawing pad + @cantoo/pdf-lib + qpdf WASM | 2 | Weak |
-| Certificate signature | Pro | No | iL: "Digital Signature" | @signpdf/signpdf + node-forge | 4 | Not started |
+| Certificate signature | Pro | No | iL: "Digital Signature" | Own code + WebCrypto (signs) + node-forge (opens certificate files) + qpdf WASM | 4 | Weak |
 | Request signatures | Yes | Yes | iL: several people, by email. S: moved to Sign.com | Own code, by file exchange | 5 | Not started |
 
 ## General
@@ -248,17 +248,26 @@ Phase 1 was tested on 2026-12-23, Phases 2 and 3 on 2026-12-24, and Phase 4 on 2
 
 **Sign**
 
-68. A signature is a picture on the page, the same as on paper. It is not a certificate and does not prove who signed or that the file did not change. The tool says so. Certificate signatures come in Phase 4.
+68. A signature is a picture on the page, the same as on paper. It is not a certificate and does not prove who signed or that the file did not change. The tool says so. Use "Certificate signature" for that.
+
+**Certificate signature**
+
+69. The certificate must be a file that ends with .p12 or .pfx. A certificate on a smart card or USB key, or in the certificate store of the system, cannot be used, because a web page cannot reach it.
+70. The time in the signature comes from the clock of your device. There is no trusted time stamp, and the tool does not ask if a certificate was withdrawn, because both need an online service.
+71. A certificate that you make here shows that nobody changed the file after you signed. It does not prove your name. PDF readers show a warning until a person decides to trust it. They do the same for each certificate authority that they do not know.
+72. Signatures that are already in the file stay valid. A file with a password or with damage must be written again before it can be signed, so the tool refuses it when it already has a signature. All other tools write a new file, and a signature in the original no longer counts there.
+73. The tool counts the signatures of a file, but it does not check them. It respects a signature that forbids later changes. It does not read special wishes of a signature field, such as a fixed reason or a list of fields to lock.
+74. A visible signature can break the rules of PDF/A, because its font may not be part of the file. Turn off "Show the signature on a page" for a PDF/A file.
+75. OpenSSL confirms the signatures in the tests, with RSA keys and with the elliptic curves P-256, P-384 and P-521. They were not opened in Adobe Reader.
 
 **Browsers and languages**
 
-69. The app is tested in current versions of Chromium, Firefox and WebKit, the engine of Safari. Browsers that are more than about two years old may fail. Images, Scan, PDF to Word, PDF to PowerPoint, Cancel and printing were not run in WebKit, because its Windows build lacks a function that Safari has. Nothing was tested on a real iPhone or Mac.
-70. The Chinese screen text uses the font of the device.
-71. The size of a file is limited by the memory of the browser. On a desktop PC, a PDF of 990 MB with 660 pages opened in 1.4 seconds and was rotated in 32 seconds. Phones have much less memory and were not measured.
+76. The app is tested in current versions of Chromium, Firefox and WebKit, the engine of Safari. Browsers that are more than about two years old may fail. Images, Scan, PDF to Word, PDF to PowerPoint, Redact, Edit text, Cancel and printing were not run in WebKit, because its Windows build lacks a function that Safari has. Nothing was tested on a real iPhone or Mac.
+77. The Chinese screen text uses the font of the device.
+78. The size of a file is limited by the memory of the browser. On a desktop PC, a PDF of 990 MB with 660 pages opened in 1.4 seconds and was rotated in 32 seconds. Phones have much less memory and were not measured.
 
 ## Limits that we expect in later phases
 
 Each one is measured in its phase and then moves to the section above.
 
-1. **Certificate signature** has no trusted timestamp, because a timestamp needs an online service.
-2. **Request signatures** works by file. You send the prepared PDF yourself, the other person signs it in OwnPDF, and sends it back.
+1. **Request signatures** works by file. You send the prepared PDF yourself, the other person signs it in OwnPDF, and sends it back.

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
-import { drawnMark, placeMark, placePicture, placeSignature, stopTyping, type EditState, type Signature } from '../../core/editing.ts';
+import { drawnMark, placeMark, placePicture, placeSignature, stopTyping, type EditState } from '../../core/editing.ts';
 import {
-  LINE_HEIGHT, changeMark, copyMark, moveBox, redo, removeMark, replaceMark, resizeMark, selectMark, selectedMark, undo, type Mark, type NewMark, type TextMark, type Unit,
+  LINE_HEIGHT, changeMark, copyMark, moveBox, redo, removeMark, replaceMark, resizeMark, selectMark, selectedMark, undo, type Mark, type NewMark, type Signature, type TextMark, type Unit,
 } from '../../core/marks.ts';
 import type { MarkTool } from '../../core/tool.ts';
 import { EDITOR_WORDS } from '../../i18n/editor.ts';

@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { expect, test as base, type Page } from '@playwright/test';
 import { unzipSync } from 'fflate';
-import { FILES, IMAGES } from '../fixtures/make.ts';
+import { KEY_PASSWORD } from '../fixtures/certificates.ts';
+import { CERTIFICATES, FILES, IMAGES } from '../fixtures/make.ts';
 
 export { expect };
 export const pdf = (name: string) => join(FILES, `${name}.pdf`);
@@ -51,6 +52,14 @@ export class App {
   /** Skips a test that makes pictures. Safari can do that, but the WebKit build for Windows cannot. */
   async needsPictures(): Promise<void> {
     base.skip(!(await this.page.evaluate(() => 'OffscreenCanvas' in window)), 'This browser build has no OffscreenCanvas');
+  }
+  /** Opens one of the test certificates in the tool that signs with them. */
+  async chooseCertificate(name: string, password = KEY_PASSWORD): Promise<void> {
+    await this.button(/^Choose (a certificate|another one)$/).click();
+    const dialog = this.page.getByRole('dialog', { name: 'Your certificate' });
+    await dialog.locator('input[type=file]').setInputFiles(join(CERTIFICATES, `${name}.p12`));
+    await dialog.getByLabel('Password of the certificate').fill(password);
+    await dialog.getByRole('button', { name: 'Use this certificate' }).click();
   }
   /** Leaves a result and closes all files. */
   async startAgain(): Promise<void> {

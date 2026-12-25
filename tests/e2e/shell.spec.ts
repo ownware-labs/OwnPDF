@@ -166,7 +166,7 @@ test('phone: the tools of the editor fit, and a finger can draw', async ({ app }
   await expectSound((await app.file()).bytes);
 });
 
-const PHASE_4 = ['redact', 'edit-text'];
+const PHASE_4 = ['redact', 'edit-text', 'sign-certificate'];
 const PHASE_3 = ['ocr', 'repair', 'scan', 'compare', 'word-to-pdf', 'any-to-pdf', 'pdf-to-word', 'pdf-to-excel', 'pdf-to-powerpoint', 'pdf-to-text', 'pdf-to-markdown', 'pdf-to-pdfa'];
 
 test('phone: no sideways scrolling, in every language', async ({ app }) => {
@@ -260,6 +260,29 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await page.keyboard.press('Escape');
     await expect(page.getByText('Some words have another font')).toBeVisible({ timeout: 15_000 });
     await scan('changed text');
+  });
+
+  test(`accessibility rules hold in the certificate tool in ${colorScheme} mode`, async ({ app }) => {
+    const { page } = app;
+    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+    const scan = async (name: string) => {
+      const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+      expect.soft(violations.map((found) => `${name}: ${found.id} ${found.nodes.map((node) => node.html.slice(0, 160)).slice(0, 3).join(', ')}`)).toEqual([]);
+    };
+    await app.open('sign-certificate', pdf('to-sign'));
+    await app.button('Choose a certificate').click();
+    const dialog = page.getByRole('dialog');
+    await scan('open a certificate');
+    await dialog.getByLabel('Make my own').check();
+    await scan('make a certificate');
+    await dialog.getByRole('button', { name: 'Close' }).click();
+    await app.chooseCertificate('rsa');
+    await scan('a field of the file');
+    await page.getByLabel('Where to sign').selectOption({ label: 'A new place' });
+    await app.button('Place it on this page').click();
+    await scan('a new place');
+    await app.button('Choose another one').click();
+    await scan('the last certificate again');
   });
 
   test(`accessibility rules hold in the conversion tools in ${colorScheme} mode`, async ({ app }) => {

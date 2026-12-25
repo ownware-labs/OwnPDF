@@ -19,7 +19,7 @@ export function usePreview(doc: Doc, page: number, edits: BlockEdit[], isBusy: b
   const [pictures, setPictures] = useState<PagePicture[]>([]);
   const tell = useEffectEvent(onSaid);
   const wanted = JSON.stringify(edits);
-  const start = useEffectEvent(() => startJob({ type: 'run', plan: planPreview(doc.id, page, edits), files: [jobFile(doc)], pictures: [], home: document.baseURI }, () => undefined));
+  const start = useEffectEvent(() => startJob({ type: 'run', plan: planPreview(doc.id, page, edits), files: [jobFile(doc)], pictures: [], keys: [], home: document.baseURI }, () => undefined));
   useEffect(() => {
     if (isBusy) return;
     const now = JSON.parse(wanted) as BlockEdit[];

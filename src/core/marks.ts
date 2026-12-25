@@ -19,6 +19,11 @@ export interface TextMark extends Place {
 }
 /** A picture that the user chose. "asset" names its file for the job, and "src" shows it on the screen. */
 export interface Picture { asset: string; src: string; width: number; height: number }
+/** A signature as somebody drew, typed or photographed it. */
+export type Signature =
+  | { kind: 'ink'; strokes: Unit[][]; width: number; height: number; color: string }
+  | { kind: 'text'; text: string; font: FontName; color: string }
+  | { kind: 'picture'; picture: Picture };
 /** "asset" names a picture that the job gets as a file. "src" shows it on the screen. */
 export interface PictureMark extends Place { kind: 'picture'; asset: string; src: string; opacity: number; angle: number; multiply: boolean }
 export interface ShapeMark extends Place { kind: 'shape'; shape: ShapeName; color: string; line: number; fill: string | null; opacity: number; from: Unit; to: Unit }

@@ -12,12 +12,12 @@ You open OwnPDF in a browser, but there is no server behind it. Your files are r
 | Improve | Compress, also to a size that you choose, make scanned text searchable (OCR), repair damaged files |
 | Edit | Change the text of a page, add text, pictures, shapes, drawing, highlight, comments, page numbers, watermark |
 | Forms | Fill in, create, flatten |
-| Protect and sign | Set a password, remove a password that you know, redact private content, sign by drawing, typing or with a picture, compare two files |
+| Protect and sign | Set a password, remove a password that you know, redact private content, sign by drawing, typing or with a picture, sign with a certificate, compare two files |
 | Turn into PDF | Images, Word, Excel, PowerPoint, OpenDocument, RTF, text, CSV, saved web pages, EPUB books, ZIP files, and paper with the camera |
 | Turn PDF into | Word, Excel, PowerPoint, text, Markdown, PDF/A, JPG or PNG, or save the pictures inside it |
 | Read | View, search and print |
 
-More tools are planned: certificate signatures, saved workflows and others. [docs/FEATURES.md](docs/FEATURES.md) lists every feature, its status and its known limits.
+More tools are planned: saved workflows and signature requests by file. [docs/FEATURES.md](docs/FEATURES.md) lists every feature, its status and its known limits.
 
 The screen is available in English, Bahasa Malaysia and Simplified Chinese, in light and dark colors, on computers and phones.
 

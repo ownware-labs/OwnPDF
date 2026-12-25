@@ -4,6 +4,7 @@ import { hasPages } from '../core/fileKinds.ts';
 import type { Mark, Picture } from '../core/marks.ts';
 import { matScale } from '../core/scale.ts';
 import { pickFieldProblem, pickFieldText, sessionDocs } from '../core/session.ts';
+import type { Certificate } from '../core/sign/certificate.ts';
 import { countOutputs, defaultName, firstName, makePlan, type Lang } from '../core/tool.ts';
 import type { Words } from '../i18n/words.ts';
 import { TextField } from '../shell/fields.tsx';
@@ -15,11 +16,12 @@ import { FilesMat, PagesMat } from './MatTiles.tsx';
 import type { Work } from './useWork.ts';
 
 const CameraDialog = lazy(() => import('./CameraDialog.tsx'));
+const CertificateDialog = lazy(() => import('./CertificateDialog.tsx'));
 const EditorView = lazy(() => import('./editor/EditorView.tsx'));
 /** Things that the user simply has not done yet. They are hints and not errors. */
 const QUIET = new Set([
   'nothing-turned', 'nothing-changed', 'pick-pages', 'no-cuts', 'one-more-file', 'files-opening', 'no-files', 'files-need-attention', 'password-missing', 'owner-missing', 'limits-missing', 'not-protected',
-  'write-text', 'pick-picture', 'nothing-added', 'nothing-cropped', 'reading-fields', 'nothing-filled', 'comparing', 'no-changes', 'nothing-marked', 'no-text-changed',
+  'write-text', 'pick-picture', 'nothing-added', 'nothing-cropped', 'reading-fields', 'nothing-filled', 'comparing', 'no-changes', 'nothing-marked', 'no-text-changed', 'certificate-missing', 'signature-place',
 ]);
 const NO_MARKS: ReadonlyMap<string, Mark[]> = new Map();
 
@@ -62,6 +64,7 @@ export function ToolPage({ t, lang, tool, work, phone, over, onChoose }: { t: Wo
   useEffect(() => heading.current?.querySelector('h1')?.focus({ preventScroll: true }), [manifest.id]);
 
   const [filming, setFilming] = useState(false);
+  const [certify, setCertify] = useState<{ done: (certificate: Certificate) => void } | null>(null);
   const onCamera = manifest.camera ? () => setFilming(true) : null;
   const waiting = files.filter((file) => file.status === 'problem').length;
   const opening = files.some((file) => file.status === 'opening');
@@ -78,6 +81,7 @@ export function ToolPage({ t, lang, tool, work, phone, over, onChoose }: { t: Wo
   const pickPicture = (done: (picture: Picture) => void) => choosePicture((file) => {
     work.addPicture(file).then(done, (error: unknown) => send({ type: 'job-failed', code: error instanceof Problem ? error.code : 'job-failed', detail: file.name }));
   });
+  const pickCertificate = (done: (certificate: Certificate) => void) => setCertify({ done });
   const act = (name: PageAct) => {
     if (name === 'all' || name === 'none') send({ type: 'pick-all', on: name === 'all' });
     else if (name === 'earlier' || name === 'later') send({ type: 'shift-picked', by: name === 'earlier' ? -1 : 1 });
@@ -90,13 +94,18 @@ export function ToolPage({ t, lang, tool, work, phone, over, onChoose }: { t: Wo
       <ToolHead t={t} title={w.name} count={count} views={manifest.views} view={session.view} canSort={!manifest.editor && (manifest.pageMode === 'arrange' || manifest.pageMode === 'order') && docs.length > 1} addLabel={manifest.maxFiles === 1 ? t.replaceFile : t.addFiles}
         busy={session.job !== null} onView={(next) => send({ type: 'view', view: next })} onSort={() => send({ type: 'sort' })} onAdd={onChoose} onCamera={onCamera} />
       {filming && <Suspense fallback={null}><CameraDialog t={t} first={files.length + 1} onPhoto={(photo) => work.addFiles([photo])} onClose={() => setFilming(false)} /></Suspense>}
+      {certify && (
+        <Suspense fallback={null}>
+          <CertificateDialog t={t} lang={lang} last={work.signer()} onOpen={work.openCertificate} onClose={() => setCertify(null)} onDone={(certificate) => { certify.done(certificate); setCertify(null); }} />
+        </Suspense>
+      )}
       {session.notice && <p className="note" role="status">{session.notice === 'archive-skipped' ? t.archiveSkipped : manifest.maxFiles === 1 ? t.oneFileOnly : t.twoFilesOnly}</p>}
       {!files.length ? <StartMat t={t} title={w.start} over={over} onChoose={onChoose} onCamera={onCamera} /> : (
         <div className="work">
           <div className="desk">
             {pages && items.length > 0 && (manifest.pageMode === 'arrange' || manifest.pageMode === 'pick') && <PageBar t={t} picked={counts.picked} arrange={manifest.pageMode === 'arrange'} onAct={act} />}
             {manifest.editor && docs.length >= (manifest.minFiles ?? 1) ? (
-              <div inert={session.job !== null}><Suspense fallback={<p role="status">{t.opening}</p>}><EditorView editor={manifest.editor} lang={lang} docs={docs} options={options} set={set} send={send} pickPicture={pickPicture} /></Suspense></div>
+              <div inert={session.job !== null}><Suspense fallback={<p role="status">{t.opening}</p>}><EditorView editor={manifest.editor} lang={lang} docs={docs} options={options} set={set} send={send} pickPicture={pickPicture} signer={work.signer} /></Suspense></div>
             ) : <View t={t} manifest={manifest} work={work} docs={docs} marks={marks} drawn={drawn} phone={phone} over={over} />}
           </div>
           <SidePanel t={t} action={w.action(counts)} disabled={!plan || pickProblem !== null} job={session.job} isError={session.failure !== null || Boolean(shown && !QUIET.has(shown.code))}
@@ -105,7 +114,7 @@ export function ToolPage({ t, lang, tool, work, phone, over, onChoose }: { t: Wo
             {manifest.pageMode === 'pick' && (
               <TextField label={t.whichPages} value={pickFieldText(session)} hint={t.pagesHint} error={pickProblem && t.problem[pickProblem.code].title} onChange={(value) => send({ type: 'pick-text', text: value })} />
             )}
-            {Panel && <Panel options={options} set={set} lang={lang} docs={docs} send={send} pickPicture={pickPicture} />}
+            {Panel && <Panel options={options} set={set} lang={lang} docs={docs} send={send} pickPicture={pickPicture} pickCertificate={pickCertificate} />}
             {manifest.nameable && outputs <= 1 && docs.length > 0 && <TextField label={t.fileName} value={outName ?? firstName(plan) ?? defaultName(docs, w.suffix)} onChange={(name) => send({ type: 'name', name })} />}
           </SidePanel>
         </div>

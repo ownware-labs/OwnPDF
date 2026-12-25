@@ -1,6 +1,7 @@
 import { expectSound, tags } from '../check.ts';
 import { USER_PASSWORD } from '../fixtures/make.ts';
 import { App, expect, pdf, test } from './app.ts';
+import { signaturesOf } from '../signatures.ts';
 import { expectOffice } from './officeFiles.ts';
 
 /** Every tool with every kind of sample. The network is off and every new PDF must pass "qpdf --check". */
@@ -108,17 +109,35 @@ const JOBS: Record<string, (app: App, pages: number) => Promise<number[]>> = {
     await app.run('Save the changes');
     return [pages];
   },
+  async 'sign-certificate'(app, pages) {
+    // The tool remembers the certificate from one file to the next.
+    if (await app.button('Choose a certificate').isVisible()) await app.chooseCertificate('rsa');
+    await app.button('Place it on this page').click();
+    await app.run('Sign the file');
+    return [pages];
+  },
+};
+/** What some tools promise beyond a sound file. */
+const PROMISES: Record<string, (bytes: Uint8Array) => Promise<void>> = {
+  async 'sign-certificate'(bytes) {
+    expect((await signaturesOf(bytes)).map(({ name, whole }) => [name, whole])).toEqual([['Aminah Yusof', true]]);
+  },
 };
 
 for (const [tool, job] of Object.entries(JOBS)) {
   test(`${tool} works with every sample`, async ({ app }) => {
+    // One test opens eleven files. WebKit on Windows needs about four seconds for each.
+    test.setTimeout(100_000);
     for (const [sample, pages] of SAMPLES) {
       await test.step(sample, async () => {
         await open(app, tool, sample);
         const expected = await job(app, pages);
         if (!expected.length) return;
         const files = expected.length === 1 ? [(await app.file()).bytes] : Object.values((await app.zip()).files);
-        for (const [i, bytes] of files.entries()) expect((await expectSound(bytes)).text).toHaveLength(expected[i]!);
+        for (const [i, bytes] of files.entries()) {
+          expect((await expectSound(bytes)).text).toHaveLength(expected[i]!);
+          await PROMISES[tool]?.(bytes);
+        }
         await app.startAgain();
       });
     }

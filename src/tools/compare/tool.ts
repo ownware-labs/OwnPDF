@@ -4,7 +4,7 @@ import { pdfName, type ToolLogic } from '../../core/tool.ts';
 
 export const compare: ToolLogic<CompareOptions> = {
   manifest: {
-    id: 'compare', category: 'protect', order: 5, accepts: ['pdf'], minFiles: 2, maxFiles: 2, views: ['files'], pageMode: 'order', writesFile: true, nameable: true, editor: { kind: 'compare' },
+    id: 'compare', category: 'protect', order: 6, accepts: ['pdf'], minFiles: 2, maxFiles: 2, views: ['files'], pageMode: 'order', writesFile: true, nameable: true, editor: { kind: 'compare' },
   },
   defaults: COMPARE_DEFAULTS,
   plan(input) {

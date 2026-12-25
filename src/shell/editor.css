@@ -74,6 +74,18 @@
 .whole .handle.tl,.whole .handle.t,.whole .handle.tr{margin-top:0}.whole .handle.bl,.whole .handle.b,.whole .handle.br{margin-top:-24px}
 .whole .handle.tl,.whole .handle.l,.whole .handle.bl{margin-left:0}.whole .handle.tr,.whole .handle.r,.whole .handle.br{margin-left:-24px}
 
+.seal-frame{scroll-margin:24px}
+.seal-frame,.sign-field{position:absolute;outline:1.5px dashed #0A6B50;outline-offset:0}
+.seal-frame.free{cursor:move;touch-action:none;background:rgba(63,165,131,.08)}
+.stage .seal-frame:focus-visible{outline:2.5px solid #0A4B39}
+.sign-field{margin:0;padding:0;border:0;border-radius:0;background:rgba(242,196,61,.35);cursor:pointer}
+.sign-field:hover{background:rgba(242,196,61,.55)}
+.stage .sign-field:focus-visible{outline:3px solid #0A4B39}
+.certificate{padding:12px 14px;border:1px solid var(--line);border-left:5px solid #3FA583;border-radius:6px;overflow-wrap:anywhere}
+.file-field{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;position:relative}
+.file-field .plain{display:inline-flex;align-items:center;margin:0;cursor:pointer}
+.file-field:focus-within .plain{outline:3px solid var(--link);outline-offset:2px}
+
 .answer{position:absolute;margin:0;border:1.5px solid #17614C;border-radius:2px;background:#EEF8F3;color:#14261F;padding:0 3px;font-family:Helvetica,Arial,"Noto Sans SC","Microsoft YaHei",sans-serif;line-height:1.2;color-scheme:light}
 textarea.answer{resize:none;padding:3px}
 .answer[type=checkbox],.answer[type=radio]{accent-color:#17614C}

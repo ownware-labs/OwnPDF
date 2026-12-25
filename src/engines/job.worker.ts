@@ -25,7 +25,7 @@ import { zipFiles } from './zip.ts';
 const send = (reply: JobReply) => self.postMessage(reply);
 const progress = (done: number, total: number) => send({ type: 'progress', done, total });
 
-function carryOut({ plan, files, pictures, home }: Extract<JobRequest, { type: 'run' }>, report: JobReport): Promise<OutputFile[]> {
+function carryOut({ plan, files, pictures, keys, home }: Extract<JobRequest, { type: 'run' }>, report: JobReport): Promise<OutputFile[]> {
   switch (plan.kind) {
     case 'assemble': return assemble(plan, files, report);
     case 'split-by-size': return splitSize(plan, files, report);
@@ -44,6 +44,7 @@ function carryOut({ plan, files, pictures, home }: Extract<JobRequest, { type: '
     case 'archive': return writeArchive(plan, files, report);
     case 'edit-text': return editTexts(plan, files, report);
     case 'redact': return redactFiles(plan, files, report);
+    case 'certify': return import('./sign.ts').then(({ signFiles }) => signFiles(plan, files, keys, pictures, report));
     case 'repair': return repair(plan, files, report);
     case 'compare': return writeReport(plan, files, report);
     case 'scan': return scanPhotos(plan, files, report);

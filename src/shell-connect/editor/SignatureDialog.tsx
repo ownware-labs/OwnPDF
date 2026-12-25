@@ -1,6 +1,5 @@
 import { useEffect, useId, useRef, useState, type PointerEvent } from 'react';
-import type { Signature } from '../../core/editing.ts';
-import { boxAround, fitText, thinOut, type FontName, type InkMark, type Mark, type Picture, type Unit } from '../../core/marks.ts';
+import { boxAround, fitText, thinOut, type FontName, type InkMark, type Mark, type Picture, type Signature, type Unit } from '../../core/marks.ts';
 import type { Lang } from '../../core/tool.ts';
 import { EDITOR_WORDS } from '../../i18n/editor.ts';
 import { MARK_WORDS } from '../../i18n/marks.ts';

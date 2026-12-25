@@ -14,7 +14,7 @@ export const CATEGORIES = ['organize', 'improve', 'to-pdf', 'from-pdf', 'edit', 
 export type Category = (typeof CATEGORIES)[number];
 
 export type MarkTool = 'text' | 'words' | 'picture' | ShapeName | 'draw' | 'note' | 'signature' | 'initials' | 'date' | 'field-text' | 'field-check' | 'field-radio' | 'field-choice';
-export type Editor = { kind: 'marks'; tools: MarkTool[] } | { kind: 'text' } | { kind: 'redact' } | { kind: 'crop' } | { kind: 'form' } | { kind: 'compare' };
+export type Editor = { kind: 'marks'; tools: MarkTool[] } | { kind: 'text' } | { kind: 'redact' } | { kind: 'crop' } | { kind: 'form' } | { kind: 'compare' } | { kind: 'seal' };
 
 export interface Manifest {
   id: string;

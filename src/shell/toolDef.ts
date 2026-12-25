@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react';
 import type { Picture } from '../core/marks.ts';
 import type { Action } from '../core/session.ts';
+import type { Certificate } from '../core/sign/certificate.ts';
 import type { Lang, ToolLogic, ToolWords } from '../core/tool.ts';
 import type { Doc } from '../core/types.ts';
 
@@ -14,6 +15,8 @@ export interface PanelProps<O extends object> {
   send: (action: Action) => void;
   /** Asks the user for a picture file. The function runs only when a picture was chosen and could be read. */
   pickPicture: (done: (picture: Picture) => void) => void;
+  /** Asks the user for a certificate and its password. */
+  pickCertificate: (done: (certificate: Certificate) => void) => void;
 }
 
 export interface ToolDef {
