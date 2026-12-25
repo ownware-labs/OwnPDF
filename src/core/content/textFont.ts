@@ -46,7 +46,8 @@ function readLarge(objects: PdfObjects, font: Dict): TextFont | null {
   if (!inner || !map || isVertical(objects, font['/Encoding'])) return null;
   const [widths, usual, copy] = [largeWidths(objects, inner), objects.number(inner['/DW']) ?? 1000, copyMap(objects, font)];
   const letters = (bytes: string) => copy?.letters(numberOf(bytes)) ?? null;
-  const codes = (copy?.written() ?? []).flatMap((code) => [String.fromCharCode(code & 255), pair(code)].filter((bytes) => numberOf(bytes) === code && map.cut(bytes).length === 1 && map.cut(bytes)[0] === bytes));
+  // Most of these fonts use two bytes for each letter. One byte alone is then only half a letter.
+  const codes = (copy?.written() ?? []).flatMap((code) => [pair(code), String.fromCharCode(code & 255)].find((bytes) => numberOf(bytes) === code && map.cut(bytes).length === 1) ?? []);
   const width = (bytes: string) => (widths.get(map.character(numberOf(bytes)) ?? 0) ?? usual) / 1000;
   return { cut: map.cut, width, letters, top: TOP, bottom: BOTTOM, bytes: reverse(codes, letters, () => true) };
 }

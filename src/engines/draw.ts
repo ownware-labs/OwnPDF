@@ -12,6 +12,8 @@ import type { JobPicture } from './protocol.ts';
 /** Draws marks into a new PDF with one page for each page that has marks. qpdf then lays it over or under the original. */
 
 const paint = (color: string) => rgb(...rgbParts(color));
+/** The bundled fonts have no slanted letters, so the letters lean by this many degrees. */
+const SLANT = 12;
 const DARK = rgb(0.08, 0.15, 0.12);
 
 async function drawText(page: PDFPage, mark: TextMark, fonts: Fonts): Promise<void> {
@@ -28,7 +30,7 @@ async function drawText(page: PDFPage, mark: TextMark, fonts: Fonts): Promise<vo
     for (const [n, run] of runs.entries()) {
       page.drawText(run.text, {
         x: cx + dx * Math.cos(turn) - dy * Math.sin(turn), y: cy + dx * Math.sin(turn) + dy * Math.cos(turn),
-        size: mark.size, font: run.font, color: paint(mark.color), opacity: mark.opacity, rotate: degrees(mark.angle),
+        size: mark.size, font: run.font, color: paint(mark.color), opacity: mark.opacity, rotate: degrees(mark.angle), ...(mark.italic && { ySkew: degrees(SLANT) }),
       });
       dx += widths[n]!;
     }

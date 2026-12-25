@@ -36,7 +36,7 @@ export function watermarkMarks(doc: Doc, options: WatermarkOptions): NewMark[] {
 }
 
 export const watermark: ToolLogic<WatermarkOptions> = {
-  manifest: { id: 'watermark', category: 'edit', order: 6, accepts: ['pdf'], maxFiles: null, views: ['pages', 'files'], pageMode: 'show', writesFile: true, nameable: true },
+  manifest: { id: 'watermark', category: 'edit', order: 7, accepts: ['pdf'], maxFiles: null, views: ['pages', 'files'], pageMode: 'show', writesFile: true, nameable: true },
   defaults: { kind: 'text', text: '', font: 'sans', bold: true, size: 60, color: '#b3261e', picture: null, share: 40, spot: 'mc', everywhere: false, strength: 25, angle: 45, range: '', under: false },
   preview: (docs, options) => previewOf(docs, (doc) => watermarkMarks(doc, options)),
   plan: (input) => stampEach(input, input.options.under, (doc) => watermarkMarks(doc, input.options)),

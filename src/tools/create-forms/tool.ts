@@ -3,7 +3,7 @@ import type { ToolLogic } from '../../core/tool.ts';
 
 export const createForms: ToolLogic<EditState> = {
   manifest: {
-    id: 'create-forms', category: 'edit', order: 4, accepts: ['pdf'], maxFiles: 1, views: ['pages'], pageMode: 'show', writesFile: true, nameable: true,
+    id: 'create-forms', category: 'edit', order: 5, accepts: ['pdf'], maxFiles: 1, views: ['pages'], pageMode: 'show', writesFile: true, nameable: true,
     editor: { kind: 'marks', tools: ['field-text', 'field-check', 'field-radio', 'field-choice', 'text', 'line'] },
   },
   defaults: newEditState(),

@@ -71,7 +71,7 @@ Source: live capture of ilovepdf.com and smallpdf.com on 2026-12-23. iLovePDF li
 | Fill forms | Yes | Yes | iL: Fill Form mode. S: panel not opened | PDFium WASM + @cantoo/pdf-lib | 2 | Weak |
 | Create forms | Yes | No | iL: add text field, checkbox, multiple choice, list. Automatic field detection is Pro | @cantoo/pdf-lib + qpdf WASM | 2 | Weak |
 | Flatten PDF | No | Yes | S: lock annotations, or turn every page into an image | qpdf WASM, or PDFium WASM + @jsquash/jpeg | 2 | Weak |
-| Edit existing text | Pro | Pro | A separate "Edit" mode on both sites | PDFium WASM | 4 | Not started |
+| Edit existing text | Pro | Pro | A separate "Edit" mode on both sites. Ours: write in the page, move, delete, size, color, font | Own code + qpdf WASM + PDFium WASM | 4 | Weak |
 | PDF reader | No | Yes | S: view, print | pdf.js | 1 | Weak |
 
 ## Security and signing
@@ -80,7 +80,7 @@ Source: live capture of ilovepdf.com and smallpdf.com on 2026-12-23. iLovePDF li
 | --- | --- | --- | --- | --- | --- | --- |
 | Protect PDF | Yes | Yes | iL: password, repeat password. S: same, 128-bit AES. Ours: 256-bit AES plus permissions | qpdf WASM | 2 | Weak |
 | Unlock PDF | Yes | Yes | Panel not opened. Ours always asks for the password | qpdf WASM | 2 | Done |
-| Redact PDF | Yes | Yes | iL: mark text, search text, mark pages. S: mark areas | PDFium WASM (`EPDFPage_ApplyRedactions`) | 4 | Not started |
+| Redact PDF | Yes | Yes | iL: mark text, search text, mark pages. S: mark areas | Own code + qpdf WASM + PDFium WASM | 4 | Weak |
 | Compare PDF | Yes | No | iL: text differences or content overlay, scroll sync, search, change report download | Own code + PDFium WASM | 3 | Weak |
 | Sign PDF | Yes | Yes | iL: simple signature, only me or several people. S: draw, type or upload, initials, date, text, checkbox | Own drawing pad + @cantoo/pdf-lib + qpdf WASM | 2 | Weak |
 | Certificate signature | Pro | No | iL: "Digital Signature" | @signpdf/signpdf + node-forge | 4 | Not started |
@@ -111,7 +111,7 @@ OCR is included. It runs on the user's machine and only reads characters from a 
 
 ## Limits of the finished tools
 
-Phase 1 was tested on 2026-12-23, and Phases 2 and 3 on 2026-12-24. "Weak" in the tables means that one of these limits applies.
+Phase 1 was tested on 2026-12-23, Phases 2 and 3 on 2026-12-24, and Phase 4 on 2026-12-25. "Weak" in the tables means that one of these limits applies.
 
 **All tools that write a PDF**
 
@@ -196,7 +196,7 @@ Phase 1 was tested on 2026-12-23, and Phases 2 and 3 on 2026-12-24. "Weak" in th
 
 **Crop**
 
-43. The part outside the frame is hidden, but it stays inside the file, as on the sites that we compared. The tool says so. Crop is not a way to remove private content. Redaction comes in Phase 4.
+43. The part outside the frame is hidden, but it stays inside the file, as on the sites that we compared. The tool says so. Crop is not a way to remove private content. Use Redact for that.
 
 **Compress**
 
@@ -208,42 +208,57 @@ Phase 1 was tested on 2026-12-23, and Phases 2 and 3 on 2026-12-24. "Weak" in th
 
 47. The bundled fonts have Latin, Greek, Cyrillic, Chinese and Japanese letters. Text in Korean, Thai, Arabic, Hebrew, Hindi and other scripts, and emoji, is refused, and the message names the missing letter. In the fonts "Plain", "Book" and "Typewriter", a line with letters outside Western Europe, such as Polish, Turkish or Greek, is written in one plain font.
 48. Highlight draws a rectangle. It does not follow the lines of the text.
-49. New marks lie on top of the page. Text that is already in the PDF cannot be changed. That comes in Phase 4.
+49. New marks lie on top of the page. To change text that is already in the PDF, use "Edit text".
 50. A mark cannot be changed any more after the file is saved and opened again.
 51. A page that is cropped keeps the content outside its visible part in the file, but after these tools that content no longer appears when somebody makes the visible part larger again.
 
+**Edit text**
+
+52. A click on a text opens its whole paragraph, and the lines break again while you write. The rest of the page stays where it is, so a longer paragraph can cover what is below it. The tool makes no new hyphens.
+53. Text in scans and pictures, and text that stands at an angle on the page, cannot be changed. Some older Chinese, Japanese and Korean files need a public table that the app does not have. Their text cannot be changed either, and the message says so.
+54. A PDF often holds only the letters that it uses. A word with a letter that its font does not have is written with a similar bundled font, and the result page names the word.
+55. Links and comments do not move with the text. A changed paragraph loses its mark for screen readers.
+56. A deleted text is gone from the page, but this tool does not search the rest of the file for it. Use Redact for private content.
+
+**Redact**
+
+57. Text, pictures and lines below a marked area are deleted from the file, and the tool reads the new file to check this before it gives it to you. The same text on another page, or beside the marked area, stays. Use the search to mark every place.
+58. The box shows how long the removed text was. The list of letters inside a font can show which letters the document used.
+59. Comments, hidden text, attached files, scripts, the document information and the marks for screen readers are always taken out, and so are links that touch a marked area. Answers in a form become part of the page. Bookmarks go too, unless you keep them. Data that a camera wrote into a photo stays when no marked area touches the photo.
+60. A page becomes one picture when a marked area lies on something that cannot be cut, such as a repeated pattern or a slanted line. The result page names these pages. Their other text stays searchable below the picture.
+61. The search cannot read scans. Use "Make text searchable" first, or mark the area by hand. Check a scan with your own eyes, because the text recognition can miss a word.
+
 **Fill in a form**
 
-52. One answer uses one font. An answer that mixes Chinese with letters such as Polish or Turkish is refused. Calculations and checks that a form runs in Adobe Reader do not run here. Forms that exist only in the old XFA format have no fields that the tool can find. Signature fields and buttons are left out.
-53. On a phone, zoom in to reach small fields.
+62. One answer uses one font. An answer that mixes Chinese with letters such as Polish or Turkish is refused. Calculations and checks that a form runs in Adobe Reader do not run here. Forms that exist only in the old XFA format have no fields that the tool can find. Signature fields and buttons are left out.
+63. On a phone, zoom in to reach small fields.
 
 **Create a form**
 
-54. There are text fields, check boxes, "choose one" groups and lists. Fields that are already in the file stay, but the tool does not change them.
+64. There are text fields, check boxes, "choose one" groups and lists. Fields that are already in the file stay, but the tool does not change them.
 
 **Flatten**
 
-55. The choice "The whole page" makes one picture of each page. Nobody can select or search the text any more, and links are gone.
-56. The words inside a sticky note are not printed on the page. Only its icon stays. A note without its own icon stays a comment.
+65. The choice "The whole page" makes one picture of each page. Nobody can select or search the text any more, and links are gone.
+66. The words inside a sticky note are not printed on the page. Only its icon stays. A note without its own icon stays a comment.
 
 **Protect**
 
-57. The password to open a file is strong: 256-bit AES. The limits for printing, copying and changing are only a request. Some PDF programs do not respect them.
+67. The password to open a file is strong: 256-bit AES. The limits for printing, copying and changing are only a request. Some PDF programs do not respect them.
 
 **Sign**
 
-58. A signature is a picture on the page, the same as on paper. It is not a certificate and does not prove who signed or that the file did not change. The tool says so. Certificate signatures come in Phase 4.
+68. A signature is a picture on the page, the same as on paper. It is not a certificate and does not prove who signed or that the file did not change. The tool says so. Certificate signatures come in Phase 4.
 
 **Browsers and languages**
 
-59. The app is tested in current versions of Chromium, Firefox and WebKit, the engine of Safari. Browsers that are more than about two years old may fail. Images, Scan, PDF to Word, PDF to PowerPoint, Cancel and printing were not run in WebKit, because its Windows build lacks a function that Safari has. Nothing was tested on a real iPhone or Mac.
-60. The Chinese screen text uses the font of the device.
-61. The size of a file is limited by the memory of the browser. On a desktop PC, a PDF of 990 MB with 660 pages opened in 1.4 seconds and was rotated in 32 seconds. Phones have much less memory and were not measured.
+69. The app is tested in current versions of Chromium, Firefox and WebKit, the engine of Safari. Browsers that are more than about two years old may fail. Images, Scan, PDF to Word, PDF to PowerPoint, Cancel and printing were not run in WebKit, because its Windows build lacks a function that Safari has. Nothing was tested on a real iPhone or Mac.
+70. The Chinese screen text uses the font of the device.
+71. The size of a file is limited by the memory of the browser. On a desktop PC, a PDF of 990 MB with 660 pages opened in 1.4 seconds and was rotated in 32 seconds. Phones have much less memory and were not measured.
 
 ## Limits that we expect in later phases
 
 Each one is measured in its phase and then moves to the section above.
 
-1. **Edit existing text** works one line or text run at a time. Paragraphs do not reflow. An embedded font often lacks new letters, so a bundled font replaces it.
-2. **Certificate signature** has no trusted timestamp, because a timestamp needs an online service.
-3. **Request signatures** works by file. You send the prepared PDF yourself, the other person signs it in OwnPDF, and sends it back.
+1. **Certificate signature** has no trusted timestamp, because a timestamp needs an online service.
+2. **Request signatures** works by file. You send the prepared PDF yourself, the other person signs it in OwnPDF, and sends it back.

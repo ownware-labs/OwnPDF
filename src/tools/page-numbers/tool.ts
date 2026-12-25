@@ -30,7 +30,7 @@ export function numberMarks(doc: Doc, options: NumberOptions): NewMark[] {
 }
 
 export const pageNumbers: ToolLogic<NumberOptions> = {
-  manifest: { id: 'page-numbers', category: 'edit', order: 5, accepts: ['pdf'], maxFiles: null, views: ['pages', 'files'], pageMode: 'show', writesFile: true, nameable: true },
+  manifest: { id: 'page-numbers', category: 'edit', order: 6, accepts: ['pdf'], maxFiles: null, views: ['pages', 'files'], pageMode: 'show', writesFile: true, nameable: true },
   defaults: { spot: 'bc', facing: false, margin: 'medium', format: '{n}', first: 1, range: '', font: 'sans', bold: false, size: 11, color: '#14261f' },
   preview: (docs, options) => previewOf(docs, (doc) => numberMarks(doc, options)),
   plan: (input) => stampEach(input, false, (doc) => numberMarks(doc, input.options)),

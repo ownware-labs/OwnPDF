@@ -9,6 +9,7 @@ import type { OutputFile } from '../engines/protocol.ts';
 import { readPicture } from '../engines/userPicture.ts';
 import { view } from '../engines/viewClient.ts';
 import type { ToolDef } from '../shell/toolDef.ts';
+import { jobFile } from './jobFile.ts';
 
 /** Joins the session state to the workers. The bytes of the files stay in the view client and in outputs. */
 export function useWork() {
@@ -71,7 +72,7 @@ export function useWork() {
   }, []);
 
   const run = useCallback((plan: Plan, docs: Doc[]) => {
-    const files = docs.map((doc) => ({ ...view.source(doc.id)!, id: doc.id, name: doc.name, kind: doc.kind, format: doc.format, guarded: doc.guard !== 'none' }));
+    const files = docs.map(jobFile);
     const needed = [...picturesIn(plan)].flatMap((id) => pictures.current.has(id) ? [{ id, blob: pictures.current.get(id)!.blob }] : []);
     send({ type: 'job', done: 0, total: 1 });
     const running = startJob({ type: 'run', plan, files, pictures: needed, home: document.baseURI }, (done, total) => send({ type: 'job', done, total }));

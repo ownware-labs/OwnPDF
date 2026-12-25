@@ -1,5 +1,5 @@
 import fontkit from '@cantoo/fontkit';
-import { StandardFonts, type PDFDocument, type PDFFont } from '@cantoo/pdf-lib';
+import { PDFDocument, StandardFonts, type PDFFont } from '@cantoo/pdf-lib';
 import caveatUrl from '@expo-google-fonts/caveat/700Bold/Caveat_700Bold.ttf?url';
 import dancingUrl from '@expo-google-fonts/dancing-script/600SemiBold/DancingScript_600SemiBold.ttf?url';
 import maShanUrl from '@expo-google-fonts/ma-shan-zheng/400Regular/MaShanZheng_400Regular.ttf?url';
@@ -107,4 +107,13 @@ export class Fonts {
     }
     throw new Problem('no-letter', missing ?? '');
   }
+}
+
+/** The widths of words, as shares of the letter size. */
+export async function measureWords(words: { text: string; font: FontName; bold: boolean }[]): Promise<number[]> {
+  if (!words.length) return [];
+  const fonts = new Fonts(await PDFDocument.create());
+  const out: number[] = [];
+  for (const { text, font, bold } of words) out.push((await fonts.runs(text, font, bold)).reduce((sum, run) => sum + run.font.widthOfTextAtSize(run.text, 1), 0));
+  return out;
 }

@@ -19,7 +19,7 @@ const EditorView = lazy(() => import('./editor/EditorView.tsx'));
 /** Things that the user simply has not done yet. They are hints and not errors. */
 const QUIET = new Set([
   'nothing-turned', 'nothing-changed', 'pick-pages', 'no-cuts', 'one-more-file', 'files-opening', 'no-files', 'files-need-attention', 'password-missing', 'owner-missing', 'limits-missing', 'not-protected',
-  'write-text', 'pick-picture', 'nothing-added', 'nothing-cropped', 'reading-fields', 'nothing-filled', 'comparing', 'no-changes', 'nothing-marked',
+  'write-text', 'pick-picture', 'nothing-added', 'nothing-cropped', 'reading-fields', 'nothing-filled', 'comparing', 'no-changes', 'nothing-marked', 'no-text-changed',
 ]);
 const NO_MARKS: ReadonlyMap<string, Mark[]> = new Map();
 

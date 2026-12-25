@@ -6,7 +6,7 @@ export interface EditorWords {
   editor: string; tools: Record<MarkTool, string>; undo: string; redo: string; copy: string; remove: string; page: string;
   /** Shown while a tool is ready. */
   place: string; placeWords: string; marked: string; start: string; selected: string; mark: (kind: string, text: string) => string; writeHere: string;
-  line: string; fill: string; fillColor: string; clearWhite: string; note: string; noteHelp: string;
+  line: string; fill: string; fillColor: string; clearWhite: string; removed: string; note: string; noteHelp: string;
   fieldName: string; choices: string; choicesHelp: string; multiline: string; required: string; everyPage: string;
   fieldNames: Record<FieldName, string>; option: string;
   signature: string; initials: string; draw: string; type: string; picture: string; how: string; drawHere: string; yourName: string; clear: string; use: string; again: string; close: string; signPicture: string;
@@ -24,7 +24,7 @@ export const EDITOR_WORDS: Record<Lang, EditorWords> = {
     undo: 'Undo', redo: 'Redo', copy: 'Duplicate', remove: 'Delete', page: 'Page',
     place: 'Click on the page, or drag to set the size.', placeWords: 'Drag over the text, or click a word.', marked: 'Marked area', start: 'Choose a tool above the page. Select something on the page to move or change it.', selected: 'Selected',
     mark: (kind, text) => (text ? `${kind}: ${text}` : kind), writeHere: 'Write here',
-    line: 'Line width', fill: 'Fill the shape', fillColor: 'Fill color', clearWhite: 'Make white see-through', note: 'Comment text', noteHelp: 'Readers show this text when somebody opens the comment.',
+    line: 'Line width', fill: 'Fill the shape', fillColor: 'Fill color', clearWhite: 'Make white see-through', removed: 'Deleted', note: 'Comment text', noteHelp: 'Readers show this text when somebody opens the comment.',
     fieldName: 'Field name', choices: 'Choices', choicesHelp: 'One choice on each line.', multiline: 'Several lines', required: 'Must be filled in', everyPage: 'Put on every page',
     fieldNames: { text: 'Text', check: 'Check', radio: 'Question', choice: 'List' }, option: 'Choice',
     signature: 'Your signature', initials: 'Your initials', how: 'How', draw: 'Draw', type: 'Type', picture: 'Picture', drawHere: 'Draw here with a finger, a pen or the mouse', yourName: 'Your name', clear: 'Clear', use: 'Put on the page', again: 'Use the last one again', close: 'Close',
@@ -41,7 +41,7 @@ export const EDITOR_WORDS: Record<Lang, EditorWords> = {
     undo: 'Buat asal', redo: 'Buat semula', copy: 'Salin', remove: 'Padam', page: 'Halaman',
     place: 'Klik pada halaman, atau seret untuk menetapkan saiz.', placeWords: 'Seret di atas teks, atau klik satu perkataan.', marked: 'Kawasan bertanda', start: 'Pilih alat di atas halaman. Pilih sesuatu pada halaman untuk mengalih atau mengubahnya.', selected: 'Dipilih',
     mark: (kind, text) => (text ? `${kind}: ${text}` : kind), writeHere: 'Tulis di sini',
-    line: 'Lebar garisan', fill: 'Isi bentuk', fillColor: 'Warna isian', clearWhite: 'Jadikan warna putih lut sinar', note: 'Teks komen', noteHelp: 'Pembaca menunjukkan teks ini apabila komen dibuka.',
+    line: 'Lebar garisan', fill: 'Isi bentuk', fillColor: 'Warna isian', clearWhite: 'Jadikan warna putih lut sinar', removed: 'Dipadam', note: 'Teks komen', noteHelp: 'Pembaca menunjukkan teks ini apabila komen dibuka.',
     fieldName: 'Nama medan', choices: 'Pilihan', choicesHelp: 'Satu pilihan pada setiap baris.', multiline: 'Beberapa baris', required: 'Mesti diisi', everyPage: 'Letak pada setiap halaman',
     fieldNames: { text: 'Teks', check: 'Semak', radio: 'Soalan', choice: 'Senarai' }, option: 'Pilihan',
     signature: 'Tandatangan anda', initials: 'Parap anda', how: 'Cara', draw: 'Lukis', type: 'Taip', picture: 'Gambar', drawHere: 'Lukis di sini dengan jari, pen atau tetikus', yourName: 'Nama anda', clear: 'Kosongkan', use: 'Letak pada halaman', again: 'Guna yang terakhir sekali lagi', close: 'Tutup',
@@ -58,7 +58,7 @@ export const EDITOR_WORDS: Record<Lang, EditorWords> = {
     undo: '撤销', redo: '重做', copy: '复制', remove: '删除', page: '页',
     place: '在页面上点击，或拖动来设定大小。', placeWords: '拖过文字，或点击一个词。', marked: '已标记的区域', start: '在页面上方选择工具。选中页面上的内容即可移动或修改。', selected: '已选中',
     mark: (kind, text) => (text ? `${kind}：${text}` : kind), writeHere: '在此输入',
-    line: '线条粗细', fill: '填充形状', fillColor: '填充颜色', clearWhite: '让白色变透明', note: '批注文字', noteHelp: '打开批注时，阅读器会显示这段文字。',
+    line: '线条粗细', fill: '填充形状', fillColor: '填充颜色', clearWhite: '让白色变透明', removed: '已删除', note: '批注文字', noteHelp: '打开批注时，阅读器会显示这段文字。',
     fieldName: '表单域名称', choices: '选项', choicesHelp: '每行一个选项。', multiline: '多行', required: '必填', everyPage: '放到每一页',
     fieldNames: { text: '文本', check: '勾选', radio: '问题', choice: '列表' }, option: '选项',
     signature: '你的签名', initials: '你的缩写签名', how: '方式', draw: '手绘', type: '输入', picture: '图片', drawHere: '用手指、触控笔或鼠标在此书写', yourName: '你的名字', clear: '清除', use: '放到页面上', again: '再次使用上一个', close: '关闭',

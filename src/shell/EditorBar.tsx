@@ -52,8 +52,9 @@ export function Palette({ lang, tools, armed, onTool }: { lang: Lang; tools: Mar
 }
 
 export type EditAct = 'undo' | 'redo' | 'copy' | 'remove';
-export const EditActs = ({ lang, can, onAct }: { lang: Lang; can: Record<EditAct, boolean>; onAct: (act: EditAct) => void }) => {
+/** Shows the acts that "can" names. */
+export const EditActs = ({ lang, can, onAct }: { lang: Lang; can: Partial<Record<EditAct, boolean>>; onAct: (act: EditAct) => void }) => {
   const t = EDITOR_WORDS[lang];
   const acts: [EditAct, GlyphName][] = [['undo', 'undo'], ['redo', 'redo'], ['copy', 'copy'], ['remove', 'bin']];
-  return <span className="group-acts">{acts.map(([act, glyph]) => <Square key={act} glyph={glyph} label={t[act]} disabled={!can[act]} onClick={() => onAct(act)} />)}</span>;
+  return <span className="group-acts">{acts.filter(([act]) => act in can).map(([act, glyph]) => <Square key={act} glyph={glyph} label={t[act]} disabled={!can[act]} onClick={() => onAct(act)} />)}</span>;
 };

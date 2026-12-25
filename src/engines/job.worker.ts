@@ -3,6 +3,7 @@ import { writeArchive } from './archive.ts';
 import { assemble, imagesToPdf, splitSize } from './assemble.ts';
 import { writeReport } from './compareReport.ts';
 import { compress } from './compress.ts';
+import { editTexts } from './editText.ts';
 import { exportFiles } from './export.ts';
 import { asProblem } from './failure.ts';
 import { fillForms } from './fill.ts';
@@ -41,6 +42,7 @@ function carryOut({ plan, files, pictures, home }: Extract<JobRequest, { type: '
     case 'export': return exportFiles(plan, files, report);
     case 'ocr': return readScans(plan, files, report);
     case 'archive': return writeArchive(plan, files, report);
+    case 'edit-text': return editTexts(plan, files, report);
     case 'redact': return redactFiles(plan, files, report);
     case 'repair': return repair(plan, files, report);
     case 'compare': return writeReport(plan, files, report);

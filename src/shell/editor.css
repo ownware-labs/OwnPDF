@@ -50,6 +50,14 @@
 .typing{position:absolute;margin:0;padding:0;border:0;outline:1.5px dashed #0A6B50;outline-offset:2px;background:rgba(255,255,255,.55);resize:none;overflow:hidden;white-space:pre;letter-spacing:normal}
 .stage .typing:focus-visible{outline:1.5px dashed #0A6B50;outline-offset:2px}
 .typing::placeholder{color:#5A736A;opacity:1}
+.text-block{position:absolute;overflow-wrap:normal;white-space:pre-wrap}
+.text-block[role=button]{cursor:text;border-radius:1px;outline:0 solid transparent;outline-offset:2px}
+.text-block[role=button]:hover{outline:1px solid #3FA583}
+.text-block[aria-pressed=true]{touch-action:none;cursor:move}
+.text-block[aria-pressed=true],.text-block[aria-pressed=true]:hover{outline:1.5px dashed #0A6B50}
+.stage .text-block:focus-visible{outline:2.5px solid #0A4B39;outline-offset:2px}
+.text-block.seen,.text-block.cover{color:transparent!important}
+.typing.text-typing{background:none;white-space:pre-wrap;overflow-wrap:normal}
 .palette{flex-wrap:wrap}
 .page-bar .named{display:inline-flex;align-items:center;gap:7px}
 .page-bar [aria-pressed=true],.page-bar [aria-pressed=true]:hover:not(:disabled){background:var(--ink);color:var(--bg)}

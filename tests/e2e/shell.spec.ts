@@ -166,6 +166,7 @@ test('phone: the tools of the editor fit, and a finger can draw', async ({ app }
   await expectSound((await app.file()).bytes);
 });
 
+const PHASE_4 = ['redact', 'edit-text'];
 const PHASE_3 = ['ocr', 'repair', 'scan', 'compare', 'word-to-pdf', 'any-to-pdf', 'pdf-to-word', 'pdf-to-excel', 'pdf-to-powerpoint', 'pdf-to-text', 'pdf-to-markdown', 'pdf-to-pdfa'];
 
 test('phone: no sideways scrolling, in every language', async ({ app }) => {
@@ -176,7 +177,7 @@ test('phone: no sideways scrolling, in every language', async ({ app }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   for (const lang of ['en', 'ms', 'zh']) {
     await page.locator('.top-end select').selectOption(lang);
-    for (const tool of ['', 'merge', 'split', 'extract', 'organize', 'rotate', 'pdf-to-images', 'read', 'crop', 'compress', 'edit', 'fill-forms', 'create-forms', 'page-numbers', 'watermark', 'flatten', 'protect', 'unlock', 'sign', ...PHASE_3]) {
+    for (const tool of ['', 'merge', 'split', 'extract', 'organize', 'rotate', 'pdf-to-images', 'read', 'crop', 'compress', 'edit', 'fill-forms', 'create-forms', 'page-numbers', 'watermark', 'flatten', 'protect', 'unlock', 'sign', ...PHASE_3, ...PHASE_4]) {
       await app.open(tool);
       if (tool === 'merge') await page.locator('input[type=file]').setInputFiles([pdf('mixed'), pdf('locked')]);
       if (tool === 'crop') await app.add(pdf('questions'));
@@ -233,6 +234,32 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await page.getByLabel('Your name').fill('Mei');
     await app.button('Put on the page').click();
     await scan('selected mark');
+  });
+
+  test(`accessibility rules hold in the tools for the text of a page in ${colorScheme} mode`, async ({ app }) => {
+    await app.needsPictures();
+    const { page } = app;
+    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+    const scan = async (name: string) => {
+      const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+      expect.soft(violations.map((found) => `${name}: ${found.id} ${found.nodes.map((node) => node.html.slice(0, 160)).slice(0, 3).join(', ')}`)).toEqual([]);
+    };
+    await app.open('redact', pdf('contract-new'));
+    await scan('redact');
+    await page.getByLabel('Find text').fill('customer');
+    await app.button('Mark all').click();
+    await expect(page.getByText(/^\d+ places marked/)).toBeVisible();
+    await page.getByRole('button', { name: 'Marked area' }).first().focus();
+    await scan('marked places');
+    await app.open('edit-text');
+    await expect(page.locator('[data-text]').first()).toBeVisible();
+    await scan('edit-text');
+    await page.getByRole('button', { name: /^Text: 2\. The customer/ }).click();
+    await scan('typing');
+    await page.keyboard.type('引');
+    await page.keyboard.press('Escape');
+    await expect(page.getByText('Some words have another font')).toBeVisible({ timeout: 15_000 });
+    await scan('changed text');
   });
 
   test(`accessibility rules hold in the conversion tools in ${colorScheme} mode`, async ({ app }) => {

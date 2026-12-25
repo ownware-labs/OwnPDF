@@ -4,7 +4,7 @@ import { pdfName, type ToolLogic } from '../../core/tool.ts';
 
 export const fillForms: ToolLogic<FillOptions> = {
   manifest: {
-    id: 'fill-forms', category: 'edit', order: 3, accepts: ['pdf'], maxFiles: 1, views: ['pages'], pageMode: 'show', writesFile: true, nameable: true, editor: { kind: 'form' },
+    id: 'fill-forms', category: 'edit', order: 4, accepts: ['pdf'], maxFiles: 1, views: ['pages'], pageMode: 'show', writesFile: true, nameable: true, editor: { kind: 'form' },
   },
   defaults: { page: 1, fields: null, answers: {}, lock: false },
   plan(input) {

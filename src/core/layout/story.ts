@@ -176,19 +176,29 @@ export function linesOf(files: PageText[][]): PageLines[][] {
 
 export interface StoryOptions { withoutEdges: boolean }
 
+/** The level text of one page. "edges" are the rows to leave out. */
+function levelBlocks({ tables: found, rows }: PageParts, edges: ReadonlySet<Row>): Block[] {
+  const tables = found.map(({ table }) => table);
+  const kept = rows.filter((row) => !edges.has(row));
+  const { tops, bands } = divided(kept, tables);
+  const column = around([...kept.flatMap((row) => row.pieces), ...tables]);
+  return bands.flatMap((band, i): Block[] => [
+    ...regionsOf(band, column).flatMap((region): Block[] => (region.kind === 'table' ? [{ kind: 'table', table: asTable(region.table) }] : paragraphsOf(region.lines, region.column).map((paragraph) => ({ kind: 'paragraph', paragraph, turned: false })))),
+    ...tables.filter((table) => table.y === tops[i]).map((table): Block => ({ kind: 'table', table })),
+  ]);
+}
+
+/** All level paragraphs of a page, also those in tables. None of them is joined with one of another column or page. */
+export const paragraphsOn = (page: PageText): Paragraph[] =>
+  levelBlocks(partsOf(page), new Set()).flatMap((block) => (block.kind === 'paragraph' ? [block.paragraph] : block.kind === 'table' ? block.table.cells.flatMap((cell) => cell.paragraphs) : []));
+
 export function storyOf(pages: PageText[], { withoutEdges }: StoryOptions): Story {
   const parts = pages.map(partsOf);
   const edges = withoutEdges ? edgesOf(parts, edgeNames(parts)) : new Set<Row>();
   const logos = withoutEdges ? repeatedPlaces(pages) : new Set<string>();
-  const out = parts.map(({ page, tables: found, rows, turned }): StoryPage => {
-    const tables = found.map(({ table }) => table);
-    const kept = rows.filter((row) => !edges.has(row));
-    const { tops, bands } = divided(kept, tables);
-    const column = around([...kept.flatMap((row) => row.pieces), ...tables]);
-    const blocks = bands.flatMap((band, i): Block[] => [
-      ...regionsOf(band, column).flatMap((region): Block[] => (region.kind === 'table' ? [{ kind: 'table', table: asTable(region.table) }] : paragraphsOf(region.lines, region.column).map((paragraph) => ({ kind: 'paragraph', paragraph, turned: false })))),
-      ...tables.filter((table) => table.y === tops[i]).map((table): Block => ({ kind: 'table', table })),
-    ]);
+  const out = parts.map((part): StoryPage => {
+    const { page, turned } = part;
+    const blocks = levelBlocks(part, edges);
     const whole = page.width * page.height;
     const seen = page.pictures.filter((picture) => !logos.has(placeKey(picture))).map((picture) => ({ spot: picture.spot, x: Math.max(0, picture.x), y: Math.max(0, picture.y), right: Math.min(page.width, picture.right), bottom: Math.min(page.height, picture.bottom) }));
     for (const { spot, ...area } of seen) {
@@ -197,7 +207,7 @@ export function storyOf(pages: PageText[], { withoutEdges }: StoryOptions): Stor
       if (Math.min(width, height) >= 8 && !(page.letters.length && width * height > 0.85 * whole)) insert(blocks, { kind: 'picture', spot, area });
     }
     const text = blocks.length ? around(blocks.map(areaOf)) : null;
-    for (const { rows: part } of turned) for (const region of regionsOf(part)) if (region.kind === 'lines') blocks.push(...paragraphsOf(region.lines, region.column).map((paragraph): Block => ({ kind: 'paragraph', paragraph, turned: true })));
+    for (const { rows: side } of turned) for (const region of regionsOf(side)) if (region.kind === 'lines') blocks.push(...paragraphsOf(region.lines, region.column).map((paragraph): Block => ({ kind: 'paragraph', paragraph, turned: true })));
     return { width: page.width, height: page.height, blocks, text };
   });
   const free = out.flatMap((page) => page.blocks.flatMap((block) => (block.kind === 'paragraph' ? [block.paragraph] : [])));

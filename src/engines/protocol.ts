@@ -1,5 +1,6 @@
 import type { ProblemCode } from '../core/errors.ts';
 import type { Comparison } from '../core/compare/comparison.ts';
+import type { TextBlock } from '../core/edit/blocks.ts';
 import type { FormField } from '../core/forms.ts';
 import type { Area, Letter } from '../core/layout/page.ts';
 import type { Note } from '../core/session.ts';
@@ -12,13 +13,13 @@ export interface ThumbRequest { type: 'thumb'; call: number; id: string; page: n
 /** Compares the words of two open files, or the pictures of two of their pages. */
 export interface CompareRequest { type: 'compare'; call: number; id: string; other: string }
 export interface LookRequest { type: 'look'; call: number; id: string; page: number; other: string; otherPage: number }
-/** Asks for the letters of a page, with the answers and comments on it. */
-export interface LettersRequest { type: 'letters'; call: number; id: string; page: number }
+/** Asks for the letters of a page, with the answers and comments on it, or for its own texts as blocks that can be changed. */
+export interface LettersRequest { type: 'letters' | 'blocks'; call: number; id: string; page: number }
 export type ViewRequest = OpenRequest | ThumbRequest | LettersRequest | CompareRequest | LookRequest | { type: 'close' | 'fields'; call: number; id: string };
 /** The files from a ZIP file. "skipped" counts those that nothing here can read. */
 export interface Unpacked { files: { name: string; blob: Blob }[]; skipped: number }
 export type DifferentAreas = { old: Area[]; new: Area[] };
-export type ViewValue = FileFacts | Unpacked | FormField[] | Letter[] | Comparison | DifferentAreas | ImageBitmap | null;
+export type ViewValue = FileFacts | Unpacked | FormField[] | Letter[] | TextBlock[] | Comparison | DifferentAreas | ImageBitmap | null;
 export type ViewReply = { call: number; value: ViewValue } | { call: number; problem: ProblemCode; detail: string };
 
 export interface JobFile { id: string; name: string; kind: FileKind; format: FileFormat; blob: Blob; password: string; guarded: boolean }

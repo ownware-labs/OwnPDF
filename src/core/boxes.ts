@@ -1,5 +1,6 @@
 import type { Box, PageFacts } from './geometry.ts';
 import type { Area } from './layout/page.ts';
+import type { Matrix } from './matrix.ts';
 
 /** Rules for the page boxes inside a PDF. A box is [left, bottom, right, top], before the rotation of the page. */
 
@@ -55,6 +56,17 @@ export function inPdf(page: Record<string, unknown>, area: Area): Area {
   const { width, height } = seenSize(page);
   const [x, y, right, bottom] = placeOf(page, area.x / width, area.y / height, area.right / width, area.bottom / height);
   return { x, y, right, bottom };
+}
+
+/** The way from the space of the PDF to the page as it is seen. There, y grows downwards. */
+export function seenMatrix(page: Record<string, unknown>): Matrix {
+  const [left, bottom, right, top] = visibleEdges(page);
+  switch (turnOf(page)) {
+    case 90: return [0, 1, 1, 0, -bottom, -left];
+    case 180: return [-1, 0, 0, 1, right, -bottom];
+    case 270: return [0, -1, -1, 0, top, right];
+    default: return [1, 0, 0, -1, -left, top];
+  }
 }
 
 /** Keeps one part of a page, given as shares of the page as it is seen. The content outside stays in the file, but no reader shows it. */

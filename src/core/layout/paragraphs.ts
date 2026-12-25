@@ -10,15 +10,19 @@ export interface Paragraph extends Area {
   inset: number; first: number;
   /** From one line to the next, or 0 for a single line. */
   step: number;
+  /** The right side of its column. */
+  end: number;
   /** The sign or number of a list item. It is not in the runs. */
   marker: Marker | null;
   /** How deep the list item is, starting at 0. */
   depth: number;
   /** 0 for normal text, 1 for the highest heading. */
   heading: number;
+  /** The lines that it is made of. */
+  source: Line[];
 }
 
-const BULLET = /^([•◦▪‣●○■□–—*·➢➤✓✔-])\s+(?=\S)/;
+export const BULLET = /^([•◦▪‣●○■□–—*·➢➤✓✔-])\s+(?=\S)/;
 const NUMBER = /^(\(?(?:\d{1,3}|[a-zA-Z]|[ivxIVX]{1,4})[.)])\s+(?=\S)/;
 export const MARKER = new RegExp(`${BULLET.source}|${NUMBER.source}`);
 
@@ -89,7 +93,7 @@ function build(lines: Line[], column: Pick<Area, 'x' | 'right'>): Paragraph {
   const { marker, runs } = withoutMarker(all);
   const rest = lines.length > 1 ? Math.min(...lines.slice(1).map((line) => line.x)) : area.x;
   return {
-    ...area, runs, lines: lines.length, size, align: centred ? 'center' : right ? 'right' : 'left', marker, depth: 0, heading: 0,
+    ...area, runs, lines: lines.length, size, align: centred ? 'center' : right ? 'right' : 'left', marker, depth: 0, heading: 0, source: lines, end: column.right,
     inset: rest - column.x, first: lines[0]!.x - rest, step: median(lines.slice(1).map((line, i) => line.base - lines[i]!.base)),
   };
 }

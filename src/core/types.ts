@@ -1,6 +1,7 @@
 import type { Level } from './archive/level.ts';
 import type { Comparison } from './compare/comparison.ts';
 import type { Squeeze } from './compress.ts';
+import type { BlockEdit } from './edit/blocks.ts';
 import type { ExportTarget } from './export/target.ts';
 import type { FileFormat, FileKind } from './fileKinds.ts';
 import type { Answer } from './forms.ts';
@@ -130,6 +131,8 @@ export type Plan =
   | { kind: 'archive'; outputs: FileOutput[]; level: Level; archive: string }
   /** "color" is the color of the boxes over the empty places. */
   | { kind: 'redact'; outputs: (FileOutput & { pages: PageAreas[] })[]; color: string; keepBookmarks: boolean; archive: string }
+  /** "only": the new file has this page alone, to show it on the screen. */
+  | { kind: 'edit-text'; outputs: (FileOutput & { edits: BlockEdit[]; only: number | null })[]; archive: string }
   | { kind: 'repair'; outputs: FileOutput[]; archive: string }
   | { kind: 'compare'; outputs: [CompareOutput]; archive: string }
   /** "straighten": finds the paper in each photo and makes it a straight page. */

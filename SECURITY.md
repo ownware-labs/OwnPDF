@@ -14,6 +14,7 @@ Fixes go into the newest release only.
 - **No scripts from PDF files.** JavaScript inside a PDF is never run.
 - **No macros and no web content from Office files.** The LibreOffice in the Office pack has no part that runs macros and no part that loads from the web. Tests check both.
 - **OCR runs on the device.** The language data is part of the app.
+- **Redacted content is really gone.** Redact deletes the marked text, pictures and lines from the file, reads the new file again and stops when something is still there. Tests search the new file for the removed words, also with text recognition.
 - **Deleted pages are really gone.** A test searches the new file for the text of the deleted page.
 - **The launcher answers this computer only.** It listens on `localhost` and gives out only the `app` folder.
 
@@ -23,6 +24,6 @@ Fixes go into the newest release only.
 - Browser extensions can read pages and files that you open. Use a clean browser profile for very private documents.
 - If you use OwnPDF from a website, you trust that host to give you the real app. Your own copy from the ZIP file avoids this. Each release has a SHA-256 checksum.
 - Repair opens damaged files. It shows only what it finds, and it can miss parts of a file. Keep the original.
-- Removing a page is not the same as redaction. Redaction is planned and is not in the app yet. Crop only hides content, and a shape on top of text does not remove the text.
+- Removing a page is not the same as redaction. Crop only hides content, and a shape on top of text does not remove the text. "Edit text" is for corrections, not for private content. Use Redact, look at every page of the result, and read its limits in [docs/FEATURES.md](docs/FEATURES.md).
 - "Protect" encrypts a file with 256-bit AES. Limits such as "no printing" are only a request to the reader program.
 - A drawn or typed signature is a picture. It does not prove who signed.

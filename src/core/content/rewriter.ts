@@ -10,7 +10,9 @@ import { Patch, letters, name, number, operand } from './write.ts';
 /** Follows the drawing commands of a page and takes things out. All other bytes stay as they are. */
 
 /** One letter of the page. "matrix" leads from a letter of size 1 to the page. */
-export interface Glyph { quad: Quad; matrix: Matrix; bytes: string; width: number; letters: string | null; font: Dict; paint: string | null; mode: number }
+export interface Glyph { quad: Quad; matrix: Matrix; bytes: string; width: number; letters: string | null; font: Dict; paint: string | null; mode: number; look: TextLook }
+/** What else belongs to the look of a letter. "source" is the font as the page names it. "gap" is the space after each letter, as a share of its size. "line" is the width of the edge on the page. */
+export interface TextLook { source: Value; gap: number; edge: string | null; line: number; alpha: number }
 
 export interface Rules {
   /** Places that must be empty. When something in them cannot be taken out, the page has a fault. */
@@ -31,12 +33,13 @@ export interface PictureHole { from: string; to: string; holes: Quad[]; around: 
 export interface Rewritten { content: Uint8Array; resources: Dict; changed: boolean; fault: boolean; removed: Glyph[]; pictures: PictureHole[]; shown: Quad[] }
 
 interface State {
-  matrix: Matrix; font: TextFont | null; fontDict: Dict | null; size: number; space: number; word: number; stretch: number; lead: number; rise: number; mode: number;
+  matrix: Matrix; font: TextFont | null; fontDict: Dict | null; source: Value; size: number; space: number; word: number; stretch: number; lead: number; rise: number; mode: number;
   /** The command that set the color. Null: a color space of the file. */
   paint: string | null; tiled: boolean;
+  edge: string | null; line: number; alpha: number;
 }
 
-const START: Omit<State, 'matrix'> = { font: null, fontDict: null, size: 0, space: 0, word: 0, stretch: 1, lead: 0, rise: 0, mode: 0, paint: '0 g', tiled: false };
+const START: Omit<State, 'matrix'> = { font: null, fontDict: null, source: null, size: 0, space: 0, word: 0, stretch: 1, lead: 0, rise: 0, mode: 0, paint: '0 g', tiled: false, edge: '0 G', line: 1, alpha: 1 };
 /** An area that only touches the edge of a letter does not take it away. */
 export const GRAZE = 0.4;
 /** Printers cut the edge off, so a picture can be a little larger than the page. That is not a hidden part. */
@@ -179,7 +182,7 @@ class Walk {
       case 'cm': state.matrix = times(matrixOf(operands), state.matrix); return;
       case 'gs': this.look(this.objects.dict(this.entry('/ExtGState', last))); return;
       case 'BT': this.place(SAME); return;
-      case 'Tf': [state.fontDict, state.size] = [this.objects.dict(this.entry('/Font', operands[0])), num(last)]; state.font = this.job.font(state.fontDict); return;
+      case 'Tf': this.useFont(this.entry('/Font', operands[0]), num(last)); return;
       case 'Tc': state.space = num(last); return;
       case 'Tw': state.word = num(last); return;
       case 'Tz': state.stretch = num(last) / 100; return;
@@ -199,6 +202,9 @@ class Walk {
         this.show([last ?? null], `${number(state.word)} Tw ${number(state.space)} Tc T* `, from, to);
         return;
       case 'g': case 'rg': case 'k': [state.paint, state.tiled] = [`${n.map(number).join(' ')} ${command}`, false]; return;
+      case 'G': case 'RG': case 'K': state.edge = `${n.map(number).join(' ')} ${command}`; return;
+      case 'CS': case 'SC': case 'SCN': state.edge = null; return;
+      case 'w': state.line = num(last); return;
       case 'cs': case 'sc': [state.paint, state.tiled] = [null, false]; return;
       case 'scn': [state.paint, state.tiled] = [null, this.objects.number(this.objects.dict(this.entry('/Pattern', last))?.['/PatternType']) === 1]; return;
       case 'm': case 'l': case 'c': case 'v': case 'y': case 'h': case 're': this.draw(command, n, from); return;
@@ -216,10 +222,17 @@ class Walk {
   private place(matrix: Matrix): void { [this.line, this.at, this.lost] = [matrix, matrix, false]; }
   private nextLine(x: number, y: number): void { this.place(times([1, 0, 0, 1, x, y], this.line)); }
 
+  private useFont(source: Value | undefined, size: number): void {
+    const { state } = this;
+    [state.source, state.fontDict, state.size] = [source ?? null, this.objects.dict(source), size];
+    state.font = this.job.font(state.fontDict);
+  }
+
   private look(settings: Dict | null): void {
     const { objects, state } = this;
     const [font, size] = objects.list(settings?.['/Font']);
-    if (font) [state.fontDict, state.font, state.size] = [objects.dict(font), this.job.font(objects.dict(font)), objects.number(size) ?? 0];
+    if (font) this.useFont(font, objects.number(size) ?? 0);
+    [state.alpha, state.line] = [objects.number(settings?.['/ca']) ?? state.alpha, objects.number(settings?.['/LW']) ?? state.line];
     const mask = objects.dict(settings?.['/SMask'])?.['/G'];
     if (!isReference(mask) || !this.rules.holes.length) return;
     // A mask can hold the shape of a text. It cannot get holes, because then the page would look different.
@@ -240,6 +253,8 @@ class Walk {
       else if (this.isHit(band)) this.job.fault = true;
       return;
     }
+    const [, , upX, upY] = state.matrix;
+    const look: TextLook = { source: state.source, gap: size ? state.space / size : 0, edge: state.edge, line: state.line * Math.hypot(upX, upY), alpha: state.alpha };
     const out: (string | number)[] = [];
     const add = (part: string | number) => {
       const end = out.at(-1);
@@ -259,7 +274,7 @@ class Walk {
         const width = font.width(bytes);
         const step = width * size + state.space + (bytes === ' ' ? state.word : 0);
         const matrix = times(times(unit, this.at), state.matrix);
-        const glyph: Glyph = { quad: quadOf(matrix, 0, font.bottom, width, font.top), matrix, bytes, width, letters: font.letters(bytes), font: fontDict, paint: state.paint, mode: state.mode };
+        const glyph: Glyph = { quad: quadOf(matrix, 0, font.bottom, width, font.top), matrix, bytes, width, letters: font.letters(bytes), font: fontDict, paint: state.paint, mode: state.mode, look };
         const goes = this.hidden > 0 || this.isHit(glyph.quad) || this.isOutside(glyph.quad) || rules.letter?.(glyph);
         if (goes) {
           this.job.removed.push(glyph);

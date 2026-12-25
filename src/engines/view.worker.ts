@@ -1,3 +1,4 @@
+import { blocksOf, groundOf, type TextBlock } from '../core/edit/blocks.ts';
 import { Problem } from '../core/errors.ts';
 import { documentPage, fileFormat, hasPages, kindOf } from '../core/fileKinds.ts';
 import type { Letter } from '../core/layout/page.ts';
@@ -81,10 +82,18 @@ async function letters(id: string, page: number): Promise<Letter[]> {
   return copy.doc.text(page).letters;
 }
 
+async function blocks(id: string, page: number): Promise<TextBlock[]> {
+  const doc = pdfs.get(id);
+  if (!doc) return [];
+  const image = await doc.render(page, 1, 'comments');
+  return blocksOf(doc.text(page), (area) => groundOf(image, area, 1));
+}
+
 async function answer(request: ViewRequest): Promise<ViewValue> {
   if (request.type === 'open') return open(request);
   if (request.type === 'thumb') return thumb(request.id, request.page, request.width);
   if (request.type === 'letters') return letters(request.id, request.page);
+  if (request.type === 'blocks') return blocks(request.id, request.page);
   if (request.type === 'fields') return pdfs.get(request.id)?.fields() ?? [];
   if (request.type === 'compare' || request.type === 'look') {
     const [old, now] = [pdfs.get(request.id), pdfs.get(request.other)];

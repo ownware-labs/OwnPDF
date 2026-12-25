@@ -1,5 +1,6 @@
 import { Problem } from '../core/errors.ts';
 import type { Comparison } from '../core/compare/comparison.ts';
+import type { TextBlock } from '../core/edit/blocks.ts';
 import type { FormField } from '../core/forms.ts';
 import type { Letter } from '../core/layout/page.ts';
 import type { FileFacts } from '../core/types.ts';
@@ -52,6 +53,12 @@ class ViewClient {
   async letters(id: string, page: number): Promise<Letter[]> {
     await (this.opened.get(id) ?? this.open(id));
     return (await this.call({ type: 'letters', id, page })) as Letter[];
+  }
+
+  /** The texts of a page that can be changed. */
+  async blocks(id: string, page: number): Promise<TextBlock[]> {
+    await (this.opened.get(id) ?? this.open(id));
+    return (await this.call({ type: 'blocks', id, page })) as TextBlock[];
   }
 
   /** What the words of two PDFs have different. Null when one of them was closed. */

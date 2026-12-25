@@ -4,7 +4,8 @@
 export interface Style { size: number; font: string; bold: boolean; italic: boolean; color: string; hidden: boolean }
 
 /** All places are in points from the upper left corner of the page as it is seen. "base" is the line that the letter stands on. For turned text, "right" is "x" and the length along its line. */
-export interface Letter { text: string; x: number; right: number; base: number; angle: number; style: Style }
+/** "origin" is the place where the font starts the letter. It is there only when that is not "x". */
+export interface Letter { text: string; x: number; right: number; base: number; angle: number; style: Style; origin?: number }
 
 export interface Area { x: number; y: number; right: number; bottom: number }
 

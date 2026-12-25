@@ -15,6 +15,7 @@ export const PROBLEMS = [
   'comparing', 'no-changes',
   'pages-drawn', 'files-dropped', 'archive-failed',
   'nothing-marked', 'redact-drawn', 'redact-failed',
+  'no-text-changed', 'text-stuck', 'font-replaced',
   'no-paper', 'camera-refused', 'camera-missing', 'camera-busy',
 ] as const;
 

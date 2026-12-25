@@ -33,8 +33,8 @@ export function assembleArgs(primary: SourceFile | null, pages: string[], rotati
 }
 
 /** Writes a whole file again without its password. Each page then holds its own size and rotation, and not a shared one. */
-export const wholeArgs = (source: SourceFile, out: string): string[] =>
-  [...passwordArgs(source.password), '--decrypt', source.path, '--pages', source.path, ...passwordArgs(source.password), '1-z', '--', '--object-streams=generate', out];
+export const wholeArgs = (source: SourceFile, out: string, pages = '1-z'): string[] =>
+  [...passwordArgs(source.password), '--decrypt', source.path, '--pages', source.path, ...passwordArgs(source.password), pages, '--', '--object-streams=generate', out];
 
 /** Sets 256-bit AES with the given passwords and limits, or removes all protection. */
 export function securityArgs(source: SourceFile, lock: Lock | null, out: string): string[] {

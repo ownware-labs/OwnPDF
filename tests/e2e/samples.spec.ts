@@ -53,6 +53,22 @@ const JOBS: Record<string, (app: App, pages: number) => Promise<number[]>> = {
     await app.run('Flatten');
     return [pages];
   },
+  async 'edit-text'(app, pages) {
+    await app.needsPictures();
+    const texts = app.page.locator('[data-text]');
+    const blank = app.page.getByText('This page has no text that can be changed.');
+    await expect(texts.first().or(blank)).toBeVisible();
+    // Two of the samples have pictures only. A tool without work must not make a file.
+    if (await blank.isVisible()) {
+      await expect(app.button('Save the changes')).toBeDisabled();
+      return [];
+    }
+    await texts.first().focus();
+    await app.page.keyboard.press('Enter');
+    await app.page.keyboard.type(' 2');
+    await app.run('Save the changes');
+    return [pages];
+  },
   async redact(app, pages) {
     await app.needsPictures();
     await app.button('Mark this whole page').click();
@@ -100,6 +116,7 @@ for (const [tool, job] of Object.entries(JOBS)) {
       await test.step(sample, async () => {
         await open(app, tool, sample);
         const expected = await job(app, pages);
+        if (!expected.length) return;
         const files = expected.length === 1 ? [(await app.file()).bytes] : Object.values((await app.zip()).files);
         for (const [i, bytes] of files.entries()) expect((await expectSound(bytes)).text).toHaveLength(expected[i]!);
         await app.startAgain();

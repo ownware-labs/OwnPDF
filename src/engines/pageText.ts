@@ -189,7 +189,7 @@ class PageReader {
     } finally {
       lib.FPDFText_ClosePage(text);
     }
-    return out.map(({ originX: _, ...letter }) => letter);
+    return out.map(({ originX, ...letter }) => (Math.abs(originX - letter.x) < 0.01 ? letter : { ...letter, origin: originX }));
   }
 
   private styleOf(text: number, i: number, object: number): [Style, number] {

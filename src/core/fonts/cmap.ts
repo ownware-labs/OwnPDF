@@ -29,6 +29,14 @@ export const PLAIN_MAP: CodeMap = {
   written: () => [], character: (code) => code, letters: () => null, incomplete: false,
 };
 
+interface Entry { low: number; high: number }
+/** Finds the last entry with a number. A Chinese font has tens of thousands of them, most with one number only. */
+function finder<T extends Entry>(entries: T[]): (code: number) => T | undefined {
+  const single = new Map(entries.flatMap((entry, i) => (entry.low === entry.high ? [[entry.low, i] as const] : [])));
+  const ranges = entries.flatMap(({ low, high }, i) => (low === high ? [] : [{ low, high, i }]));
+  return (code) => entries[Math.max(single.get(code) ?? -1, ranges.findLast(({ low, high }) => code >= low && code <= high)?.i ?? -1)];
+}
+
 export function readCodeMap(bytes: Uint8Array): CodeMap {
   const spaces: { size: number; low: string; high: string }[] = [];
   const characters: { low: number; high: number; first: number }[] = [];
@@ -55,16 +63,17 @@ export function readCodeMap(bytes: Uint8Array): CodeMap {
     }
     return out;
   };
+  const [characterAt, lettersAt] = [finder(characters), finder(letters)];
   return {
     incomplete, cut,
     codes: (whole) => cut(whole).map(numberOf),
     written: () => letters.flatMap(({ low, high }) => Array.from({ length: Math.min(high - low + 1, MOST_IN_RANGE) }, (_, i) => low + i)),
     character(code) {
-      const found = characters.findLast(({ low, high }) => code >= low && code <= high);
+      const found = characterAt(code);
       return found ? found.first + code - found.low : null;
     },
     letters(code) {
-      const found = letters.findLast(({ low, high }) => code >= low && code <= high);
+      const found = lettersAt(code);
       return !found ? null : typeof found.to === 'string' ? next(found.to, code - found.low) : (found.to[code - found.low] ?? null);
     },
   };

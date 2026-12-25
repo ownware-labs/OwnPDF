@@ -12,7 +12,7 @@ export type Unit = readonly [number, number];
 interface Place extends Box { id: string; page: number }
 
 export interface TextMark extends Place {
-  kind: 'text'; text: string; font: FontName; bold: boolean; size: number; color: string; opacity: number;
+  kind: 'text'; text: string; font: FontName; bold: boolean; italic?: boolean; size: number; color: string; opacity: number;
   /** Degrees, counter-clockwise, around the middle of the box. */
   angle: number;
   align: Align;
