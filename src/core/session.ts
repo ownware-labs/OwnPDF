@@ -1,7 +1,7 @@
 import {
   duplicatePicked, fileOrder, moveFileBefore, movePagesBefore, pickWhere, shiftFile, shiftPicked, sortByName, togglePick, turnWhere,
 } from './arrange.ts';
-import { Problem, type ProblemCode } from './errors.ts';
+import { Problem, type ProblemCode, type StepPlace } from './errors.ts';
 import { FILE_KINDS } from './fileKinds.ts';
 import { formatPages, parseRanges, rangesToPages } from './ranges.ts';
 import type { Doc, FileFacts, FileKind, PageItem } from './types.ts';
@@ -34,8 +34,8 @@ export interface Session {
   pickText: string | null;
   anchor: string | null;
   copies: number;
-  job: { done: number; total: number } | null;
-  failure: { code: ProblemCode; detail: string } | null;
+  job: { done: number; total: number; step?: StepPlace } | null;
+  failure: { code: ProblemCode; detail: string; step?: StepPlace | null } | null;
   result: Result | null;
   notice: 'too-many-files' | 'archive-skipped' | null;
   /** The tool that the options and the view belong to. Null means the home page. */
@@ -79,8 +79,8 @@ export type Action =
   | { type: 'options'; patch: object }
   | { type: 'name'; name: string }
   | { type: 'use-tool'; tool: string | null; options: object; view: MatView; rules: ToolRules }
-  | { type: 'job'; done: number; total: number }
-  | { type: 'job-failed'; code: ProblemCode; detail: string }
+  | { type: 'job'; done: number; total: number; step?: StepPlace }
+  | { type: 'job-failed'; code: ProblemCode; detail: string; step?: StepPlace | null }
   | { type: 'job-stopped' }
   | { type: 'job-done'; result: Result }
   | { type: 'back-to-edit' }
@@ -91,7 +91,7 @@ export const emptySession: Session = {
   job: null, failure: null, result: null, notice: null, tool: null, rules: OPEN_RULES,
 };
 
-const pagesOf = (id: string, facts: FileFacts): PageItem[] =>
+export const pagesOf = (id: string, facts: FileFacts): PageItem[] =>
   facts.pages.map((_, i) => ({ id: `${id}:${i + 1}`, fileId: id, page: i + 1, turn: 0, picked: false, cutAfter: false }));
 
 /** Files open at different speeds. New pages go after the nearest earlier file that is already there. */
@@ -242,8 +242,8 @@ function change(session: Session, action: Action): Session {
         ...session, tool: action.tool, rules: action.rules, options: action.options, view: action.view, outName: null, pickText: null, anchor: null, failure: null, result: null, job: null, notice: null,
         items: pickWhere(session.items, () => false).map((item) => (item.cutAfter ? { ...item, cutAfter: false } : item)),
       }));
-    case 'job': return { ...session, job: { done: action.done, total: action.total }, failure: null };
-    case 'job-failed': return { ...session, job: null, failure: { code: action.code, detail: action.detail } };
+    case 'job': return { ...session, job: { done: action.done, total: action.total, step: action.step }, failure: null };
+    case 'job-failed': return { ...session, job: null, failure: { code: action.code, detail: action.detail, step: action.step } };
     case 'job-stopped': return { ...session, job: null };
     case 'job-done': return { ...session, job: null, failure: null, result: action.result };
     case 'back-to-edit': return { ...session, result: null };

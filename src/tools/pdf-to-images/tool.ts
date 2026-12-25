@@ -8,6 +8,7 @@ export interface RenderOptions { format: ImageFormat; dpi: number; pages: string
 export const pdfToImages: ToolLogic<RenderOptions> = {
   manifest: {
     id: 'pdf-to-images', category: 'from-pdf', order: 4, accepts: ['pdf'], maxFiles: null, views: ['files'], pageMode: 'show', writesFile: true, nameable: false,
+    step: { makes: 'image', choices: { format: ['jpg', 'png'], dpi: [96, 150, 300] } },
   },
   defaults: { format: 'jpg', dpi: 150, pages: '' },
   plan({ docs, options, suffix }) {

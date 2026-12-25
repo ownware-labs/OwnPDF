@@ -6,7 +6,7 @@ import type { ImageSize } from '../../core/types.ts';
 export interface ScanOptions { look: ScanLook; straighten: boolean; size: ImageSize }
 
 export const scan: ToolLogic<ScanOptions> = {
-  manifest: { id: 'scan', category: 'to-pdf', order: 7, accepts: ['image'], maxFiles: null, views: ['files'], pageMode: 'arrange', writesFile: true, nameable: true, camera: true },
+  manifest: { id: 'scan', category: 'to-pdf', order: 7, accepts: ['image'], maxFiles: null, views: ['files'], pageMode: 'arrange', writesFile: true, nameable: true, camera: true, step: { makes: 'pdf', choices: { look: ['photo', 'colour', 'grey', 'black'], size: ['fit', 'a4', 'letter'] } } },
   defaults: { look: 'colour', straighten: true, size: 'a4' },
   plan(input) {
     const { items, options: { look, straighten, size } } = input;

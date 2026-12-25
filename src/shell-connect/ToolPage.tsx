@@ -12,6 +12,7 @@ import { Mat } from '../shell/Mat.tsx';
 import { SidePanel } from '../shell/SidePanel.tsx';
 import { PageBar, ToolHead, type PageAct } from '../shell/ToolBars.tsx';
 import type { ToolDef } from '../shell/toolDef.ts';
+import { PICTURES, chooseFile } from './chooseFile.ts';
 import { FilesMat, PagesMat } from './MatTiles.tsx';
 import type { Work } from './useWork.ts';
 
@@ -24,15 +25,6 @@ const QUIET = new Set([
   'write-text', 'pick-picture', 'nothing-added', 'nothing-cropped', 'reading-fields', 'nothing-filled', 'comparing', 'no-changes', 'nothing-marked', 'no-text-changed', 'certificate-missing', 'signature-place',
 ]);
 const NO_MARKS: ReadonlyMap<string, Mark[]> = new Map();
-
-/** Opens the file window of the system. It needs a click of the user just before. */
-function choosePicture(done: (file: File) => void): void {
-  const input = document.createElement('input');
-  input.type = 'file';
-  input.accept = '.jpg,.jpeg,.png,.webp,.gif,.bmp';
-  input.onchange = () => { if (input.files?.[0]) done(input.files[0]); };
-  input.click();
-}
 
 export function StartMat({ t, title, over, onChoose, onCamera = null }: { t: Words; title: string; over: boolean; onChoose: () => void; onCamera?: (() => void) | null }) {
   return (
@@ -78,7 +70,7 @@ export function ToolPage({ t, lang, tool, work, phone, over, onChoose }: { t: Wo
   const View = pages ? PagesMat : FilesMat;
 
   const set = (patch: object) => send({ type: 'options', patch });
-  const pickPicture = (done: (picture: Picture) => void) => choosePicture((file) => {
+  const pickPicture = (done: (picture: Picture) => void) => chooseFile(PICTURES, (file) => {
     work.addPicture(file).then(done, (error: unknown) => send({ type: 'job-failed', code: error instanceof Problem ? error.code : 'job-failed', detail: file.name }));
   });
   const pickCertificate = (done: (certificate: Certificate) => void) => setCertify({ done });
@@ -109,7 +101,7 @@ export function ToolPage({ t, lang, tool, work, phone, over, onChoose }: { t: Wo
             ) : <View t={t} manifest={manifest} work={work} docs={docs} marks={marks} drawn={drawn} phone={phone} over={over} />}
           </div>
           <SidePanel t={t} action={w.action(counts)} disabled={!plan || pickProblem !== null} job={session.job} isError={session.failure !== null || Boolean(shown && !QUIET.has(shown.code))}
-            message={text ? (session.failure ? `${text.title}. ${text.help}${session.failure.detail && ` (${session.failure.detail})`}` : text.title) : null}
+            message={text ? (session.failure ? `${session.failure.step ? `${t.stepOf(session.failure.step)}: ` : ''}${text.title}. ${text.help}${session.failure.detail && ` (${session.failure.detail})`}` : text.title) : null}
             onRun={() => plan && work.run(plan, docs)} onCancel={work.cancel}>
             {manifest.pageMode === 'pick' && (
               <TextField label={t.whichPages} value={pickFieldText(session)} hint={t.pagesHint} error={pickProblem && t.problem[pickProblem.code].title} onChange={(value) => send({ type: 'pick-text', text: value })} />

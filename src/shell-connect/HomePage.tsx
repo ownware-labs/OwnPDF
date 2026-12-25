@@ -7,22 +7,22 @@ import type { Words } from '../i18n/words.ts';
 import { EmptyHero, FileHero, ToolIndex } from '../shell/Home.tsx';
 import { Paper } from '../shell/Mat.tsx';
 import { FileProblem } from '../shell/Tiles.tsx';
-import { TOOLS } from '../tools/registry.ts';
+import type { ToolDef } from '../shell/toolDef.ts';
 import { FileFace } from './PageThumb.tsx';
 import type { Work } from './useWork.ts';
 
 /** The home page shows every tool. With open files it shows only the tools that take them. */
-export function HomePage({ t, lang, work, query, over, phone, onChoose, onOpen }: {
-  t: Words; lang: Lang; work: Work; query: string; over: boolean; phone: boolean; onChoose: () => void; onOpen: (id: string) => void;
+export function HomePage({ t, lang, tools: all, work, query, over, phone, onChoose, onOpen }: {
+  t: Words; lang: Lang; tools: ToolDef[]; work: Work; query: string; over: boolean; phone: boolean; onChoose: () => void; onOpen: (id: string) => void;
 }) {
   const { session, send, unlock } = work;
   const { files } = session;
   const docs = sessionDocs(session);
   // A file with a problem is most often a locked PDF, so it counts as one here.
   const kinds = new Set(files.map((file) => file.facts?.kind ?? 'pdf'));
-  const tools = files.length ? TOOLS.filter((tool) => fitsTool(tool.logic.manifest, kinds)) : TOOLS;
+  const tools = files.length ? all.filter((tool) => fitsTool(tool.logic.manifest, kinds)) : all;
   const bad = files.find((file) => file.status === 'problem');
-  const mender = TOOLS.find((tool) => tool.logic.manifest.mends);
+  const mender = all.find((tool) => tool.logic.manifest.mends);
   const first = docs[0];
   const sheet = first?.pages[0];
   const scale = matScale(sheet ? [sheet] : [], 45, phone ? 176 : 300);

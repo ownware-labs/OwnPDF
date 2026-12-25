@@ -25,6 +25,7 @@ export function splitGroups(items: PageItem[], options: SplitOptions): PageItem[
 export const split: ToolLogic<SplitOptions> = {
   manifest: {
     id: 'split', category: 'organize', order: 2, accepts: ['pdf'], maxFiles: 1, views: ['pages'], pageMode: 'cut', writesFile: true, nameable: false,
+    step: { makes: 'pdf', start: { mode: 'every' }, choices: { mode: ['every', 'ranges', 'size'] }, passes: ['no-cuts'] },
   },
   defaults: { mode: 'cuts', every: 1, ranges: '', joinRanges: false, sizeMb: 5 },
   marks(items, options) {

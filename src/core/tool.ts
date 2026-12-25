@@ -16,6 +16,22 @@ export type Category = (typeof CATEGORIES)[number];
 export type MarkTool = 'text' | 'words' | 'picture' | ShapeName | 'draw' | 'note' | 'signature' | 'initials' | 'date' | 'field-text' | 'field-check' | 'field-radio' | 'field-choice';
 export type Editor = { kind: 'marks'; tools: MarkTool[] } | { kind: 'text' } | { kind: 'redact' } | { kind: 'crop' } | { kind: 'form' } | { kind: 'compare' } | { kind: 'seal' };
 
+/** How a tool works as a step of a workflow. */
+export interface StepRule {
+  /** The kind of file that comes out. */
+  makes: FileKind;
+  /** "first": it takes files that no other step makes. "last": a later step would undo its work. */
+  only?: 'first' | 'last';
+  /** Settings that are never stored, such as a password. The values stand for the real ones while nobody has entered them. */
+  secrets?: Record<string, string>;
+  /** Settings for a new step, where the usual ones need the pages on the mat. */
+  start?: object;
+  /** The values that a setting with a fixed list can have. A workflow file from somebody else is checked against them. */
+  choices?: Record<string, readonly (string | number)[]>;
+  /** Problems that mean "nothing to do here". The file then goes on to the next step as it is. */
+  passes?: ProblemCode[];
+}
+
 export interface Manifest {
   id: string;
   category: Category;
@@ -41,6 +57,8 @@ export interface Manifest {
   mends?: boolean;
   /** The tool needs the Office pack, which the user loads once. */
   needsOffice?: boolean;
+  /** Without it, the tool needs a person for each file and cannot be part of a workflow. */
+  step?: StepRule;
 }
 
 export interface Counts { files: number; pages: number; picked: number; outputs: number }

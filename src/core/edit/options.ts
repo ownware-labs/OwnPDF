@@ -1,6 +1,6 @@
 import { Problem, type ProblemCode } from '../errors.ts';
 import { pdfName, type PlanInput } from '../tool.ts';
-import type { PageFacts, Plan } from '../types.ts';
+import type { JobPlan, PageFacts, Plan } from '../types.ts';
 import type { BlockEdit, TextBlock } from './blocks.ts';
 
 /** The state of the text editor: which texts of the document are changed, and how. */
@@ -88,4 +88,4 @@ export function planTextEdit({ options: { edits, said }, ...input }: PlanInput<T
   return { kind: 'edit-text', archive: '', outputs: [{ fileId: input.docs[0]!.id, name: pdfName(input), edits: changed, only: null }] };
 }
 /** The same work for one page, to show on the screen. */
-export const planPreview = (fileId: string, page: number, edits: BlockEdit[]): Plan => ({ kind: 'edit-text', archive: '', outputs: [{ fileId, name: 'preview.pdf', edits: editsOn(edits, page), only: page }] });
+export const planPreview = (fileId: string, page: number, edits: BlockEdit[]): JobPlan => ({ kind: 'edit-text', archive: '', outputs: [{ fileId, name: 'preview.pdf', edits: editsOn(edits, page), only: page }] });

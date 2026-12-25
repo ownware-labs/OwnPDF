@@ -7,7 +7,7 @@ import tseslint from 'typescript-eslint';
  * A pure layer never imports a wiring layer and never reaches the browser, the clock or a random source.
  */
 const LOGIC = ['src/core/**', 'src/i18n/**', 'src/tools/*/tool.ts', 'src/tools/*/words.ts'];
-const UI = ['src/shell/**', 'src/tools/registry.ts', 'src/tools/*/{Icon,Panel}.tsx', 'src/tools/*/index.ts'];
+const UI = ['src/shell/**', 'src/tools/registry.ts', 'src/tools/workflows.tsx', 'src/tools/*/{Icon,Panel}.tsx', 'src/tools/*/index.ts'];
 const CONNECTOR = ['src/engines/**', 'src/storage/**'];
 const TESTS = ['**/*.test.ts'];
 

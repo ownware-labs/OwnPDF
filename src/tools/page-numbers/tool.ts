@@ -1,6 +1,6 @@
 import { Problem } from '../../core/errors.ts';
-import { fitText, type FontName, type NewMark } from '../../core/marks.ts';
-import { mirror, placeAt, type Spot } from '../../core/placing.ts';
+import { FONT_NAMES, fitText, type FontName, type NewMark } from '../../core/marks.ts';
+import { SPOTS, mirror, placeAt, type Spot } from '../../core/placing.ts';
 import { pagesInRange, previewOf, stampEach } from '../../core/stamp.ts';
 import type { ToolLogic } from '../../core/tool.ts';
 import type { Doc } from '../../core/types.ts';
@@ -30,7 +30,10 @@ export function numberMarks(doc: Doc, options: NumberOptions): NewMark[] {
 }
 
 export const pageNumbers: ToolLogic<NumberOptions> = {
-  manifest: { id: 'page-numbers', category: 'edit', order: 6, accepts: ['pdf'], maxFiles: null, views: ['pages', 'files'], pageMode: 'show', writesFile: true, nameable: true },
+  manifest: {
+    id: 'page-numbers', category: 'edit', order: 6, accepts: ['pdf'], maxFiles: null, views: ['pages', 'files'], pageMode: 'show', writesFile: true, nameable: true,
+    step: { makes: 'pdf', choices: { spot: SPOTS, margin: ['small', 'medium', 'large'], font: FONT_NAMES } },
+  },
   defaults: { spot: 'bc', facing: false, margin: 'medium', format: '{n}', first: 1, range: '', font: 'sans', bold: false, size: 11, color: '#14261f' },
   preview: (docs, options) => previewOf(docs, (doc) => numberMarks(doc, options)),
   plan: (input) => stampEach(input, false, (doc) => numberMarks(doc, input.options)),

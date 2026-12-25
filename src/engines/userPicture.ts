@@ -24,3 +24,18 @@ export async function readPicture(file: Blob): Promise<{ blob: Blob; width: numb
   if (!blob) throw new Problem('out-of-memory');
   return { blob, width: canvas.width, height: canvas.height };
 }
+
+/** A picture as text, so that a workflow can keep it. */
+export const pictureData = (blob: Blob): Promise<string> =>
+  new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as string);
+    reader.onerror = () => reject(new Problem('job-failed', String(reader.error)));
+    reader.readAsDataURL(blob);
+  });
+
+/** The way back. The security rules of the page do not allow "fetch" for such an address. */
+export function dataBlob(src: string): Blob {
+  const [, type = '', data = ''] = /^data:([^;,]+);base64,(.*)$/s.exec(src) ?? [];
+  return new Blob([Uint8Array.from(atob(data), (letter) => letter.charCodeAt(0))], { type });
+}

@@ -17,18 +17,25 @@ export const PROBLEMS = [
   'nothing-marked', 'redact-drawn', 'redact-failed',
   'no-text-changed', 'text-stuck', 'font-replaced',
   'certificate-missing', 'certificate-broken', 'certificate-password', 'certificate-no-key', 'certificate-expired', 'certificate-not-for-signing', 'certificate-key', 'signature-place', 'signed-final', 'signed-before', 'needs-https',
+  'step-missing', 'step-order', 'step-unknown', 'name-missing', 'workflow-broken', 'storage-blocked',
   'no-paper', 'camera-refused', 'camera-missing', 'camera-busy',
 ] as const;
 
 export type ProblemCode = (typeof PROBLEMS)[number];
 
+/** A step of a workflow: "2 of 3". */
+export interface StepPlace { at: number; of: number }
+
 export class Problem extends Error {
   readonly code: ProblemCode;
   readonly detail: string;
-  constructor(code: ProblemCode, detail = '') {
+  /** The step in which it happened, in a workflow. */
+  readonly step: StepPlace | null;
+  constructor(code: ProblemCode, detail = '', step: StepPlace | null = null) {
     super(detail ? `${code}: ${detail}` : code);
     this.code = code;
     this.detail = detail;
+    this.step = step;
   }
 }
 

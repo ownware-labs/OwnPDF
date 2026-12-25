@@ -167,6 +167,7 @@ test('phone: the tools of the editor fit, and a finger can draw', async ({ app }
 });
 
 const PHASE_4 = ['redact', 'edit-text', 'sign-certificate'];
+const PHASE_5 = ['workflow'];
 const PHASE_3 = ['ocr', 'repair', 'scan', 'compare', 'word-to-pdf', 'any-to-pdf', 'pdf-to-word', 'pdf-to-excel', 'pdf-to-powerpoint', 'pdf-to-text', 'pdf-to-markdown', 'pdf-to-pdfa'];
 
 test('phone: no sideways scrolling, in every language', async ({ app }) => {
@@ -177,7 +178,7 @@ test('phone: no sideways scrolling, in every language', async ({ app }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   for (const lang of ['en', 'ms', 'zh']) {
     await page.locator('.top-end select').selectOption(lang);
-    for (const tool of ['', 'merge', 'split', 'extract', 'organize', 'rotate', 'pdf-to-images', 'read', 'crop', 'compress', 'edit', 'fill-forms', 'create-forms', 'page-numbers', 'watermark', 'flatten', 'protect', 'unlock', 'sign', ...PHASE_3, ...PHASE_4]) {
+    for (const tool of ['', 'merge', 'split', 'extract', 'organize', 'rotate', 'pdf-to-images', 'read', 'crop', 'compress', 'edit', 'fill-forms', 'create-forms', 'page-numbers', 'watermark', 'flatten', 'protect', 'unlock', 'sign', ...PHASE_3, ...PHASE_4, ...PHASE_5]) {
       await app.open(tool);
       if (tool === 'merge') await page.locator('input[type=file]').setInputFiles([pdf('mixed'), pdf('locked')]);
       if (tool === 'crop') await app.add(pdf('questions'));
@@ -260,6 +261,29 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await page.keyboard.press('Escape');
     await expect(page.getByText('Some words have another font')).toBeVisible({ timeout: 15_000 });
     await scan('changed text');
+  });
+
+  test(`accessibility rules hold in the workflows in ${colorScheme} mode`, async ({ app }) => {
+    const { page } = app;
+    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+    const scan = async (name: string) => {
+      const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+      expect.soft(violations.map((found) => `${name}: ${found.id} ${found.nodes.map((node) => node.html.slice(0, 160)).slice(0, 3).join(', ')}`)).toEqual([]);
+    };
+    await app.open('workflow');
+    await scan('empty');
+    for (const step of ['Merge', 'Delete pages', 'Watermark', 'Protect']) await app.button(step).click();
+    await scan('steps with problems');
+    await app.button(/^2/).click();
+    await page.getByRole('textbox', { name: 'Pages' }).fill('1');
+    await app.button(/^3/).click();
+    await page.getByRole('textbox', { name: 'Text' }).fill('Copy');
+    await page.getByLabel('Name of the workflow').fill('Copies');
+    await app.button('Save workflow').click();
+    await app.add(pdf('small'));
+    await scan('run');
+    await app.open('workflow');
+    await scan('list');
   });
 
   test(`accessibility rules hold in the certificate tool in ${colorScheme} mode`, async ({ app }) => {

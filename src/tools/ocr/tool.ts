@@ -12,6 +12,7 @@ export const languagesOf = ({ languages }: OcrOptions, lang: Lang): OcrLanguage[
 export const ocr: ToolLogic<OcrOptions> = {
   manifest: {
     id: 'ocr', category: 'improve', order: 2, accepts: ['pdf', 'image'], maxFiles: null, views: ['files'], pageMode: 'show', writesFile: true, nameable: true,
+    step: { makes: 'pdf', choices: { languages: ['eng', 'msa', 'chi_sim'], which: ['scans', 'all'] }, passes: ['has-text', 'nothing-read'] },
   },
   defaults: { languages: null, which: 'scans', turn: true },
   plan(input) {

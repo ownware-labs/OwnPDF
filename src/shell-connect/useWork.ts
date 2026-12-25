@@ -5,12 +5,14 @@ import { OPEN_RULES, emptySession, reduce, type ResultFile } from '../core/sessi
 import type { Certificate } from '../core/sign/certificate.ts';
 import { picturesIn } from '../core/stamp.ts';
 import type { Doc, Plan } from '../core/types.ts';
+import { startChain } from '../engines/chain.ts';
 import { startJob, type RunningJob } from '../engines/jobClient.ts';
+import { jobFile } from '../engines/jobFile.ts';
 import type { JobKey, OutputFile } from '../engines/protocol.ts';
 import { readPicture } from '../engines/userPicture.ts';
 import { view } from '../engines/viewClient.ts';
 import type { ToolDef } from '../shell/toolDef.ts';
-import { jobFile } from './jobFile.ts';
+import { logicById } from '../tools/registry.ts';
 
 /** Joins the session state to the workers. The bytes of the files stay in the view client and in outputs. */
 export function useWork() {
@@ -79,11 +81,11 @@ export function useWork() {
   }, []);
 
   const run = useCallback((plan: Plan, docs: Doc[]) => {
-    const files = docs.map(jobFile);
     const needed = [...picturesIn(plan)].flatMap((id) => pictures.current.has(id) ? [{ id, blob: pictures.current.get(id)!.blob }] : []);
     const keys = plan.kind === 'certify' && signing.current ? [signing.current.key] : [];
     send({ type: 'job', done: 0, total: 1 });
-    const running = startJob({ type: 'run', plan, files, pictures: needed, keys, home: document.baseURI }, (done, total) => send({ type: 'job', done, total }));
+    const running = plan.kind === 'chain' ? startChain(plan, docs, logicById, document.baseURI, (done, total, step) => send({ type: 'job', done, total, step }))
+      : startJob({ type: 'run', plan, files: docs.map(jobFile), pictures: needed, keys, home: document.baseURI }, (done, total) => send({ type: 'job', done, total }));
     job.current = running;
     running.result.then((out) => {
       if (job.current !== running) return;
@@ -97,7 +99,7 @@ export function useWork() {
       send({ type: 'job-done', result: { files: made, archive: plan.archive, notes: out.notes } });
     }, (error: unknown) => {
       const problem = error instanceof Problem ? error : new Problem('job-failed', String(error));
-      if (job.current === running) send({ type: 'job-failed', code: problem.code, detail: problem.detail });
+      if (job.current === running) send({ type: 'job-failed', code: problem.code, detail: problem.detail, step: problem.step });
     });
   }, []);
 

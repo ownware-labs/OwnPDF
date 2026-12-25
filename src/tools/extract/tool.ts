@@ -7,6 +7,7 @@ export interface ExtractOptions { joined: boolean }
 export const extract: ToolLogic<ExtractOptions> = {
   manifest: {
     id: 'extract', category: 'organize', order: 3, accepts: ['pdf'], maxFiles: 1, views: ['pages'], pageMode: 'pick', writesFile: true, nameable: true,
+    step: { makes: 'pdf' },
   },
   defaults: { joined: true },
   plan(input) {

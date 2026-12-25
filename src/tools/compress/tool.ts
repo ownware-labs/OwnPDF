@@ -6,7 +6,7 @@ import { eachPdfName, type ToolLogic } from '../../core/tool.ts';
 export interface CompressOptions { mode: 'level' | 'target'; level: Level; targetMb: number }
 
 export const compress: ToolLogic<CompressOptions> = {
-  manifest: { id: 'compress', category: 'improve', order: 1, accepts: ['pdf'], maxFiles: null, views: ['files'], pageMode: 'show', writesFile: true, nameable: true },
+  manifest: { id: 'compress', category: 'improve', order: 1, accepts: ['pdf'], maxFiles: null, views: ['files'], pageMode: 'show', writesFile: true, nameable: true, step: { makes: 'pdf', choices: { mode: ['level', 'target'], level: ['light', 'medium', 'strong'] } } },
   defaults: { mode: 'level', level: 'medium', targetMb: 2 },
   plan(input) {
     const { mode, level, targetMb } = input.options;

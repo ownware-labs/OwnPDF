@@ -1,5 +1,5 @@
 import { Problem } from '../../core/errors.ts';
-import { fitText, type FontName, type NewMark, type Picture } from '../../core/marks.ts';
+import { FONT_NAMES, fitText, type FontName, type NewMark, type Picture } from '../../core/marks.ts';
 import { SPOTS, placeAt, type Spot } from '../../core/placing.ts';
 import { pagesInRange, previewOf, stampEach } from '../../core/stamp.ts';
 import type { ToolLogic } from '../../core/tool.ts';
@@ -36,7 +36,10 @@ export function watermarkMarks(doc: Doc, options: WatermarkOptions): NewMark[] {
 }
 
 export const watermark: ToolLogic<WatermarkOptions> = {
-  manifest: { id: 'watermark', category: 'edit', order: 7, accepts: ['pdf'], maxFiles: null, views: ['pages', 'files'], pageMode: 'show', writesFile: true, nameable: true },
+  manifest: {
+    id: 'watermark', category: 'edit', order: 7, accepts: ['pdf'], maxFiles: null, views: ['pages', 'files'], pageMode: 'show', writesFile: true, nameable: true,
+    step: { makes: 'pdf', choices: { kind: ['text', 'picture'], font: FONT_NAMES, spot: SPOTS } },
+  },
   defaults: { kind: 'text', text: '', font: 'sans', bold: true, size: 60, color: '#b3261e', picture: null, share: 40, spot: 'mc', everywhere: false, strength: 25, angle: 45, range: '', under: false },
   preview: (docs, options) => previewOf(docs, (doc) => watermarkMarks(doc, options)),
   plan: (input) => stampEach(input, input.options.under, (doc) => watermarkMarks(doc, input.options)),

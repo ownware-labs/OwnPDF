@@ -4,8 +4,8 @@ import { planPreview, type Said } from '../../core/edit/options.ts';
 import { Problem } from '../../core/errors.ts';
 import type { Doc } from '../../core/types.ts';
 import { startJob } from '../../engines/jobClient.ts';
+import { jobFile } from '../../engines/jobFile.ts';
 import { view } from '../../engines/viewClient.ts';
-import { jobFile } from '../jobFile.ts';
 
 /** Makes the changed page in the same way as the new file, and gives its picture. */
 

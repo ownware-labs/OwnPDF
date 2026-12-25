@@ -3,7 +3,7 @@ import type { PanelProps } from '../../shell/toolDef.ts';
 import type { ImagesOptions } from './tool.ts';
 import { words } from './words.ts';
 
-export function Panel({ options, set, lang, docs }: PanelProps<ImagesOptions>) {
+export function Panel({ options, set, lang, docs, step }: PanelProps<ImagesOptions>) {
   const t = words[lang];
   return (
     <>
@@ -15,7 +15,7 @@ export function Panel({ options, set, lang, docs }: PanelProps<ImagesOptions>) {
       )}
       <SelectField label={t.margin} value={options.margin} onChange={(margin) => set({ margin })}
         options={[{ value: 'none', text: t.none }, { value: 'small', text: t.small }, { value: 'big', text: t.big }]} />
-      {docs.length > 1 && (
+      {(step || docs.length > 1) && (
         <RadioField label={t.save} value={options.joined ? 'joined' : 'apart'} onChange={(value) => set({ joined: value === 'joined' })}
           options={[{ value: 'joined', text: t.joined }, { value: 'apart', text: t.apart }]} />
       )}

@@ -115,6 +115,12 @@ export const zh: Words = {
     'camera-refused': { title: '未获准使用相机', help: '请在浏览器中允许此页面使用相机，然后重新打开。您也可以从设备中选择照片。' },
     'camera-missing': { title: '没有找到相机', help: '请连接相机，或从设备中选择照片。' },
     'camera-busy': { title: '相机无法启动', help: '其他程序可能正在使用相机。请关闭该程序，然后重新打开相机。' },
+    'step-missing': { title: '请选择第一个步骤', help: '' },
+    'step-order': { title: '此步骤不能放在前一个步骤之后', help: '请移动它，或删除其中一个。' },
+    'step-unknown': { title: '这个版本的 OwnPDF 没有其中一个步骤', help: '请使用最新版本，或重新创建工作流程。' },
+    'name-missing': { title: '请为工作流程命名', help: '' },
+    'workflow-broken': { title: '这不是 OwnPDF 的工作流程文件', help: '文件可能已损坏，或被手动修改过。' },
+    'storage-blocked': { title: '此浏览器窗口无法保存工作流程', help: '无痕窗口通常不允许保存。请将工作流程另存为文件。' },
   },
   archiveSkipped: 'ZIP 中有些文件被略过，因为 OwnPDF 无法读取其类型。',
   office: {
@@ -132,5 +138,6 @@ export const zh: Words = {
     missingHelp: '完整版 ZIP（文件名以“full”结尾）中包含这些工具。其他工具在这里都能使用。',
   },
   camera: { open: '打开相机', title: '拍摄页面', starting: '相机正在启动…', tip: '将相机举在纸张上方，让四个角都在画面中。', taken: (n) => `已拍摄 ${n} 张照片`, which: '相机', shoot: '拍照', done: '完成', close: '关闭', page: (n) => `第 ${n} 页` },
+  stepOf: ({ at, of }) => `第 ${at} 步，共 ${of} 步`,
   updateReady: '新版本已就绪。', reload: '重新加载', errorTitle: '此页面的某部分停止工作', errorHelp: '原文件没有改变。请重新加载页面后再开始。',
 };

@@ -118,6 +118,12 @@ export const en: Words = {
     'camera-refused': { title: 'The camera is not allowed', help: 'Allow the camera for this page in your browser, then open it again. You can also choose photos from your device.' },
     'camera-missing': { title: 'No camera was found', help: 'Connect a camera, or choose photos from your device.' },
     'camera-busy': { title: 'The camera does not start', help: 'Another program may use it. Close that program, then open the camera again.' },
+    'step-missing': { title: 'Choose the first step', help: '' },
+    'step-order': { title: 'This step cannot come after the one before it', help: 'Move it, or remove one of the two.' },
+    'step-unknown': { title: 'This version of OwnPDF does not have one of the steps', help: 'Get the newest version, or make the workflow again.' },
+    'name-missing': { title: 'Give the workflow a name', help: '' },
+    'workflow-broken': { title: 'This is not a workflow file of OwnPDF', help: 'It may be damaged, or it was changed by hand.' },
+    'storage-blocked': { title: 'This browser window cannot store the workflow', help: 'Private windows often block this. Save the workflow as a file to keep it.' },
   },
   archiveSkipped: 'Some files in the ZIP file were left out, because OwnPDF cannot read their type.',
   office: {
@@ -135,5 +141,6 @@ export const en: Words = {
     missingHelp: 'They come with the full ZIP file, whose name ends with "full". All other tools work here.',
   },
   camera: { open: 'Open the camera', title: 'Take photos of the pages', starting: 'The camera starts…', tip: 'Hold the camera above the paper, so that all four corners are in the picture.', taken: (n) => `${n} ${n === 1 ? 'photo' : 'photos'} taken`, which: 'Camera', shoot: 'Take photo', done: 'Done', close: 'Close', page: (n) => `Page ${n}` },
+  stepOf: ({ at, of }) => `Step ${at} of ${of}`,
   updateReady: 'A new version is ready.', reload: 'Reload', errorTitle: 'Something on this screen stopped working', errorHelp: 'Your original files are unchanged. Reload the page to start again.',
 };

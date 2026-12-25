@@ -6,7 +6,7 @@ import type { Area, Letter } from '../core/layout/page.ts';
 import type { Note } from '../core/session.ts';
 import type { Certificate } from '../core/sign/certificate.ts';
 import type { SignFacts } from '../core/sign/places.ts';
-import type { FileFacts, FileFormat, FileKind, Plan } from '../core/types.ts';
+import type { FileFacts, FileFormat, FileKind, JobPlan } from '../core/types.ts';
 
 /** Messages between the page and its two kinds of worker. */
 
@@ -37,7 +37,7 @@ export interface JobKey { id: string; chain: Uint8Array<ArrayBuffer>[]; key: Cry
 /** "password" opens the new file. "before" is the size of the original, for a tool that makes files smaller. */
 export interface OutputFile { name: string; blob: Blob; pages: number | null; password?: string; before?: number }
 /** "home" is the address of the app. The Office pack is below it. */
-export type JobRequest = { type: 'run'; plan: Plan; files: JobFile[]; pictures: JobPicture[]; keys: JobKey[]; home: string } | { type: 'zip'; files: OutputFile[] };
+export type JobRequest = { type: 'run'; plan: JobPlan; files: JobFile[]; pictures: JobPicture[]; keys: JobKey[]; home: string } | { type: 'zip'; files: OutputFile[] };
 export type JobReply =
   | { type: 'progress'; done: number; total: number }
   | { type: 'done'; files: OutputFile[]; notes: Note[] }

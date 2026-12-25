@@ -115,6 +115,12 @@ export const ms: Words = {
     'camera-refused': { title: 'Kamera tidak dibenarkan', help: 'Benarkan kamera untuk halaman ini dalam pelayar anda, kemudian buka semula. Anda juga boleh memilih foto daripada peranti.' },
     'camera-missing': { title: 'Tiada kamera ditemui', help: 'Sambungkan kamera, atau pilih foto daripada peranti anda.' },
     'camera-busy': { title: 'Kamera tidak dapat dihidupkan', help: 'Program lain mungkin sedang menggunakannya. Tutup program itu, kemudian buka kamera semula.' },
+    'step-missing': { title: 'Pilih langkah pertama', help: '' },
+    'step-order': { title: 'Langkah ini tidak boleh datang selepas langkah sebelumnya', help: 'Alihkan langkah ini, atau buang salah satu.' },
+    'step-unknown': { title: 'Versi OwnPDF ini tidak mempunyai salah satu langkah', help: 'Dapatkan versi terbaharu, atau buat aliran kerja itu semula.' },
+    'name-missing': { title: 'Beri nama kepada aliran kerja', help: '' },
+    'workflow-broken': { title: 'Ini bukan fail aliran kerja OwnPDF', help: 'Fail ini mungkin rosak, atau telah diubah dengan tangan.' },
+    'storage-blocked': { title: 'Tetingkap pelayar ini tidak dapat menyimpan aliran kerja', help: 'Tetingkap persendirian sering menyekatnya. Simpan aliran kerja sebagai fail.' },
   },
   archiveSkipped: 'Sebahagian fail dalam fail ZIP ditinggalkan, kerana OwnPDF tidak dapat membaca jenisnya.',
   office: {
@@ -132,5 +138,6 @@ export const ms: Words = {
     missingHelp: 'Alat itu ada dalam fail ZIP penuh, yang namanya berakhir dengan "full". Semua alat lain berfungsi di sini.',
   },
   camera: { open: 'Buka kamera', title: 'Ambil foto halaman', starting: 'Kamera sedang dihidupkan…', tip: 'Pegang kamera di atas kertas supaya keempat-empat bucu kelihatan dalam gambar.', taken: (n) => `${n} foto diambil`, which: 'Kamera', shoot: 'Ambil foto', done: 'Selesai', close: 'Tutup', page: (n) => `Halaman ${n}` },
+  stepOf: ({ at, of }) => `Langkah ${at} daripada ${of}`,
   updateReady: 'Versi baharu sudah sedia.', reload: 'Muat semula', errorTitle: 'Sesuatu pada skrin ini berhenti berfungsi', errorHelp: 'Fail asal anda tidak berubah. Muat semula halaman untuk bermula lagi.',
 };

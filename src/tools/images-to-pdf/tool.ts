@@ -10,6 +10,7 @@ const toPage = (item: PageItem): ImagePage => ({ fileId: item.fileId, page: item
 export const imagesToPdf: ToolLogic<ImagesOptions> = {
   manifest: {
     id: 'images-to-pdf', category: 'to-pdf', order: 1, accepts: ['image'], maxFiles: null, views: ['files'], pageMode: 'arrange', writesFile: true, nameable: true,
+    step: { makes: 'pdf', choices: { size: ['fit', 'a4', 'letter'], orientation: ['auto', 'portrait', 'landscape'], margin: ['none', 'small', 'big'] } },
   },
   defaults: { size: 'fit', orientation: 'auto', margin: 'none', joined: true },
   plan(input) {

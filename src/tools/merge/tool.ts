@@ -8,6 +8,7 @@ export const merge: ToolLogic<MergeOptions> = {
   manifest: {
     id: 'merge', category: 'organize', order: 1, accepts: ['pdf', 'image'], minFiles: 2, maxFiles: null,
     views: ['files', 'pages'], pageMode: 'arrange', writesFile: true, nameable: true,
+    step: { makes: 'pdf', choices: { pageSize: ['keep', 'a4'] }, passes: ['one-more-file'] },
   },
   defaults: { pageSize: 'keep', bookmarks: true, oddStart: false },
   plan(input) {

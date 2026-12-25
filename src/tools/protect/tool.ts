@@ -34,7 +34,7 @@ export function makeLock({ ask, password, repeat, limit, owner, print, copy, cha
 }
 
 export const protect: ToolLogic<ProtectOptions> = {
-  manifest: { id: 'protect', category: 'protect', order: 1, accepts: ['pdf'], maxFiles: null, views: ['files'], pageMode: 'show', writesFile: true, nameable: true },
+  manifest: { id: 'protect', category: 'protect', order: 1, accepts: ['pdf'], maxFiles: null, views: ['files'], pageMode: 'show', writesFile: true, nameable: true, step: { makes: 'pdf', only: 'last', secrets: { password: 'open', repeat: 'open', owner: 'owner' } } },
   defaults: { ask: true, password: '', repeat: '', limit: false, owner: '', print: true, copy: false, change: false },
   plan(input) {
     const names = eachPdfName(input);

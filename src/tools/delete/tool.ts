@@ -4,6 +4,7 @@ import { pdfName, toRef, type ToolLogic } from '../../core/tool.ts';
 export const deletePages: ToolLogic<object> = {
   manifest: {
     id: 'delete', category: 'organize', order: 4, accepts: ['pdf'], maxFiles: 1, views: ['pages'], pageMode: 'pick', writesFile: true, nameable: true,
+    step: { makes: 'pdf' },
   },
   defaults: {},
   plan(input) {

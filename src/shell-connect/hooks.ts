@@ -10,7 +10,7 @@ export function useMedia(query: string): boolean {
   return useSyncExternalStore(subscribe, () => matchMedia(query).matches);
 }
 
-const readRoute = () => /^#\/([a-z-]+)$/.exec(location.hash)?.[1] ?? null;
+const readRoute = () => /^#\/([a-z-]+(?:\/[a-z0-9]+)?)$/.exec(location.hash)?.[1] ?? null;
 const onHash = (changed: () => void) => {
   addEventListener('hashchange', changed);
   return () => removeEventListener('hashchange', changed);

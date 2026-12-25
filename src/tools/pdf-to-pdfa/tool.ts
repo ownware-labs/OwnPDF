@@ -5,7 +5,7 @@ import { eachPdfName, type ToolLogic } from '../../core/tool.ts';
 export interface PdfaOptions { level: Level }
 
 export const pdfToPdfa: ToolLogic<PdfaOptions> = {
-  manifest: { id: 'pdf-to-pdfa', category: 'from-pdf', order: 8, accepts: ['pdf'], maxFiles: null, views: ['files'], pageMode: 'show', writesFile: true, nameable: true },
+  manifest: { id: 'pdf-to-pdfa', category: 'from-pdf', order: 8, accepts: ['pdf'], maxFiles: null, views: ['files'], pageMode: 'show', writesFile: true, nameable: true, step: { makes: 'pdf', only: 'last', choices: { level: ['2b', '2u', '3b'] } } },
   defaults: { level: '2b' },
   plan(input) {
     const names = eachPdfName(input);

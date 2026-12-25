@@ -2,7 +2,8 @@ import type { Box, PageFacts } from './geometry.ts';
 
 /** Everything that a user can put on a page. Positions are PDF points on the page as it is seen, from its upper left corner. */
 
-export type FontName = 'sans' | 'serif' | 'mono' | 'hand' | 'script' | 'brush';
+export const FONT_NAMES = ['sans', 'serif', 'mono', 'hand', 'script', 'brush'] as const;
+export type FontName = (typeof FONT_NAMES)[number];
 export type ShapeName = 'rect' | 'ellipse' | 'line' | 'arrow' | 'check' | 'cross' | 'highlight' | 'area';
 export type FieldName = 'text' | 'check' | 'radio' | 'choice';
 export type Align = 'left' | 'center' | 'right';

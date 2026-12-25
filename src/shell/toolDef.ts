@@ -17,6 +17,8 @@ export interface PanelProps<O extends object> {
   pickPicture: (done: (picture: Picture) => void) => void;
   /** Asks the user for a certificate and its password. */
   pickCertificate: (done: (certificate: Certificate) => void) => void;
+  /** The settings are for a step of a workflow. No file is open, and any number of files can come. */
+  step?: boolean;
 }
 
 export interface ToolDef {

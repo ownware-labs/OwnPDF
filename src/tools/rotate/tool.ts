@@ -6,6 +6,7 @@ import { itemsOf, pdfName, toRef, type ToolLogic } from '../../core/tool.ts';
 export const rotate: ToolLogic<object> = {
   manifest: {
     id: 'rotate', category: 'organize', order: 6, accepts: ['pdf'], maxFiles: null, views: ['files', 'pages'], pageMode: 'turn', writesFile: true, nameable: true,
+    step: { makes: 'pdf' },
   },
   defaults: {},
   plan(input) {

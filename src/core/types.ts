@@ -11,6 +11,7 @@ import type { Mark } from './marks.ts';
 import type { OcrLanguage, OcrPages } from './ocr/words.ts';
 import type { ScanLook } from './scan/looks.ts';
 import type { SealLook, SealPlace } from './sign/seal.ts';
+import type { Step } from './workflow/workflow.ts';
 
 export type { Box, PageFacts, Turn } from './geometry.ts';
 export type { FileFormat, FileKind } from './fileKinds.ts';
@@ -139,4 +140,9 @@ export type Plan =
   | { kind: 'repair'; outputs: FileOutput[]; archive: string }
   | { kind: 'compare'; outputs: [CompareOutput]; archive: string }
   /** "straighten": finds the paper in each photo and makes it a straight page. */
-  | { kind: 'scan'; outputs: { name: string; pages: ImagePage[] }[]; layout: ImageLayout; look: ScanLook; straighten: boolean; archive: string };
+  | { kind: 'scan'; outputs: { name: string; pages: ImagePage[] }[]; layout: ImageLayout; look: ScanLook; straighten: boolean; archive: string }
+  /** Several tools, one after another. "suffix" goes behind the names of the last files. */
+  | { kind: 'chain'; steps: Step[]; suffix: string; lang: 'en' | 'ms' | 'zh'; archive: string };
+
+/** What one job can do. A chain is a row of jobs. */
+export type JobPlan = Exclude<Plan, { kind: 'chain' }>;
