@@ -5,12 +5,12 @@ import { drawnMark, placeMark } from '../editing.ts';
 import { Problem } from '../errors.ts';
 import type { PlaceKind, PlaceMark, Signature } from '../marks.ts';
 import type { Doc, Plan } from '../types.ts';
-import { answerOf, newAnswers, nextPlace, openPlaces, ownPlaces, planAnswer, signerOf, type AnswerOptions } from './answer.ts';
+import { answerOf, newAnswers, nextPlace, openPlaces, ownPlaces, planAnswer, signerOf, withHand, withLastHand, type AnswerOptions } from './answer.ts';
 import { activePerson, addPerson, dressed, forPerson, newAsk, placesIn, planAsk, removePerson, renamePerson, shiftPerson, type AskOptions } from './ask.ts';
 import { readRequest, writeRequest } from './file.ts';
 import { answerMarks, placeLook } from './looks.ts';
 import { afterSigning, nextPeople, personColor, placesOf, stampName, type SignRequest } from './request.ts';
-import { removeStamps } from './stamps.ts';
+import { dropEmptyFileList, keepStartView, removeStamps } from './objects.ts';
 
 const PAGE = { width: 600, height: 800 };
 const words = askWords('en');
@@ -205,6 +205,18 @@ describe('answering a request', () => {
     expect(next(null, { f1: hand, f5: true })).toBeNull();
   });
 
+  it('gives an empty place the last signature of its kind', () => {
+    const signature = placesOf(request(), 'p1').at(-1);
+    const initials = { ...signature!, id: 'f8', kind: 'initials' as const };
+    const other = { ...signature!, id: 'f9' };
+    expect(withLastHand(options(), signature!)).toBeNull();
+    const signed = { ...options(), ...withHand(options(), signature!, hand) };
+    expect(withLastHand(signed, other)).toEqual({ answers: { f1: hand, f9: hand } });
+    expect(withLastHand(signed, initials)).toBeNull();
+    // A second click on a filled place asks for another signature.
+    expect(withLastHand(signed, signature!)).toBeNull();
+  });
+
   it('puts the answers on the right pages and names the file by its state', () => {
     const plan = planAnswer(input(options({ answers: { f1: hand, f5: true } }), asked(), 'signed'), partly) as Extract<Plan, { kind: 'answer' }>;
     const [output] = plan.outputs;
@@ -234,7 +246,7 @@ describe('answering a request', () => {
   });
 });
 
-describe('taking places off the pages', () => {
+describe('the traces of a request in the PDF', () => {
   it('removes only the stamps of this person', () => {
     const json = { qpdf: [{}, {
       'obj:1 0 R': { value: { '/Type': '/Page', '/Annots': ['2 0 R', '3 0 R', '4 0 R'] } },
@@ -243,5 +255,24 @@ describe('taking places off the pages', () => {
     const objects = new PdfObjects(json as never, new Map());
     removeStamps(objects, ['1 0 R'], ['f1']);
     expect(objects.dict('1 0 R')!['/Annots']).toEqual(['3 0 R', '4 0 R']);
+  });
+
+  const catalog = (root: object, files: object = {}) => new PdfObjects({ qpdf: [{}, { 'trailer': { value: { '/Root': '1 0 R' } }, 'obj:1 0 R': { value: root }, 'obj:2 0 R': { value: files } }] } as never, new Map());
+
+  it('opens with the pages, unless the file already says how it opens', () => {
+    const [plain, own] = [catalog({}), catalog({ '/PageMode': '/UseOutlines' })];
+    [plain, own].forEach(keepStartView);
+    expect([plain, own].map((objects) => objects.dict('1 0 R')!['/PageMode'])).toEqual(['/UseNone', '/UseOutlines']);
+  });
+
+  it('drops the empty list of files, but no files and no other names', () => {
+    const after = (root: object, files: object) => {
+      const objects = catalog(root, files);
+      dropEmptyFileList(objects);
+      return objects.dict('1 0 R');
+    };
+    expect(after({ '/Names': { '/EmbeddedFiles': '2 0 R' } }, { '/Names': [] })).toEqual({});
+    expect(after({ '/Names': { '/EmbeddedFiles': '2 0 R', '/Dests': '3 0 R' } }, { '/Names': [] })).toEqual({ '/Names': { '/Dests': '3 0 R' } });
+    expect(after({ '/Names': { '/EmbeddedFiles': '2 0 R' } }, { '/Names': ['u:other.txt', '5 0 R'] })).toEqual({ '/Names': { '/EmbeddedFiles': '2 0 R' } });
   });
 });

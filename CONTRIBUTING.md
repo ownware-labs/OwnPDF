@@ -59,6 +59,8 @@ Make a folder `src/tools/<id>/` with these files:
 
 The home page, the search and the "continue with" list find the tool by themselves.
 
+When the settings alone say what to do, the tool can also be a step of a saved workflow. Then its manifest gets a `step`. Name every password setting in `secrets`, so that it is never stored.
+
 A tool is finished when:
 
 - unit tests cover its plan

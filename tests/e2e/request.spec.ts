@@ -51,6 +51,12 @@ async function dataIn(bytes: Uint8Array): Promise<{ people: { name: string; sign
   const found = /\{"format":"ownpdf-request".*\}/.exec(new TextDecoder().decode(out!));
   return found ? JSON.parse(found[0]) : null;
 }
+/** The entries of the document itself, such as the list of attached files. */
+async function catalog(bytes: Uint8Array): Promise<Record<string, unknown>> {
+  const { text } = await qpdf({ 'in.pdf': bytes }, ['in.pdf', '--json=2', '--json-key=qpdf']);
+  const objects = JSON.parse(text).qpdf[1];
+  return objects[`obj:${objects.trailer.value['/Root']}`].value;
+}
 const plain = (text: string) => text.replaceAll(/\s/g, '');
 
 test('two people sign one after the other, in any order', async ({ app }) => {
@@ -76,6 +82,9 @@ test('two people sign one after the other, in any order', async ({ app }) => {
   expect(request.name).toBe('small to sign.pdf');
   expect(tags(await expectSound(request.bytes))).toEqual(['SMALL-1', 'SMALL-2', 'SMALL-3', 'SMALL-4', 'SMALL-5']);
   expect(await stamps(request.bytes)).toEqual([['Signature: Aminah Yusof', 'Name: Aminah Yusof', 'Date: Aminah Yusof', 'I have read all pages: Aminah Yusof'], ['Signature: 陈伟', 'Initials: 陈伟', 'Job title: 陈伟'], [], [], []]);
+
+  // Attached files would otherwise open a side panel in some PDF programs.
+  expect(await catalog(request.bytes)).toMatchObject({ '/PageMode': '/UseNone', '/Names': expect.anything() });
 
   // The second person signs first.
   await handOver(app, request);
@@ -121,6 +130,7 @@ test('two people sign one after the other, in any order', async ({ app }) => {
   expect(await stamps(done.bytes)).toEqual([[], [], [], [], []]);
   expect(await dataIn(done.bytes)).toBeNull();
   expect(new TextDecoder('latin1').decode(done.bytes)).not.toContain('ownpdf-request');
+  expect(await catalog(done.bytes)).not.toHaveProperty('/Names');
   const last = await expectSound(done.bytes);
   expect(tags(last)).toEqual(['SMALL-1', 'SMALL-2', 'SMALL-3', 'SMALL-4', 'SMALL-5']);
   expect(last.text[0]!.match(/Aminah Yusof/g)).toHaveLength(2);

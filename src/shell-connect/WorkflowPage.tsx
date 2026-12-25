@@ -46,10 +46,8 @@ export function WorkflowPage({ t, lang, workflows, onOpen }: { t: Words; lang: L
     if (!draft) return;
     void workflows.save(draft).then((id) => { if (id) onOpen(runId(id)); });
   };
-  const remove = (workflow: Workflow) => {
-    setRemoved(workflow);
-    void workflows.remove(workflow.id);
-  };
+  // The message waits for the store. Otherwise a page that closes at once would keep a "deleted" workflow, and a fast "Undo" could come first.
+  const remove = (workflow: Workflow) => void workflows.remove(workflow.id).then((isGone) => { if (isGone) setRemoved(workflow); });
   const said = failure && t.problem[failure.code];
   const message = said && <p className="note" role="alert"><strong>{said.title}.</strong> {said.help}</p>;
   const openFile = <button type="button" className="plain" onClick={open}>{w.openFile}</button>;

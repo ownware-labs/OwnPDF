@@ -44,6 +44,19 @@ export function answerOf(request: SignRequest, place: RequestPlace, { answers, t
   return place.kind === 'name' ? request.people.find(({ id }) => id === place.person)!.name : null;
 }
 
+export const handOf = ({ kind }: RequestPlace): 'signature' | 'initials' => (kind === 'initials' ? 'initials' : 'signature');
+
+export const withAnswer = ({ answers }: AnswerOptions, place: RequestPlace, answer: Answer): Partial<AnswerOptions> => ({ answers: { ...answers, [place.id]: answer } });
+
+export const withHand = (options: AnswerOptions, place: RequestPlace, hand: Signature): Partial<AnswerOptions> =>
+  ({ ...withAnswer(options, place, hand), hands: { ...options.hands, [handOf(place)]: hand } });
+
+/** An empty place gets the last signature of its kind at once. Null: there is none yet, or the person wants another one. */
+export function withLastHand(options: AnswerOptions, place: RequestPlace): Partial<AnswerOptions> | null {
+  const last = options.hands[handOf(place)];
+  return last && !options.answers[place.id] ? withAnswer(options, place, last) : null;
+}
+
 export const isFilled = (answer: Answer | null): boolean => (typeof answer === 'string' ? answer.trim() !== '' : answer !== null && answer !== false);
 
 /** The places that must have an answer and have none. */

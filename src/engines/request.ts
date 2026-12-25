@@ -4,7 +4,7 @@ import { seenSize } from '../core/boxes.ts';
 import { Problem } from '../core/errors.ts';
 import { writeRequest } from '../core/request/file.ts';
 import { REQUEST_FILE, afterSigning, nextPeople, placesOf, stampName, type SignRequest } from '../core/request/request.ts';
-import { removeStamps } from '../core/request/stamps.ts';
+import { dropEmptyFileList, keepStartView, removeStamps } from '../core/request/objects.ts';
 import type { PageFacts, PlaceStamp, Plan } from '../core/types.ts';
 import { localTime } from './clock.ts';
 import { drawMarks } from './draw.ts';
@@ -18,7 +18,7 @@ import { OUT, checked, eachWhole } from './sources.ts';
 
 /** Writes a signature request into a PDF, and the answers of one person. */
 
-const [DATA, NEXT] = ['/request.json', '/next.pdf'];
+const [DATA, NEXT, CLEAN] = ['/request.json', '/next.pdf', '/clean.pdf'];
 /** Print it, and let nobody move or change it by accident. */
 const PRINT_AND_LOCKED = 196;
 
@@ -44,11 +44,23 @@ async function drawStamps(stamps: PlaceStamp[], sizes: PageFacts[]): Promise<{ b
   return { bytes: await pdf.save({ updateFieldAppearances: false }), pages };
 }
 
+/** Changes objects of the file and writes it again. */
+function change(qpdf: Qpdf, from: string, to: string, work: (objects: PdfObjects, pages: string[]) => void): void {
+  const json = readJson(qpdf, from, ['--json-key=qpdf', '--json-key=pages']);
+  const objects = new PdfObjects(json, new Map());
+  work(objects, json.pages.map((page) => page.object));
+  qpdf.write(to, writeObjects(qpdf, from, objects));
+}
+
 /** Puts the data into the file, or takes it out when nobody has to sign any more. */
 function withData(qpdf: Qpdf, path: string, request: SignRequest, isDone: boolean): Uint8Array<ArrayBuffer> {
-  if (!isDone) qpdf.write(DATA, new TextEncoder().encode(writeRequest(request)));
-  const change = isDone ? [`--remove-attachment=${REQUEST_FILE}`] : ['--add-attachment', DATA, `--key=${REQUEST_FILE}`, `--filename=${REQUEST_FILE}`, '--mimetype=application/json', '--replace', '--'];
-  qpdf.run([path, ...change, '--object-streams=generate', OUT]);
+  if (isDone) {
+    qpdf.run([path, `--remove-attachment=${REQUEST_FILE}`, CLEAN]);
+    change(qpdf, CLEAN, OUT, dropEmptyFileList);
+  } else {
+    qpdf.write(DATA, new TextEncoder().encode(writeRequest(request)));
+    qpdf.run([path, '--add-attachment', DATA, `--key=${REQUEST_FILE}`, `--filename=${REQUEST_FILE}`, '--mimetype=application/json', '--replace', '--', '--object-streams=generate', OUT]);
+  }
   return qpdf.read(OUT);
 }
 
@@ -64,9 +76,10 @@ const names = (request: SignRequest): string => nextPeople(request).map((person)
 
 export function writeRequests({ outputs }: Extract<Plan, { kind: 'request' }>, files: JobFile[], report: JobReport): Promise<OutputFile[]> {
   return eachWhole(outputs, files, report, async (qpdf, path, { name, request, stamps }) => {
-    const { pages } = readPages(qpdf, path);
+    change(qpdf, path, NEXT, keepStartView);
+    const { pages } = readPages(qpdf, NEXT);
     const layer = await drawStamps(stamps, pages.map((page) => seenSize(page.value)));
-    qpdf.write(NEXT, layOver(qpdf, path, layer.bytes, layer.pages, false));
+    qpdf.write(NEXT, layOver(qpdf, NEXT, layer.bytes, layer.pages, false));
     const bytes = withData(qpdf, NEXT, request, false);
     await confirm(name, bytes, false);
     report.note('request-ready', names(request));
@@ -76,10 +89,10 @@ export function writeRequests({ outputs }: Extract<Plan, { kind: 'request' }>, f
 
 export function writeAnswers({ outputs }: Extract<Plan, { kind: 'answer' }>, files: JobFile[], pictures: JobPicture[], report: JobReport): Promise<OutputFile[]> {
   return eachWhole(outputs, files, report, async (qpdf, path, { name, request, person, marks }) => {
-    const json = readJson(qpdf, path, ['--json-key=qpdf', '--json-key=pages']);
-    const objects = new PdfObjects(json, new Map());
-    removeStamps(objects, json.pages.map((page) => page.object), placesOf(request, person).map(({ id }) => id));
-    qpdf.write(NEXT, writeObjects(qpdf, path, objects));
+    change(qpdf, path, NEXT, (objects, refs) => {
+      keepStartView(objects);
+      removeStamps(objects, refs, placesOf(request, person).map(({ id }) => id));
+    });
     const { pages } = readPages(qpdf, NEXT);
     // A person can leave all places empty when none of them is required.
     if (marks.length) {

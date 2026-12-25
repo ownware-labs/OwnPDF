@@ -224,6 +224,18 @@ test('the list offers only what fits, and the work on a workflow is not lost', a
   await expect(app.tools().last()).toHaveText('Album');
 });
 
+test('"is deleted" shows only when the browser has deleted the workflow', async ({ app }) => {
+  const { page } = app;
+  await build(app, 'Upright', 'Rotate');
+  await app.open('workflow');
+  await page.evaluate(() => { IDBObjectStore.prototype.delete = () => { throw new DOMException('no', 'UnknownError'); }; });
+  await app.button('Delete: Upright').click();
+  await expect(page.getByRole('alert')).toBeVisible();
+  await expect(page.getByText('"Upright" is deleted.')).toHaveCount(0);
+  await page.reload();
+  await expect(app.button('Delete: Upright')).toBeVisible();
+});
+
 test('a workflow works with every sample', async ({ app }) => {
   test.setTimeout(100_000);
   const { page } = app;
