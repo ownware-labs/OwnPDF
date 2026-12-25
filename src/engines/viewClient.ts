@@ -1,6 +1,7 @@
 import { Problem } from '../core/errors.ts';
 import type { Comparison } from '../core/compare/comparison.ts';
 import type { FormField } from '../core/forms.ts';
+import type { Letter } from '../core/layout/page.ts';
 import type { FileFacts } from '../core/types.ts';
 import type { DifferentAreas, Unpacked, ViewReply, ViewRequest, ViewValue } from './protocol.ts';
 
@@ -45,6 +46,12 @@ class ViewClient {
   async fields(id: string): Promise<FormField[]> {
     await (this.opened.get(id) ?? this.open(id));
     return (await this.call({ type: 'fields', id })) as FormField[];
+  }
+
+  /** The letters of a page, with the answers and comments on it. */
+  async letters(id: string, page: number): Promise<Letter[]> {
+    await (this.opened.get(id) ?? this.open(id));
+    return (await this.call({ type: 'letters', id, page })) as Letter[];
   }
 
   /** What the words of two PDFs have different. Null when one of them was closed. */

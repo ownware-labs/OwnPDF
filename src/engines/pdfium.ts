@@ -2,10 +2,11 @@ import { init, type WrappedPdfiumModule } from '@embedpdf/pdfium';
 import wasmUrl from '@embedpdf/pdfium/pdfium.wasm?url';
 import { canPrint, guardOf } from '../core/access.ts';
 import { Problem } from '../core/errors.ts';
-import type { FormField, FormKind } from '../core/forms.ts';
+import type { FormField } from '../core/forms.ts';
 import type { PageText } from '../core/layout/page.ts';
 import type { FileFacts, PageFacts } from '../core/types.ts';
 import { fontWasMissed, installFont, loadFont } from './cjkFont.ts';
+import { readFields } from './formFields.ts';
 import { hidePageText, readPageText } from './pageText.ts';
 
 const ERROR_PASSWORD = 4;
@@ -24,8 +25,6 @@ export interface PictureSpot { page: number; path: number[]; width: number; heig
 type Matrix = [number, number, number, number];
 
 const WIDGET = 20;
-const FORM_KINDS: Record<number, FormKind> = { 2: 'check', 3: 'radio', 4: 'choice', 5: 'list', 6: 'text' };
-const FLAG = { readOnly: 1, required: 2, multiline: 1 << 12, secret: 1 << 13, edit: 1 << 18, many: 1 << 21 };
 
 let loading: Promise<WrappedPdfiumModule> | null = null;
 
@@ -42,10 +41,10 @@ const heap = (lib: WrappedPdfiumModule): Uint8Array => (lib.pdfium as unknown as
 
 export const getPdfium = (): Promise<WrappedPdfiumModule> => (loading ??= load());
 
-/** One open document. Call close() when it is no longer needed: its memory is outside the reach of JavaScript. */
 /** The PDFium numbers of a sticky note, a link, the window of a comment, and a form field. */
 const KEEPS_ITS_LOOK = new Set([1, 2, 16, 20]);
 
+/** One open document. Call close() when it is no longer needed: its memory is outside the reach of JavaScript. */
 export class PdfiumDoc {
   readonly pageCount: number;
   private readonly lib: WrappedPdfiumModule;
@@ -117,6 +116,13 @@ export class PdfiumDoc {
     } finally {
       this.lib.PDFiumExt_CloseFileWriter(writer);
     }
+  }
+
+  /** A second document that can be changed. */
+  async twin(): Promise<PdfiumDoc> {
+    const twin = await PdfiumDoc.open(this.copy(), this.password);
+    twin.drawComments();
+    return twin;
   }
 
   /** Draws comments that leave their look to the reader, such as a highlight. Returns true when there was one. A sticky note stays as it is, because its words are not on the page. */
@@ -294,57 +300,21 @@ export class PdfiumDoc {
 
   /** Every place in the form where a user can answer. */
   fields(): FormField[] {
-    const out: FormField[] = [];
-    for (let page = 1; page <= this.pageCount; page += 1) {
-      this.withPage(page, (handle) => {
-        const size = { width: this.lib.FPDF_GetPageWidthF(handle), height: this.lib.FPDF_GetPageHeightF(handle) };
-        const count = this.lib.FPDFPage_GetAnnotCount(handle);
-        for (let i = 0; i < count; i += 1) {
-          const annotation = this.lib.FPDFPage_GetAnnot(handle, i);
-          const field = annotation && this.lib.FPDFAnnot_GetSubtype(annotation) === WIDGET ? this.readField(annotation, handle, page, size) : null;
-          if (field) out.push({ ...field, key: `${page}:${i}` });
-          this.lib.FPDFPage_CloseAnnot(annotation);
-        }
-      });
-    }
-    // All buttons of a radio question share one answer: the number of the button that is on.
-    const chosen = new Map(out.flatMap((field) => (field.type === 'radio' && field.answer !== -1 ? [[field.name, field.answer] as const] : [])));
-    return out.map((field) => (field.type === 'radio' ? { ...field, answer: chosen.get(field.name) ?? -1 } : field));
+    return readFields({ lib: this.lib, form: this.form, pageCount: this.pageCount, withPage: (page, work) => this.withPage(page, work), readBuffer: (fill) => this.readBuffer(fill) });
   }
 
-  private readField(annotation: number, handle: number, page: number, size: PageFacts): Omit<FormField, 'key'> | null {
-    const { lib, form } = this;
-    const type = FORM_KINDS[lib.FPDFAnnot_GetFormFieldType(form, annotation)];
-    if (!type) return null;
-    const read = (fill: (at: number, length: number) => number) => new TextDecoder('utf-16le').decode(this.readBuffer(fill)).replace(/\0+$/, '');
-    const flags = lib.FPDFAnnot_GetFormFieldFlags(form, annotation);
-    const name = read((at, length) => lib.FPDFAnnot_GetFormFieldName(form, annotation, at, length));
-    const value = read((at, length) => lib.FPDFAnnot_GetFormFieldValue(form, annotation, at, length)).replaceAll(/\r\n?/g, '\n');
-    const index = lib.FPDFAnnot_GetFormControlIndex(form, annotation);
-    const on = lib.FPDFAnnot_IsChecked(form, annotation);
-    const options = Array.from({ length: Math.max(0, lib.FPDFAnnot_GetOptionCount(form, annotation)) }, (_, i) => read((at, length) => lib.FPDFAnnot_GetOptionLabel(form, annotation, i, at, length)));
-    const answers = { text: value, choice: value, check: on, radio: on ? index : -1, list: options.filter((_, i) => lib.FPDFAnnot_IsOptionSelected(form, annotation, i)) };
-    return {
-      name, type, page, options, index, answer: answers[type], label: read((at, length) => lib.FPDFAnnot_GetFormFieldAlternateName(form, annotation, at, length)) || name,
-      multiline: type === 'text' && Boolean(flags & FLAG.multiline), secret: type === 'text' && Boolean(flags & FLAG.secret), readOnly: Boolean(flags & FLAG.readOnly), required: Boolean(flags & FLAG.required),
-      open: type === 'choice' ? Boolean(flags & FLAG.edit) : type === 'list' && Boolean(flags & FLAG.many), ...this.seenBox(annotation, handle, size),
-    };
+  /** True when a page has form answers or drawn comments. Their words are not in the text of the page. */
+  hasMarks(page: number): boolean {
+    return this.withPage(page, (handle) => Array.from({ length: this.lib.FPDFPage_GetAnnotCount(handle) }, (_, i) => i).some((i) => {
+      const comment = this.lib.FPDFPage_GetAnnot(handle, i);
+      const kind = comment ? this.lib.FPDFAnnot_GetSubtype(comment) : 0;
+      if (comment) this.lib.FPDFPage_CloseAnnot(comment);
+      return kind === WIDGET || (kind > 0 && !KEEPS_ITS_LOOK.has(kind));
+    }));
   }
 
-  /** The place of an annotation on the page as it is seen, from the upper left corner. */
-  private seenBox(annotation: number, handle: number, { width, height }: PageFacts): { x: number; y: number; width: number; height: number } {
-    const FINE = 64;
-    const at = this.lib.pdfium.wasmExports.malloc(24);
-    this.lib.FPDFAnnot_GetRect(annotation, at);
-    const [left, top, right, bottom] = [0, 4, 8, 12].map((step) => this.lib.pdfium.getValue(at + step, 'float')) as Matrix;
-    const seen = ([[left, top], [right, bottom]] as const).map(([x, y]) => {
-      this.lib.FPDF_PageToDevice(handle, 0, 0, Math.round(width * FINE), Math.round(height * FINE), 0, x, y, at + 16, at + 20);
-      return [this.lib.pdfium.getValue(at + 16, 'i32') / FINE, this.lib.pdfium.getValue(at + 20, 'i32') / FINE] as const;
-    });
-    this.lib.pdfium.wasmExports.free(at);
-    const [[x1, y1], [x2, y2]] = seen as [[number, number], [number, number]];
-    return { x: Math.min(x1, x2), y: Math.min(y1, y2), width: Math.abs(x2 - x1), height: Math.abs(y2 - y1) };
-  }
+  /** Makes answers and comments a part of the page. It changes this document, so use a copy. */
+  flattenPage(page: number): void { this.withPage(page, (handle) => this.lib.FPDFPage_Flatten(handle, 0)); }
 
   /** The original JPEG file, when the picture is stored as one. */
   private rawJpeg(object: number): Uint8Array<ArrayBuffer> | null {

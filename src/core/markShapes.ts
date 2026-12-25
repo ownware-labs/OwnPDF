@@ -44,7 +44,7 @@ export function markPath(mark: ShapeMark | InkMark): string {
   const lineTo = (...points: Unit[]) => points.map((point, i) => `${i ? 'L' : 'M'}${at(point).map(n).join(' ')}`).join('');
   if (mark.kind === 'ink') return mark.strokes.map((stroke) => penLine(stroke.map(at))).join('');
   switch (mark.shape) {
-    case 'rect': case 'highlight': return `${lineTo([0, 0], [1, 0], [1, 1], [0, 1])}Z`;
+    case 'rect': case 'highlight': case 'area': return `${lineTo([0, 0], [1, 0], [1, 1], [0, 1])}Z`;
     case 'ellipse': return ellipse(x, y, width, height);
     case 'line': return lineTo(mark.from, mark.to);
     case 'arrow': return arrow(at(mark.from), at(mark.to), mark.line);

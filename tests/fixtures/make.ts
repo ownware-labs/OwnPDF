@@ -5,6 +5,7 @@ import { crc32, deflateSync } from 'node:zlib';
 import { PDFDict, PDFDocument, PDFName, PDFString, StandardFonts, cmyk, degrees, rgb, type PDFPage } from '@cantoo/pdf-lib';
 import fontkit from '@cantoo/fontkit';
 import { qpdf } from '../qpdf.ts';
+import { secrets } from './secrets.ts';
 
 /** Writes the sample PDFs. They are made on each machine, so no large file is in the repository. */
 
@@ -363,6 +364,7 @@ export async function makeFixtures(): Promise<void> {
   save('colours.pdf', colours());
   save('comments.pdf', await (await comments()).save());
   save('risky.pdf', await (await risky()).save());
+  save('secrets.pdf', await (await secrets()).save());
   const lock = async (...args: string[]): Promise<Uint8Array> => {
     const own = args.filter((arg) => arg !== '--object-streams=disable');
     return (await qpdf({ 'in.pdf': small }, ['in.pdf', ...(own.length < args.length ? ['--object-streams=disable'] : []), '--encrypt', ...own, '--', 'out.pdf'])).out!;

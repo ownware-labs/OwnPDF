@@ -12,7 +12,7 @@ const KEEPS_SIZE = 24;
 const OLDEST_TREE = 40;
 
 /** Only actions that lead to a page or an address can stay. A chain of actions loses all but the first one. */
-function keepsAction(objects: PdfObjects, owner: Dict): boolean {
+export function keepsAction(objects: PdfObjects, owner: Dict): boolean {
   const action = objects.dict(owner['/A']);
   if (!owner['/A']) return true;
   const kind = objects.name(action?.['/S']);
@@ -48,7 +48,7 @@ const [SHORTEST, LONGEST] = [3, 14_400];
 const copyOf = (value: Value): Value => JSON.parse(JSON.stringify(value)) as Value;
 
 /** A page can take some settings from the list that it belongs to. Here it gets its own copy. */
-function takeFromParent(objects: PdfObjects, page: Dict): void {
+export function takeFromParent(objects: PdfObjects, page: Dict): void {
   for (const key of FROM_PARENT) {
     let parent = objects.dict(page['/Parent']);
     for (let i = 0; i < OLDEST_TREE && parent && page[key] === undefined; i += 1) {

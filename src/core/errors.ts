@@ -14,6 +14,7 @@ export const PROBLEMS = [
   'no-fault', 'repaired', 'pages-lost', 'pages-weak',
   'comparing', 'no-changes',
   'pages-drawn', 'files-dropped', 'archive-failed',
+  'nothing-marked', 'redact-drawn', 'redact-failed',
   'no-paper', 'camera-refused', 'camera-missing', 'camera-busy',
 ] as const;
 

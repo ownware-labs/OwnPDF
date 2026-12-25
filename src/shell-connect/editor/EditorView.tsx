@@ -3,11 +3,13 @@ import type { EditState } from '../../core/editing.ts';
 import type { FillOptions } from '../../core/forms.ts';
 import type { Editor } from '../../core/tool.ts';
 import type { CompareOptions } from '../../core/compare/options.ts';
+import type { RedactOptions } from '../../core/redact/options.ts';
 import { CompareEditor } from './CompareEditor.tsx';
 import { CropEditor } from './CropEditor.tsx';
 import { FormEditor } from './FormEditor.tsx';
 import { MarksEditor } from './MarksEditor.tsx';
 import type { EditorProps, PairProps } from './props.ts';
+import { RedactEditor } from './RedactEditor.tsx';
 
 /** Opens the editor that the manifest of the tool names. The options of that tool then have the type that the editor needs. */
 export default function EditorView({ editor, docs, send, ...rest }: Omit<EditorProps<object>, 'doc'> & PairProps<object> & { editor: Editor }) {
@@ -16,6 +18,7 @@ export default function EditorView({ editor, docs, send, ...rest }: Omit<EditorP
   const key = props.doc.id;
   switch (editor.kind) {
     case 'marks': return <MarksEditor key={key} {...(props as EditorProps<EditState>)} tools={editor.tools} />;
+    case 'redact': return <RedactEditor key={key} {...(props as EditorProps<RedactOptions>)} />;
     case 'crop': return <CropEditor key={key} {...(props as EditorProps<CropOptions>)} />;
     case 'form': return <FormEditor key={key} {...(props as EditorProps<FillOptions>)} />;
   }

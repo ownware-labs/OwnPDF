@@ -1,3 +1,4 @@
+import { contentOf } from '../content/prune.ts';
 import { usageOf, type Resource, type Usage } from '../content/usage.ts';
 import type { Colors } from './colors.ts';
 import type { FontCheck } from './fontCheck.ts';
@@ -16,16 +17,6 @@ const BAD_FILTERS = new Set(['/LZWDecode', '/Crypt']);
 const KINDS: Resource[] = ['Font', 'XObject', 'ExtGState', 'ColorSpace', 'Pattern', 'Shading', 'Properties'];
 const NOT_WRITTEN = { shown: new Set<string>(), hidden: new Set<string>() };
 
-function joined(parts: Uint8Array[]): Uint8Array {
-  const out = new Uint8Array(parts.reduce((sum, part) => sum + part.length + 1, 0)).fill(10);
-  let at = 0;
-  for (const part of parts) {
-    out.set(part, at);
-    at += part.length + 1;
-  }
-  return out;
-}
-
 export class PageCheck {
   private readonly objects: PdfObjects;
   private readonly fonts: FontCheck;
@@ -42,11 +33,9 @@ export class PageCheck {
 
   check(page: Dict): PageFault | null {
     const { objects } = this;
-    const contents = Array.isArray(objects.get(page['/Contents'])) ? objects.list(page['/Contents']) : [page['/Contents'] ?? null];
-    const data = contents.flatMap((part) => objects.data(part) ?? []);
     page['/Resources'] ??= {};
     if (!this.group(page)) return 'content';
-    return this.draws(usageOf(joined(data)), page['/Resources']);
+    return this.draws(usageOf(contentOf(objects, page)), page['/Resources']);
   }
 
   /** Takes away the entries that nothing uses. They can hold faults that no reader ever meets. */

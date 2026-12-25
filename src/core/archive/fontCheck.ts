@@ -1,11 +1,9 @@
-import { readCff } from '../fonts/cff.ts';
-import { PLAIN_MAP, readCodeMap, type CodeMap } from '../fonts/cmap.ts';
+import type { CodeMap } from '../fonts/cmap.ts';
+import { codeMapOf, copyMap, encodingOf, fontFile, innerFont, largeWidths, letterNamed, mapsVertical, type FontFile } from '../fonts/dictionary.ts';
 import { ENCODINGS, letterOf, type Encoding } from '../fonts/names.ts';
 import type { FontProgram } from '../fonts/program.ts';
-import { readTrueType } from '../fonts/trueType.ts';
-import { readType1 } from '../fonts/type1.ts';
 import { usageOf, type Written } from '../content/usage.ts';
-import { isDict, isReference, type Dict, type PdfObjects, type Value } from './objects.ts';
+import { isReference, type Dict, type PdfObjects, type Value } from './objects.ts';
 import { FONT_FILES, holdStandardFont, standardName, type StandardFont, type StandardName } from './standardFonts.ts';
 
 /** Finds out if an archive file may show a text with a font: the font is in the file, and it has every sign of the text with the right width. */
@@ -59,7 +57,7 @@ export class FontCheck {
   }
 
   private isHeld(dict: Dict): boolean {
-    const inner = this.objects.dict(this.objects.list(dict['/DescendantFonts'])[0]) ?? dict;
+    const inner = innerFont(this.objects, dict) ?? dict;
     const descriptor = this.objects.dict(inner['/FontDescriptor']);
     return FONT_FILES.some((key) => descriptor?.[key]);
   }
@@ -86,31 +84,27 @@ export class FontCheck {
     return kind === '/Type1' || kind === '/MMType1' || kind === '/TrueType' ? this.readSmall(dict, kind) : null;
   }
 
-  private descriptor(owner: Dict, names: Dict[]): { settings: Dict; program: FontProgram; isTrueType: boolean } | null {
+  private descriptor(owner: Dict, names: Dict[]): FontFile | null {
     const { objects } = this;
-    const settings = objects.dict(owner['/FontDescriptor']);
-    const key = FONT_FILES.find((name) => settings?.[name]);
-    const data = key && objects.data(settings![key]);
-    if (!settings || !data) return null;
+    const found = fontFile(objects, owner);
+    if (!found) return null;
+    const { settings } = found;
     // These two lists are often wrong, and nobody needs them.
     delete settings['/CIDSet'];
     delete settings['/CharSet'];
     if (names.some((entry) => !isPlainName(objects.name(entry['/BaseFont'])))) for (const entry of names) entry['/BaseFont'] = '/OwnPDF-Font';
     settings['/FontName'] = objects.name(owner['/BaseFont']);
-    const isTrueType = key === '/FontFile2';
-    const isWhole = isTrueType || objects.name(objects.dict(settings[key])?.['/Subtype']) === '/OpenType';
-    return { settings, program: key === '/FontFile' ? readType1(data) : isWhole ? readTrueType(data) : readCff(data), isTrueType };
+    return found;
   }
 
   private lettersOf(dict: Dict, usual: (code: number) => string | null): Font['letters'] {
-    const data = this.objects.data(dict['/ToUnicode']);
-    const map = data && readCodeMap(data);
+    const map = copyMap(this.objects, dict);
     return (code) => map?.letters(code) ?? usual(code);
   }
 
   private readLarge(dict: Dict): Font | null {
     const { objects } = this;
-    const inner = objects.dict(objects.list(dict['/DescendantFonts'])[0]);
+    const inner = innerFont(objects, dict);
     const map = this.codeMap(dict['/Encoding'], inner);
     const found = inner && this.descriptor(inner, [dict, inner]);
     if (!inner || !map || !found) return null;
@@ -123,7 +117,7 @@ export class FontCheck {
       if (places) sign = (cid) => ((places[cid * 2] ?? 0) << 8) | (places[cid * 2 + 1] ?? 0);
       else sign = (cid) => cid;
     }
-    const widths = this.largeWidths(inner);
+    const widths = largeWidths(objects, inner);
     const usual = objects.number(inner['/DW']) ?? 1000;
     const place = (code: number): number | null => {
       const cid = map.character(code);
@@ -139,50 +133,12 @@ export class FontCheck {
 
   private codeMap(value: Value | undefined, inner: Dict | null): CodeMap | null {
     const { objects } = this;
-    if (value === '/Identity-H' || value === '/Identity-V') return PLAIN_MAP;
-    const [data, settings] = [objects.data(value), objects.dict(value)];
-    // The large maps with a public name are not part of the app.
-    if (!data || !settings || settings['/UseCMap']) return null;
-    const map = readCodeMap(data);
+    const map = codeMapOf(objects, value);
+    const settings = objects.dict(value);
+    if (!map || !settings) return map;
     const [own, other] = [objects.dict(settings['/CIDSystemInfo']), objects.dict(inner?.['/CIDSystemInfo'])];
     const same = ['/Registry', '/Ordering'].every((key) => objects.get(own?.[key]) === objects.get(other?.[key]));
-    const upright = /\/WMode\s+1\b/.test(String.fromCharCode(...data.subarray(0, 4000))) === (objects.number(settings['/WMode']) === 1);
-    return map.incomplete || !same || !upright ? null : map;
-  }
-
-  private largeWidths(inner: Dict): Map<number, number> {
-    const { objects } = this;
-    const [list, out] = [objects.list(inner['/W']).map((part) => objects.get(part)), new Map<number, number>()];
-    for (let i = 0; i < list.length;) {
-      const [first, second] = [list[i] as number, list[i + 1]!];
-      if (Array.isArray(second)) {
-        second.forEach((width, by) => out.set(first + by, objects.number(width) ?? 0));
-        i += 2;
-      } else {
-        for (let cid = first; cid <= (second as number) && cid < 65_536; cid += 1) out.set(cid, list[i + 2] as number);
-        i += 3;
-      }
-    }
-    return out;
-  }
-
-  /** The names for the numbers 0 to 255, and the name of the order that they start from. */
-  private encoding(dict: Dict, own: ((code: number) => string | null) | null): { base: string; names: Encoding; changed: string[] } {
-    const { objects } = this;
-    const value = objects.get(dict['/Encoding']);
-    const base = typeof value === 'string' ? value : isDict(value) ? objects.name(value['/BaseEncoding']) : '';
-    const start = ENCODINGS[base as keyof typeof ENCODINGS] as Encoding | undefined;
-    const names = start ? [...start] : Array.from({ length: 256 }, (_, code) => own?.(code) ?? null);
-    const changed: string[] = [];
-    let at = 0;
-    for (const part of isDict(value) ? objects.list(value['/Differences']) : []) {
-      if (typeof part === 'number') at = part;
-      else if (typeof part === 'string') {
-        names[at++] = part.slice(1);
-        changed.push(part.slice(1));
-      }
-    }
-    return { base, names, changed };
+    return !same || mapsVertical(objects.data(value)) !== (objects.number(settings['/WMode']) === 1) ? null : map;
   }
 
   private readSmall(dict: Dict, kind: string): Font | null {
@@ -198,7 +154,7 @@ export class FontCheck {
     const found = this.descriptor(dict, [dict]);
     if (!found) return null;
     const { program, settings, isTrueType } = found;
-    const { base, names, changed } = this.encoding(dict, null);
+    const { base, names, changed } = encodingOf(objects, dict);
     let sign: ((code: number) => number | null) | null = (code) => (base || names[code] ? program.named?.(names[code] ?? '') : program.own?.(code)) ?? 0;
     if (isTrueType || !program.named) sign = this.trueTypeSign(dict, settings, program, base, names, changed);
     if (!sign) return null;
@@ -211,10 +167,7 @@ export class FontCheck {
     if (first === null || objects.number(dict['/LastChar']) !== first + widths.length - 1 || kind === '/MMType1') return null;
     return {
       codes: single, sign, real, width: (code) => objects.number(widths[code - first]) ?? objects.number(settings['/MissingWidth']) ?? 0,
-      letters: this.lettersOf(dict, (code) => {
-        const letter = letterOf(names[code] ?? '');
-        return letter === null ? null : String.fromCodePoint(letter);
-      }),
+      letters: this.lettersOf(dict, (code) => letterNamed(names[code])),
     };
   }
 
@@ -243,7 +196,7 @@ export class FontCheck {
   /** The letters of this font are small drawings. The drawing starts with its width. */
   private readDrawn(dict: Dict): Font | null {
     const { objects } = this;
-    const { names } = this.encoding(dict, null);
+    const { names } = encodingOf(objects, dict);
     const [drawings, first, widths] = [objects.dict(dict['/CharProcs']), objects.number(dict['/FirstChar']), objects.list(dict['/Widths'])];
     if (!drawings || first === null) return null;
     const drawing = (code: number): Value | undefined => (names[code] ? drawings[`/${names[code]}`] : undefined);
@@ -253,10 +206,7 @@ export class FontCheck {
         const data = objects.data(drawing(code));
         return data ? usageOf(data).width : null;
       },
-      letters: this.lettersOf(dict, (code) => {
-        const letter = letterOf(names[code] ?? '');
-        return letter === null ? null : String.fromCodePoint(letter);
-      }),
+      letters: this.lettersOf(dict, (code) => letterNamed(names[code])),
     };
   }
 }

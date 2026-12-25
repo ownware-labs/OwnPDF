@@ -46,7 +46,7 @@ export const toolGroup = (tool: MarkTool): Group | null => TOOL_GROUP[tool] ?? n
 
 const FIELD_SIZE: Record<FieldName, PageFacts> = { text: { width: 180, height: 22 }, check: { width: 15, height: 15 }, radio: { width: 120, height: 40 }, choice: { width: 150, height: 22 } };
 const SHAPE_SIZE: Record<ShapeName, PageFacts> = {
-  rect: { width: 120, height: 70 }, ellipse: { width: 120, height: 70 }, line: { width: 120, height: 0 }, arrow: { width: 120, height: 0 }, check: { width: 18, height: 18 }, cross: { width: 16, height: 16 }, highlight: { width: 150, height: 16 },
+  rect: { width: 120, height: 70 }, ellipse: { width: 120, height: 70 }, line: { width: 120, height: 0 }, arrow: { width: 120, height: 0 }, check: { width: 18, height: 18 }, cross: { width: 16, height: 16 }, highlight: { width: 150, height: 16 }, area: { width: 120, height: 20 },
 };
 
 const fieldNames = (drawing: Drawing): Set<string> => new Set(drawing.marks.flatMap((mark) => (mark.kind === 'field' ? [mark.name] : [])));
@@ -55,6 +55,9 @@ function freeName(taken: ReadonlySet<string>, base: string): string {
 }
 
 export interface PlaceWords { today: string; fields: Record<FieldName, string>; option: string }
+
+/** A place to empty. The user still sees what is below it. */
+export const areaMark = (page: number, { x, y, width, height }: Box): NewMark => ({ page, x, y, width, height, kind: 'shape', shape: 'area', color: '#14261f', line: 1, fill: '#14261f', opacity: 0.5, from: [0, 0], to: [1, 1] });
 
 /** The mark that a tool makes for a drag from one point to another. A click is a drag with no length. Null: too small, or not a tool that draws. */
 export function drawnMark(state: EditState, page: PageFacts, points: Unit[], words: PlaceWords): NewMark | null {
@@ -84,6 +87,7 @@ export function drawnMark(state: EditState, page: PageFacts, points: Unit[], wor
       const place = isClick ? sized(SHAPE_SIZE[armed]) : moveBox({ ...box, width: side, height: side }, 0, 0, page);
       return make('shape', place, { kind: 'shape', shape: armed, from: [0, 0], to: [1, 1] });
     }
+    case 'area': return areaMark(state.page, sized(SHAPE_SIZE.area));
     case 'rect': case 'ellipse': case 'highlight':
       return make(armed === 'highlight' ? 'highlight' : 'shape', sized(SHAPE_SIZE[armed]), { kind: 'shape', shape: armed, from: [0, 0], to: [1, 1] });
     case 'field-text': case 'field-check': case 'field-radio': case 'field-choice': {
@@ -97,11 +101,13 @@ export function drawnMark(state: EditState, page: PageFacts, points: Unit[], wor
 }
 
 /** Tools that stay ready after they made a mark. */
-const REPEATS = new Set<MarkTool>(['draw', 'highlight', 'check', 'cross', 'field-check']);
+const REPEATS = new Set<MarkTool>(['draw', 'highlight', 'check', 'cross', 'field-check', 'words', 'area']);
 
-/** Adds the mark that was drawn. A new text opens for typing. */
-export function placeMark(state: EditState, mark: NewMark): EditState {
-  const drawing = addMarks(state.drawing, [mark]);
+/** Adds what was drawn. A new text opens for typing. */
+export function placeMark(state: EditState, ...marks: NewMark[]): EditState {
+  const mark = marks.at(-1);
+  if (!mark) return state;
+  const drawing = addMarks(state.drawing, marks);
   const stays = state.armed !== null && REPEATS.has(state.armed);
   return { ...state, drawing: stays ? selectMark(drawing, null) : drawing, armed: stays ? state.armed : null, typing: mark.kind === 'text' && !mark.text ? drawing.selected : null };
 }

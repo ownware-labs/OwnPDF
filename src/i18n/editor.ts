@@ -5,7 +5,7 @@ import type { Lang, MarkTool } from '../core/tool.ts';
 export interface EditorWords {
   editor: string; tools: Record<MarkTool, string>; undo: string; redo: string; copy: string; remove: string; page: string;
   /** Shown while a tool is ready. */
-  place: string; start: string; selected: string; mark: (kind: string, text: string) => string; writeHere: string;
+  place: string; placeWords: string; marked: string; start: string; selected: string; mark: (kind: string, text: string) => string; writeHere: string;
   line: string; fill: string; fillColor: string; clearWhite: string; note: string; noteHelp: string;
   fieldName: string; choices: string; choicesHelp: string; multiline: string; required: string; everyPage: string;
   fieldNames: Record<FieldName, string>; option: string;
@@ -18,11 +18,11 @@ export const EDITOR_WORDS: Record<Lang, EditorWords> = {
   en: {
     editor: 'Page editor',
     tools: {
-      text: 'Text', picture: 'Picture', rect: 'Rectangle', ellipse: 'Ellipse', line: 'Line', arrow: 'Arrow', check: 'Check mark', cross: 'Cross', highlight: 'Highlight', draw: 'Draw', note: 'Comment',
+      text: 'Text', words: 'Mark text', area: 'Mark area', picture: 'Picture', rect: 'Rectangle', ellipse: 'Ellipse', line: 'Line', arrow: 'Arrow', check: 'Check mark', cross: 'Cross', highlight: 'Highlight', draw: 'Draw', note: 'Comment',
       signature: 'Signature', initials: 'Initials', date: 'Date', 'field-text': 'Text field', 'field-check': 'Check box', 'field-radio': 'Choose one', 'field-choice': 'List',
     },
     undo: 'Undo', redo: 'Redo', copy: 'Duplicate', remove: 'Delete', page: 'Page',
-    place: 'Click on the page, or drag to set the size.', start: 'Choose a tool above the page. Select something on the page to move or change it.', selected: 'Selected',
+    place: 'Click on the page, or drag to set the size.', placeWords: 'Drag over the text, or click a word.', marked: 'Marked area', start: 'Choose a tool above the page. Select something on the page to move or change it.', selected: 'Selected',
     mark: (kind, text) => (text ? `${kind}: ${text}` : kind), writeHere: 'Write here',
     line: 'Line width', fill: 'Fill the shape', fillColor: 'Fill color', clearWhite: 'Make white see-through', note: 'Comment text', noteHelp: 'Readers show this text when somebody opens the comment.',
     fieldName: 'Field name', choices: 'Choices', choicesHelp: 'One choice on each line.', multiline: 'Several lines', required: 'Must be filled in', everyPage: 'Put on every page',
@@ -35,11 +35,11 @@ export const EDITOR_WORDS: Record<Lang, EditorWords> = {
   ms: {
     editor: 'Penyunting halaman',
     tools: {
-      text: 'Teks', picture: 'Gambar', rect: 'Segi empat', ellipse: 'Elips', line: 'Garisan', arrow: 'Anak panah', check: 'Tanda betul', cross: 'Pangkah', highlight: 'Serlah', draw: 'Lukis', note: 'Komen',
+      text: 'Teks', words: 'Tanda teks', area: 'Tanda kawasan', picture: 'Gambar', rect: 'Segi empat', ellipse: 'Elips', line: 'Garisan', arrow: 'Anak panah', check: 'Tanda betul', cross: 'Pangkah', highlight: 'Serlah', draw: 'Lukis', note: 'Komen',
       signature: 'Tandatangan', initials: 'Parap', date: 'Tarikh', 'field-text': 'Medan teks', 'field-check': 'Kotak semak', 'field-radio': 'Pilih satu', 'field-choice': 'Senarai',
     },
     undo: 'Buat asal', redo: 'Buat semula', copy: 'Salin', remove: 'Padam', page: 'Halaman',
-    place: 'Klik pada halaman, atau seret untuk menetapkan saiz.', start: 'Pilih alat di atas halaman. Pilih sesuatu pada halaman untuk mengalih atau mengubahnya.', selected: 'Dipilih',
+    place: 'Klik pada halaman, atau seret untuk menetapkan saiz.', placeWords: 'Seret di atas teks, atau klik satu perkataan.', marked: 'Kawasan bertanda', start: 'Pilih alat di atas halaman. Pilih sesuatu pada halaman untuk mengalih atau mengubahnya.', selected: 'Dipilih',
     mark: (kind, text) => (text ? `${kind}: ${text}` : kind), writeHere: 'Tulis di sini',
     line: 'Lebar garisan', fill: 'Isi bentuk', fillColor: 'Warna isian', clearWhite: 'Jadikan warna putih lut sinar', note: 'Teks komen', noteHelp: 'Pembaca menunjukkan teks ini apabila komen dibuka.',
     fieldName: 'Nama medan', choices: 'Pilihan', choicesHelp: 'Satu pilihan pada setiap baris.', multiline: 'Beberapa baris', required: 'Mesti diisi', everyPage: 'Letak pada setiap halaman',
@@ -52,11 +52,11 @@ export const EDITOR_WORDS: Record<Lang, EditorWords> = {
   zh: {
     editor: '页面编辑器',
     tools: {
-      text: '文字', picture: '图片', rect: '矩形', ellipse: '椭圆', line: '直线', arrow: '箭头', check: '对勾', cross: '叉号', highlight: '高亮', draw: '手绘', note: '批注',
+      text: '文字', words: '标记文字', area: '标记区域', picture: '图片', rect: '矩形', ellipse: '椭圆', line: '直线', arrow: '箭头', check: '对勾', cross: '叉号', highlight: '高亮', draw: '手绘', note: '批注',
       signature: '签名', initials: '缩写签名', date: '日期', 'field-text': '文本框', 'field-check': '复选框', 'field-radio': '单选组', 'field-choice': '下拉列表',
     },
     undo: '撤销', redo: '重做', copy: '复制', remove: '删除', page: '页',
-    place: '在页面上点击，或拖动来设定大小。', start: '在页面上方选择工具。选中页面上的内容即可移动或修改。', selected: '已选中',
+    place: '在页面上点击，或拖动来设定大小。', placeWords: '拖过文字，或点击一个词。', marked: '已标记的区域', start: '在页面上方选择工具。选中页面上的内容即可移动或修改。', selected: '已选中',
     mark: (kind, text) => (text ? `${kind}：${text}` : kind), writeHere: '在此输入',
     line: '线条粗细', fill: '填充形状', fillColor: '填充颜色', clearWhite: '让白色变透明', note: '批注文字', noteHelp: '打开批注时，阅读器会显示这段文字。',
     fieldName: '表单域名称', choices: '选项', choicesHelp: '每行一个选项。', multiline: '多行', required: '必填', everyPage: '放到每一页',

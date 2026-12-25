@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import { drawnMark, placeMark, placePicture, placeSignature, stopTyping, type EditState, type Signature } from '../../core/editing.ts';
 import {
-  LINE_HEIGHT, changeMark, copyMark, moveBox, redo, removeMark, replaceMark, resizeMark, selectMark, selectedMark, undo, type Mark, type TextMark, type Unit,
+  LINE_HEIGHT, changeMark, copyMark, moveBox, redo, removeMark, replaceMark, resizeMark, selectMark, selectedMark, undo, type Mark, type NewMark, type TextMark, type Unit,
 } from '../../core/marks.ts';
 import type { MarkTool } from '../../core/tool.ts';
 import { EDITOR_WORDS } from '../../i18n/editor.ts';
@@ -19,13 +19,17 @@ const DRAFT = 'draft';
 /** Small marks, such as lines, need a larger area to press. */
 const GRIP = 5;
 
-export function MarksEditor({ lang, doc, options, set, tools, pickPicture }: EditorProps<EditState> & { tools: MarkTool[] }) {
+/** Finds the marks for a drag with the tool "words". It can wait for the text of the page. */
+type Snap = (from: Unit, to: Unit) => NewMark[] | Promise<NewMark[]>;
+
+export function MarksEditor({ lang, doc, options, set, tools, pickPicture, snap }: EditorProps<EditState> & { tools: MarkTool[]; snap?: Snap }) {
   const t = EDITOR_WORDS[lang];
   const { page, armed, typing, drawing } = options;
   const facts = doc.pages[page - 1]!;
   const sheet = useRef<HTMLDivElement>(null);
   // A mark that the pointer moves, or draws, is not part of the drawing before the pointer goes up.
-  const [ghost, setGhost] = useState<Mark | null>(null);
+  const [ghosts, setGhosts] = useState<Mark[]>([]);
+  const setGhost = (mark: Mark | null) => setGhosts(mark ? [mark] : []);
   const [asking, setAsking] = useState<'signature' | 'initials' | null>(null);
   const [last, setLast] = useState<Partial<Record<'signature' | 'initials', Signature>>>({});
   // One press can cause several changes before the next drawing, such as "end typing" and "select". Each one starts from the newest state.
@@ -53,14 +57,22 @@ export function MarksEditor({ lang, doc, options, set, tools, pickPicture }: Edi
   };
 
   const selected = selectedMark(drawing);
-  const shown = drawing.marks.filter((mark) => mark.page === page).map((mark) => (ghost?.id === mark.id ? ghost : mark));
-  if (ghost?.id === DRAFT) shown.push(ghost);
+  const shown = drawing.marks.filter((mark) => mark.page === page).map((mark) => ghosts.find((ghost) => ghost.id === mark.id) ?? mark);
+  shown.push(...ghosts.filter((ghost) => ghost.id.startsWith(DRAFT)));
   const framed = shown.find((mark) => mark.id === drawing.selected) ?? null;
 
   const words = () => ({ today: new Intl.DateTimeFormat(HTML_LANG[lang], { dateStyle: 'medium' }).format(new Date()), fields: t.fieldNames, option: t.option });
   const put = (points: Unit[]) => {
     const mark = drawnMark(latest.current, facts, points, words());
     if (mark) update(placeMark(latest.current, mark));
+  };
+  /** A click on a marked word selects the mark, so that it can be removed. */
+  const putWords = async (from: Unit, to: Unit) => {
+    const isClick = Math.hypot(to[0] - from[0], to[1] - from[1]) < 3;
+    const known = isClick && latest.current.drawing.marks.findLast((mark) => mark.page === page && from[0] >= mark.x && from[0] <= mark.x + mark.width && from[1] >= mark.y && from[1] <= mark.y + mark.height);
+    if (known) return sheet.current!.querySelector<SVGElement>(`[data-mark="${known.id}"]`)?.focus({ preventScroll: true });
+    const marks = await snap!(from, to);
+    update(placeMark(latest.current, ...marks));
   };
   const choose = (tool: MarkTool) => {
     const state = rested();
@@ -89,11 +101,16 @@ export function MarksEditor({ lang, doc, options, set, tools, pickPicture }: Edi
     const inside = ([x, y]: Unit): Unit => [Math.min(Math.max(x, 0), facts.width), Math.min(Math.max(y, 0), facts.height)];
     follow(event, (next) => {
       points.push(inside(pointOn(sheet.current!, next, scale)));
+      if (armed === 'words') {
+        const marks = snap!(points[0]!, points.at(-1)!);
+        return setGhosts(Array.isArray(marks) ? marks.map((mark, i) => ({ ...mark, id: `${DRAFT}${i}` }) as Mark) : []);
+      }
       const mark = drawnMark(latest.current, facts, points, words());
       setGhost(mark && mark.kind !== 'text' && mark.kind !== 'note' ? { ...mark, id: DRAFT } as Mark : null);
     }, (done) => {
       setGhost(null);
-      if (done) put(points);
+      if (done && armed === 'words') void putWords(points[0]!, points.at(-1)!);
+      else if (done) put(points);
     });
   };
   const pressSheet = (event: PointerEvent, scale: number) => {
@@ -154,14 +171,16 @@ export function MarksEditor({ lang, doc, options, set, tools, pickPicture }: Edi
   };
 
   const mark = (scale: number) => (entry: Mark, shape: ReactNode) => (
-    <g className="mark" role="button" tabIndex={armed ? -1 : 0} aria-label={markName(lang, entry)} aria-pressed={entry.id === drawing.selected}
+    <g className="mark" data-mark={entry.id} role="button" tabIndex={armed ? -1 : 0} aria-label={markName(lang, entry)} aria-pressed={entry.id === drawing.selected}
       onPointerDown={(event) => pressMark(event, entry, scale)} onDoubleClick={() => { if (entry.kind === 'text' && !armed) update({ typing: entry.id }); }}
-      onFocus={() => { if (latest.current.drawing.selected !== entry.id && entry.id !== DRAFT) select(entry.id); }}>
+      onFocus={() => { if (latest.current.drawing.selected !== entry.id && !entry.id.startsWith(DRAFT)) select(entry.id); }}>
       <rect className="grip" x={entry.x - GRIP} y={entry.y - GRIP} width={entry.width + 2 * GRIP} height={entry.height + 2 * GRIP}
         transform={'angle' in entry && entry.angle ? `rotate(${-entry.angle} ${entry.x + entry.width / 2} ${entry.y + entry.height / 2})` : undefined} />
       {entry.id !== typing && shape}
     </g>
   );
+  // Text needs a pointer. With the keyboard, the search and the areas do the same work.
+  const canPlace = armed !== null && armed !== 'words';
   const written = drawing.marks.find((entry): entry is TextMark => entry.id === typing && entry.kind === 'text' && entry.page === page);
 
   return (
@@ -169,8 +188,8 @@ export function MarksEditor({ lang, doc, options, set, tools, pickPicture }: Edi
       <Stage lang={lang} doc={doc} page={page} sheet={sheet} onPage={(next) => { select(null); update({ page: next }); }}
         bar={<><Palette lang={lang} tools={tools} armed={armed} onTool={choose} /><EditActs lang={lang} onAct={act} can={{ undo: drawing.past.length > 0, redo: drawing.future.length > 0, copy: selected !== null, remove: selected !== null }} /></>}>
         {(scale) => (
-          <div className="surface" onPointerDown={(event) => pressSheet(event, scale)} role={armed ? 'button' : undefined} tabIndex={armed ? 0 : undefined} aria-label={armed ? `${t.tools[armed]}. ${t.place}` : undefined}
-            onKeyDown={(event) => { if (armed && event.key === 'Enter' && event.target === event.currentTarget) { event.preventDefault(); put([[facts.width / 2, facts.height / 2]]); } }}>
+          <div className="surface" onPointerDown={(event) => pressSheet(event, scale)} role={canPlace ? 'button' : undefined} tabIndex={canPlace ? 0 : undefined} aria-label={canPlace ? `${t.tools[armed!]}. ${t.place}` : undefined}
+            onKeyDown={(event) => { if (canPlace && event.key === 'Enter' && event.target === event.currentTarget) { event.preventDefault(); put([[facts.width / 2, facts.height / 2]]); } }}>
             <MarksLayer marks={shown} page={facts} wrap={mark(scale)} />
             {framed && <Frame mark={framed} scale={scale} page={facts} onCorner={(event) => pressCorner(event, framed, scale)} />}
             {written && <Typing key={written.id} label={t.writeHere} mark={written} scale={scale} onText={(text) => update({ drawing: changeMark(latest.current.drawing, written.id, { text }, 'type') })} onEnd={() => { if (latest.current.typing === written.id) update(rested()); }} />}

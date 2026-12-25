@@ -22,6 +22,14 @@ export class App {
     await this.page.locator('input[type=file]').setInputFiles(files);
     await expect(this.page.getByText('Opening', { exact: true })).toHaveCount(0);
   }
+  /** Saves the result, and opens it with another tool. */
+  async passTo(tool: string): Promise<void> {
+    const { name, bytes } = await this.file();
+    await this.startAgain();
+    await this.open(tool);
+    await this.page.locator('input[type=file]').setInputFiles([{ name, mimeType: 'application/pdf', buffer: Buffer.from(bytes) }]);
+    await expect(this.page.getByText('Opening', { exact: true })).toHaveCount(0);
+  }
   /** Drops files on the page, as a user does from a folder window. */
   async drop(...files: string[]): Promise<void> {
     const parts = files.map((path) => ({ name: basename(path), data: readFileSync(path).toString('base64') }));

@@ -13,8 +13,8 @@ export type Lang = (typeof LANGS)[number];
 export const CATEGORIES = ['organize', 'improve', 'to-pdf', 'from-pdf', 'edit', 'protect', 'repeat'] as const;
 export type Category = (typeof CATEGORIES)[number];
 
-export type MarkTool = 'text' | 'picture' | ShapeName | 'draw' | 'note' | 'signature' | 'initials' | 'date' | 'field-text' | 'field-check' | 'field-radio' | 'field-choice';
-export type Editor = { kind: 'marks'; tools: MarkTool[] } | { kind: 'crop' } | { kind: 'form' } | { kind: 'compare' };
+export type MarkTool = 'text' | 'words' | 'picture' | ShapeName | 'draw' | 'note' | 'signature' | 'initials' | 'date' | 'field-text' | 'field-check' | 'field-radio' | 'field-choice';
+export type Editor = { kind: 'marks'; tools: MarkTool[] } | { kind: 'redact' } | { kind: 'crop' } | { kind: 'form' } | { kind: 'compare' };
 
 export interface Manifest {
   id: string;

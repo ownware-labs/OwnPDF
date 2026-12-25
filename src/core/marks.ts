@@ -3,7 +3,7 @@ import type { Box, PageFacts } from './geometry.ts';
 /** Everything that a user can put on a page. Positions are PDF points on the page as it is seen, from its upper left corner. */
 
 export type FontName = 'sans' | 'serif' | 'mono' | 'hand' | 'script' | 'brush';
-export type ShapeName = 'rect' | 'ellipse' | 'line' | 'arrow' | 'check' | 'cross' | 'highlight';
+export type ShapeName = 'rect' | 'ellipse' | 'line' | 'arrow' | 'check' | 'cross' | 'highlight' | 'area';
 export type FieldName = 'text' | 'check' | 'radio' | 'choice';
 export type Align = 'left' | 'center' | 'right';
 /** A place inside the box of a mark: 0,0 is its upper left corner and 1,1 its lower right corner. */

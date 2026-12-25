@@ -2,24 +2,31 @@ import { eachCommand, type Operand } from '../content/commands.ts';
 
 /** Reads a map from the numbers in a text to characters of a font, or to letters. */
 export interface CodeMap {
-  /** Cuts a text into its numbers. */
+  /** Cuts a text into the bytes of its numbers. */
+  cut: (text: string) => string[];
+  /** The numbers of a text. */
   codes: (text: string) => number[];
   /** The character number, or null when the map has none. */
   character: (code: number) => number | null;
   letters: (code: number) => string | null;
+  /** All numbers that have letters. */
+  written: () => number[];
   /** The map needs a second map that is not in the file. */
   incomplete: boolean;
 }
 
-const numberOf = (text: string): number => Array.from(text).reduce((sum, letter) => sum * 256 + letter.charCodeAt(0), 0);
+/** No font has more signs. A damaged map can name more. */
+const MOST_IN_RANGE = 65_536;
+export const numberOf = (text: string): number => Array.from(text).reduce((sum, letter) => sum * 256 + letter.charCodeAt(0), 0);
 const wide = (text: string): string => Array.from({ length: text.length >> 1 }, (_, i) => String.fromCharCode((text.charCodeAt(i * 2) << 8) | text.charCodeAt(i * 2 + 1))).join('');
 const next = (text: string, by: number): string => (by === 0 || !text ? text : text.slice(0, -1) + String.fromCharCode(text.charCodeAt(text.length - 1) + by));
 const text = (operand: Operand | undefined): string => (typeof operand === 'object' && operand !== null && 'bytes' in operand ? operand.bytes : '');
 
 /** Every two bytes are one number, which is also the number of the character. */
 export const PLAIN_MAP: CodeMap = {
+  cut: (bytes) => Array.from({ length: Math.ceil(bytes.length / 2) }, (_, i) => bytes.slice(i * 2, i * 2 + 2)),
   codes: (bytes) => Array.from({ length: Math.ceil(bytes.length / 2) }, (_, i) => (bytes.charCodeAt(i * 2) << 8) | (bytes.charCodeAt(i * 2 + 1) || 0)),
-  character: (code) => code, letters: () => null, incomplete: false,
+  written: () => [], character: (code) => code, letters: () => null, incomplete: false,
 };
 
 export function readCodeMap(bytes: Uint8Array): CodeMap {
@@ -39,17 +46,19 @@ export function readCodeMap(bytes: Uint8Array): CodeMap {
   });
   const inside = (part: string, { size, low, high }: (typeof spaces)[number]): boolean => part.length === size && Array.from(part).every((letter, i) => letter >= low[i]! && letter <= high[i]!);
   const shortest = Math.min(2, ...spaces.map(({ size }) => size));
+  const cut = (whole: string): string[] => {
+    const out: string[] = [];
+    for (let at = 0; at < whole.length;) {
+      const size = [1, 2, 3, 4].find((length) => spaces.some((space) => inside(whole.slice(at, at + length), space))) ?? shortest;
+      out.push(whole.slice(at, at + size));
+      at += size;
+    }
+    return out;
+  };
   return {
-    incomplete,
-    codes(whole) {
-      const out: number[] = [];
-      for (let at = 0; at < whole.length;) {
-        const size = [1, 2, 3, 4].find((length) => spaces.some((space) => inside(whole.slice(at, at + length), space))) ?? shortest;
-        out.push(numberOf(whole.slice(at, at + size)));
-        at += size;
-      }
-      return out;
-    },
+    incomplete, cut,
+    codes: (whole) => cut(whole).map(numberOf),
+    written: () => letters.flatMap(({ low, high }) => Array.from({ length: Math.min(high - low + 1, MOST_IN_RANGE) }, (_, i) => low + i)),
     character(code) {
       const found = characters.findLast(({ low, high }) => code >= low && code <= high);
       return found ? found.first + code - found.low : null;

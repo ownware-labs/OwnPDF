@@ -53,6 +53,12 @@ const JOBS: Record<string, (app: App, pages: number) => Promise<number[]>> = {
     await app.run('Flatten');
     return [pages];
   },
+  async redact(app, pages) {
+    await app.needsPictures();
+    await app.button('Mark this whole page').click();
+    await app.run('Remove what is marked');
+    return [pages];
+  },
   async compress(app, pages) {
     await app.run('Compress');
     return [pages];

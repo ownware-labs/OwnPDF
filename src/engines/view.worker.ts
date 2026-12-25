@@ -1,5 +1,6 @@
 import { Problem } from '../core/errors.ts';
 import { documentPage, fileFormat, hasPages, kindOf } from '../core/fileKinds.ts';
+import type { Letter } from '../core/layout/page.ts';
 import type { FileFacts } from '../core/types.ts';
 import { bytesOf } from './bytes.ts';
 import { comparePictures, compareText } from './compare.ts';
@@ -14,10 +15,14 @@ import { checkDocument, unpackFiles } from './unpack.ts';
 
 const pdfs = new Map<string, PdfiumDoc>();
 const images = new Map<string, OpenImage>();
+/** Copies in which answers and comments are a part of the page. "done" are the pages where this has happened. */
+const flat = new Map<string, { doc: PdfiumDoc; done: Set<number> }>();
 
 function close(id: string): void {
   pdfs.get(id)?.close();
   pdfs.delete(id);
+  flat.get(id)?.doc.close();
+  flat.delete(id);
   images.delete(id);
 }
 
@@ -65,9 +70,21 @@ async function thumb(id: string, page: number, width: number): Promise<ImageBitm
   return small;
 }
 
+async function letters(id: string, page: number): Promise<Letter[]> {
+  const doc = pdfs.get(id);
+  if (!doc) return [];
+  if (!doc.hasMarks(page)) return doc.text(page).letters;
+  const copy = flat.get(id) ?? { doc: await doc.twin(), done: new Set() };
+  flat.set(id, copy);
+  if (!copy.done.has(page)) copy.doc.flattenPage(page);
+  copy.done.add(page);
+  return copy.doc.text(page).letters;
+}
+
 async function answer(request: ViewRequest): Promise<ViewValue> {
   if (request.type === 'open') return open(request);
   if (request.type === 'thumb') return thumb(request.id, request.page, request.width);
+  if (request.type === 'letters') return letters(request.id, request.page);
   if (request.type === 'fields') return pdfs.get(request.id)?.fields() ?? [];
   if (request.type === 'compare' || request.type === 'look') {
     const [old, now] = [pdfs.get(request.id), pdfs.get(request.other)];

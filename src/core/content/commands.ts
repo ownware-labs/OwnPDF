@@ -4,7 +4,8 @@ import { isSpace, latin } from '../repair/syntax.ts';
 
 /** A name is a text that starts with "/". A string of the file is an object, because its bytes are no text yet. */
 export type Operand = number | boolean | null | string | { bytes: string } | Operand[] | { dict: Record<string, Operand> };
-export type Visit = (command: string, operands: Operand[]) => void;
+/** "from" and "to" say where the command stands in the bytes, together with its values. */
+export type Visit = (command: string, operands: Operand[], from: number, to: number) => void;
 
 const code = (text: string): number => text.charCodeAt(0);
 const [SLASH, PERCENT, OPEN, CLOSE, LESS, MORE, LEFT, RIGHT, BACK] = ['/', '%', '(', ')', '<', '>', '[', ']', '\\'].map(code) as [number, number, number, number, number, number, number, number, number];
@@ -128,11 +129,16 @@ function pairs(parts: Operand[]): Record<string, Operand> {
 export function eachCommand(bytes: Uint8Array, visit: Visit): void {
   const reader = new Reader(bytes);
   let operands: Operand[] = [];
-  for (let part = reader.next(); part; part = reader.next()) {
+  let from = 0;
+  for (;;) {
+    reader.skip();
+    if (!operands.length) from = reader.at;
+    const part = reader.next();
+    if (!part) return;
     if ('value' in part) operands.push(part.value);
     else if ('command' in part) {
-      if (part.command === 'BI') visit('BI', [{ dict: reader.inlinePicture() }]);
-      else visit(part.command, operands);
+      if (part.command === 'BI') operands = [{ dict: reader.inlinePicture() }];
+      visit(part.command, operands, from, Math.min(reader.at, bytes.length));
       operands = [];
     }
   }

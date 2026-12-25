@@ -1,4 +1,5 @@
 import type { WrappedPdfiumModule } from '@embedpdf/pdfium';
+import { move, times, type Matrix, type Point } from '../core/matrix.ts';
 import { leaning, type Letter, type Link, type PageText, type PlacedPicture, type Rule, type Style } from '../core/layout/page.ts';
 
 /** Reads the letters, thin lines, links and pictures of one page with PDFium. */
@@ -15,12 +16,6 @@ const MAX_DEPTH = 8;
 const THIN = 3;
 const SCALE = 64;
 
-type Matrix = [number, number, number, number, number, number];
-type Point = [number, number];
-
-const times = ([a, b, c, d, e, f]: Matrix, [g, h, i, j, k, l]: Matrix): Matrix =>
-  [a * g + b * i, a * h + b * j, c * g + d * i, c * h + d * j, e * g + f * i + k, e * h + f * j + l];
-const move = ([a, b, c, d, e, f]: Matrix, [x, y]: Point): Point => [a * x + c * y + e, b * x + d * y + f];
 const hex = (value: number): string => Math.max(0, Math.min(255, value)).toString(16).padStart(2, '0');
 
 /** The length of a turned letter along its line, from the level box around it. */

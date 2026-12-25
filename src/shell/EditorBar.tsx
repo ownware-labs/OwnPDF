@@ -37,7 +37,7 @@ export function EditorBar({ lang, page, pages, zoom, canOut, canIn, onPage, onZo
   );
 }
 
-const SHOWS_NAME = new Set<MarkTool>(['text', 'signature', 'initials', 'field-text', 'field-check', 'field-radio', 'field-choice']);
+const SHOWS_NAME = new Set<MarkTool>(['text', 'words', 'area', 'signature', 'initials', 'field-text', 'field-check', 'field-radio', 'field-choice']);
 
 /** The tools that put something on the page. */
 export function Palette({ lang, tools, armed, onTool }: { lang: Lang; tools: MarkTool[]; armed: MarkTool | null; onTool: (tool: MarkTool) => void }) {

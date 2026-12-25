@@ -74,9 +74,12 @@ export class PdfObjects {
   add(value: Dict, data: Uint8Array | null = null): string {
     this.last += 1;
     const ref = `${this.last} 0 R`;
-    this.fresh.set(ref, { entry: data ? { stream: { dict: value } } : { value }, data });
+    this.fill(ref, value, data);
     return ref;
   }
+
+  /** Gives an added object its content. */
+  fill(ref: string, value: Dict, data: Uint8Array | null): void { this.fresh.set(ref, { entry: data ? { stream: { dict: value } } : { value }, data }); }
 
   /** The new and changed objects, for the change file. "path" says where the data of a new stream will be. */
   changes(path: (ref: string) => string): { last: number; objects: Record<string, object>; data: [string, Uint8Array][] } {

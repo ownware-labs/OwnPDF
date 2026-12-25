@@ -5,6 +5,7 @@ import type { ExportTarget } from './export/target.ts';
 import type { FileFormat, FileKind } from './fileKinds.ts';
 import type { Answer } from './forms.ts';
 import type { Box, PageFacts, Turn } from './geometry.ts';
+import type { Area } from './layout/page.ts';
 import type { Mark } from './marks.ts';
 import type { OcrLanguage, OcrPages } from './ocr/words.ts';
 import type { ScanLook } from './scan/looks.ts';
@@ -106,6 +107,9 @@ export interface OfficeOutput { name: string; fileIds: string[] }
 /** "lang": the language of the report. "every": it also shows the pages without a difference. */
 export interface CompareOutput { name: string; old: string; new: string; comparison: Comparison; every: boolean; lang: 'en' | 'ms' | 'zh' }
 
+/** Places to empty on one page, as it is seen. */
+export interface PageAreas { page: number; areas: Area[] }
+
 export type Plan =
   | { kind: 'assemble'; outputs: OutputDoc[]; archive: string }
   | { kind: 'split-by-size'; fileId: string; pageCount: number; maxBytes: number; baseName: string; archive: string }
@@ -124,6 +128,8 @@ export type Plan =
   /** "turn": pages that stand on their side are turned upright. */
   | { kind: 'ocr'; outputs: FileOutput[]; languages: OcrLanguage[]; which: OcrPages; turn: boolean; archive: string }
   | { kind: 'archive'; outputs: FileOutput[]; level: Level; archive: string }
+  /** "color" is the color of the boxes over the empty places. */
+  | { kind: 'redact'; outputs: (FileOutput & { pages: PageAreas[] })[]; color: string; keepBookmarks: boolean; archive: string }
   | { kind: 'repair'; outputs: FileOutput[]; archive: string }
   | { kind: 'compare'; outputs: [CompareOutput]; archive: string }
   /** "straighten": finds the paper in each photo and makes it a straight page. */

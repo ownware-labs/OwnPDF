@@ -1,4 +1,5 @@
 import type { Box, PageFacts } from './geometry.ts';
+import type { Area } from './layout/page.ts';
 
 /** Rules for the page boxes inside a PDF. A box is [left, bottom, right, top], before the rotation of the page. */
 
@@ -37,18 +38,28 @@ const equal = (a: Edges | null, b: Edges): boolean => a !== null && a.every((par
 const OTHERS = ['/TrimBox', '/BleedBox', '/ArtBox'];
 const PLACING = ['/MediaBox', '/CropBox', '/TrimBox', '/UserUnit'];
 
-/** Keeps one part of a page, given as shares of the page as it is seen. The content outside stays in the file, but no reader shows it. */
-export function cropPage(page: Record<string, unknown>, part: Box): Record<string, unknown> {
+/** Finds a part of the page as it is seen, given as shares from its upper left corner, in the space of the PDF. */
+function placeOf(page: Record<string, unknown>, x1: number, y1: number, x2: number, y2: number): Edges {
   const [left, bottom, right, top] = visibleEdges(page);
   const [width, height] = [right - left, top - bottom];
-  const [x1, y1, x2, y2] = [part.x, part.y, part.x + part.width, part.y + part.height];
-  const kept: Record<number, Edges> = {
-    0: [left + x1 * width, top - y2 * height, left + x2 * width, top - y1 * height],
-    90: [left + y1 * width, bottom + x1 * height, left + y2 * width, bottom + x2 * height],
-    180: [right - x2 * width, bottom + y1 * height, right - x1 * width, bottom + y2 * height],
-    270: [right - y2 * width, top - x2 * height, right - y1 * width, top - x1 * height],
-  };
-  const crop = (kept[turnOf(page)] ?? kept[0]!).map((value) => Math.round(value * 1000) / 1000) as Edges;
+  switch (turnOf(page)) {
+    case 90: return [left + y1 * width, bottom + x1 * height, left + y2 * width, bottom + x2 * height];
+    case 180: return [right - x2 * width, bottom + y1 * height, right - x1 * width, bottom + y2 * height];
+    case 270: return [right - y2 * width, top - x2 * height, right - y1 * width, top - x1 * height];
+    default: return [left + x1 * width, top - y2 * height, left + x2 * width, top - y1 * height];
+  }
+}
+
+/** The same for an area in points. In the result, "y" is the lower edge and "bottom" the upper one, because a PDF counts from below. */
+export function inPdf(page: Record<string, unknown>, area: Area): Area {
+  const { width, height } = seenSize(page);
+  const [x, y, right, bottom] = placeOf(page, area.x / width, area.y / height, area.right / width, area.bottom / height);
+  return { x, y, right, bottom };
+}
+
+/** Keeps one part of a page, given as shares of the page as it is seen. The content outside stays in the file, but no reader shows it. */
+export function cropPage(page: Record<string, unknown>, part: Box): Record<string, unknown> {
+  const crop = placeOf(page, part.x, part.y, part.x + part.width, part.y + part.height).map((value) => Math.round(value * 1000) / 1000) as Edges;
   const next: Record<string, unknown> = { ...page, '/CropBox': crop };
   for (const name of OTHERS) {
     const old = edges(page[name]);

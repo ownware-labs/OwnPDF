@@ -3,8 +3,8 @@ import { around, isWide, median, within, type Area, type Letter, type Link, type
 /** Turns letters into rows of text. */
 
 export interface Run { text: string; style: Style; url: string | null; raise: 'up' | 'down' | null }
-/** One word, or one Chinese letter, with its place on the line. "spaced": a space stands before it. */
-export interface Word { text: string; x: number; right: number; spaced: boolean }
+/** One word, or one Chinese letter, with its place on the line. "spaced": a space stands before it. "letters" are the ones that it is made of. */
+export interface Word { text: string; x: number; right: number; spaced: boolean; letters: Letter[] }
 /** Text on one line without a wide gap in it. */
 export interface Line extends Area { base: number; size: number; runs: Run[]; words: Word[] }
 export interface Row { base: number; pieces: Line[] }
@@ -26,7 +26,7 @@ const SIGNS: Record<string, string> = {
 };
 /** Signs that take no place on the page. */
 const UNSEEN = /[\p{Cc}\u200b\ufeff]/u;
-const clean = (text: string): string => SIGNS[text] ?? (UNSEEN.test(text) ? '' : text);
+export const clean = (text: string): string => SIGNS[text] ?? (UNSEEN.test(text) ? '' : text);
 export const plain = (runs: Run[]): string => runs.map((run) => run.text).join('');
 
 const sameStyle = (a: Style, b: Style): boolean => a === b || (a.font === b.font && a.bold === b.bold && a.italic === b.italic && a.color === b.color && Math.abs(a.size - b.size) < 0.3);
@@ -95,8 +95,11 @@ function piecesOf({ letters, base, size }: Band, links: Link[], spaced: boolean)
     addRun(piece.runs, { text: moved ? ` ${text}` : text, style: letter.style, url, raise });
     piece.right = Math.max(piece.right, letter.right);
     const word = piece.words.at(-1);
-    if (!word || before || wide) piece.words.push({ text, x: letter.x, right: letter.right, spaced: Boolean(before) });
-    else [word.text, word.right] = [word.text + text, Math.max(word.right, letter.right)];
+    if (!word || before || wide) piece.words.push({ text, x: letter.x, right: letter.right, spaced: Boolean(before), letters: [letter] });
+    else {
+      [word.text, word.right] = [word.text + text, Math.max(word.right, letter.right)];
+      word.letters.push(letter);
+    }
     last = letter;
     space = false;
   }
