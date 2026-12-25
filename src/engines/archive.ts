@@ -81,7 +81,7 @@ async function flatCopy(qpdf: Qpdf, path: string): Promise<PdfiumDoc> {
 function writeObjects(qpdf: Qpdf, path: string, objects: PdfObjects): Uint8Array<ArrayBuffer> {
   const { last, objects: changes, data } = objects.changes((ref) => `/new-${ref.split(' ')[0]}`);
   for (const [file, bytes] of data) qpdf.write(file, bytes);
-  qpdf.run([path, `--update-from-json=${writeChange(qpdf, last, changes)}`, '--force-version=1.7', '--object-streams=generate', OUT]);
+  qpdf.run([path, `--update-from-json=${writeChange(qpdf, last, changes)}`, '--force-version=1.7', '--newline-before-endstream', '--object-streams=generate', OUT]);
   for (const [file] of data) qpdf.remove(file);
   return qpdf.read(OUT);
 }

@@ -25,6 +25,7 @@ export async function archiveFaults(bytes: Uint8Array, level: '2b' | '2u' | '3b'
 
   const head = Buffer.from(bytes.slice(0, 20)).toString('latin1');
   need(/^%PDF-1\.7\n%[\x80-\xff]{4}/.test(head), 'the first lines');
+  need(!/[^\r\n]endstream\s+endobj/.test(Buffer.from(bytes).toString('latin1')), 'the line break after a stream');
   const trailer = all.trailer!.value as Dict;
   need(Array.isArray(trailer['/ID']) && !trailer['/Encrypt'], 'the trailer');
   const root = dict(trailer['/Root']);

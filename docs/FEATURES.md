@@ -171,7 +171,7 @@ Phase 1 was tested on 2026-12-23, and Phases 2 and 3 on 2026-12-24. "Weak" in th
 30. The tool writes the levels 2b, 2u and 3b. It does not write level 1, and not level "a", because that level needs a description of the structure that no program can make reliably.
 31. A page becomes a picture with hidden text when it uses a font that is missing or faulty, or something that PDF/A forbids and that cannot be taken out. The result page names these pages. Some older Chinese, Japanese and Korean files need a public table that the app does not have, so their pages become pictures too.
 32. Form fields and comments become part of the page. Sticky notes stay. Scripts, sounds, videos and, below level 3b, attached files are taken out.
-33. The project's own check finds no fault in the test files. The official test program veraPDF is set up in the public tests of the project, but it did not judge a file yet. If a file must follow the standard for a court or an office, check it with veraPDF.
+33. The official test program veraPDF 1.30 judged 17 new files that the tests made from 15 samples, at the levels 2b, 2u and 3b, and found no fault. Another file can still have a fault that no sample has. If a file must follow the standard for a court or an office, check it with veraPDF.
 
 **Compare**
 
