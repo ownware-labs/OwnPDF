@@ -1,27 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Problem } from '../core/errors.ts';
+import { Problem, asProblem } from '../core/errors.ts';
 import { finishDraft, type Draft } from '../core/workflow/draft.ts';
-import { readParts, readWorkflow, workflowFileName, writeWorkflow } from '../core/workflow/file.ts';
+import { readWorkflow, workflowFileName, writeWorkflow } from '../core/workflow/file.ts';
 import { picturesOf } from '../core/workflow/steps.ts';
-import type { Workflow } from '../core/workflow/workflow.ts';
+import { byName, type Workflow } from '../core/workflow/workflow.ts';
 import { saveFile } from '../engines/saveFile.ts';
 import { dataBlob, readPicture } from '../engines/userPicture.ts';
 import { loadWorkflows, newWorkflowId, removeWorkflow, storeWorkflow } from '../storage/workflows.ts';
 import { logicById } from '../tools/registry.ts';
-
-const byName = (list: Workflow[]): Workflow[] => [...list].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }));
-
-/** Gives the stored workflows. One that this version cannot read stays in the store and is not shown. */
-function readStored(values: unknown[]): Workflow[] {
-  return values.flatMap((value) => {
-    try {
-      return [{ id: (value as Workflow).id, ...readParts(value, logicById) }];
-    } catch (error) {
-      if (error instanceof Problem) return [];
-      throw error;
-    }
-  });
-}
 
 /** Joins the list on the screen to the store of the browser. "draft" is the workflow that somebody makes now: it survives a visit to another page. */
 export function useWorkflows() {
@@ -29,7 +15,7 @@ export function useWorkflows() {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [failure, setFailure] = useState<Problem | null>(null);
 
-  useEffect(() => void loadWorkflows().then((values) => setList(byName(readStored(values))), () => setList([])), []);
+  useEffect(() => void loadWorkflows(logicById).then((stored) => setList(byName(stored)), () => setList([])), []);
 
   /** Runs one step of the user's work and shows what goes wrong. True: it is done. */
   const attempt = useCallback(async (work: () => Promise<void>): Promise<boolean> => {
@@ -38,7 +24,7 @@ export function useWorkflows() {
       await work();
       return true;
     } catch (error) {
-      setFailure(error instanceof Problem ? error : new Problem('job-failed', String(error)));
+      setFailure(asProblem(error));
       return false;
     }
   }, []);

@@ -1,4 +1,4 @@
-import { STEPS, findStep, isWorthIt, shrinkPixels, shrunkSize, type Squeeze } from '../core/compress.ts';
+import { STEPS, canShrink, findStep, isWorthIt, shrinkPixels, shrunkSize, smallPicture, weighFile, type Squeeze } from '../core/compress.ts';
 import { jpegChannels } from '../core/jpeg.ts';
 import type { PageFacts, Plan } from '../core/types.ts';
 import { encodeJpeg } from './jpeg.ts';
@@ -10,12 +10,6 @@ import { OUT, checked, eachWhole } from './sources.ts';
 
 /** One stored picture, and the largest size that it has on any page. */
 interface Stored { refs: string[]; dict: Record<string, unknown>; spot: PictureSpot; shown: PageFacts }
-
-const KEPT = ['/Type', '/Subtype', '/SMask', '/Mask', '/Interpolate', '/Intent', '/OC', '/StructParent'];
-
-/** Stencils, pictures with one bit for each pixel, and print colours stay as they are: a JPEG would harm them. */
-const canShrink = (dict: Record<string, unknown>): boolean =>
-  dict['/ImageMask'] !== true && !Array.isArray(dict['/Mask']) && dict['/BitsPerComponent'] !== 1 && dict['/ColorSpace'] !== '/DeviceCMYK';
 
 /** PDFium knows where a picture is, and qpdf knows its number in the file. The size and the length connect the two. */
 function findPictures(doc: PdfiumDoc, objects: Record<string, { stream?: { dict: Record<string, unknown> } }>): Stored[] {
@@ -46,8 +40,7 @@ async function squeezed(doc: PdfiumDoc, picture: Stored, { dpi, quality }: Squee
   const small = size.width === pixels.width && size.height === pixels.height ? pixels : new ImageData(shrinkPixels(pixels.data, pixels.width, pixels.height, size), size.width, size.height);
   const { bytes, grey } = await encodeJpeg(small, quality);
   if (!isWorthIt(picture.spot.bytes, bytes.length)) return null;
-  const kept = Object.fromEntries(KEPT.flatMap((name) => (picture.dict[name] === undefined ? [] : [[name, picture.dict[name]]])));
-  return { bytes, dict: { ...kept, '/Width': size.width, '/Height': size.height, '/BitsPerComponent': 8, '/ColorSpace': grey ? '/DeviceGray' : '/DeviceRGB', '/Filter': '/DCTDecode' } };
+  return { bytes, dict: smallPicture(picture.dict, size, grey) };
 }
 
 const PACK = ['--object-streams=generate', '--recompress-flate', '--compression-level=9'];
@@ -94,11 +87,9 @@ export function compress({ outputs, goal }: Extract<Plan, { kind: 'compress' }>,
   const inner: JobReport = outputs.length > 1 ? { ...report, progress: () => {} } : report;
   return eachWhole(outputs, files, report, async (qpdf, path, output, file) => {
     const { bytes, pages } = await makeSmaller(qpdf, path, goal, inner);
-    if ('maxBytes' in goal && Math.min(bytes.length, file.blob.size) > goal.maxBytes) report.note('over-target', file.name);
-    const saves = bytes.length < file.blob.size * 0.99;
-    if (!saves) report.note('already-small', file.name);
-    // The original of a protected file still has its password, so only an open file can stay as it is.
-    const best = saves || file.guarded ? bytes : new Uint8Array(await file.blob.arrayBuffer());
+    const { isNew, notes } = weighFile(file.blob.size, bytes.length, 'maxBytes' in goal ? goal.maxBytes : null, file.guarded);
+    for (const code of notes) report.note(code, file.name);
+    const best = isNew ? bytes : new Uint8Array(await file.blob.arrayBuffer());
     return { ...(await checked(output.name, best, pages)), before: file.blob.size };
   });
 }

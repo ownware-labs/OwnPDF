@@ -13,6 +13,9 @@ export interface Step {
 }
 
 export interface Workflow { id: string; name: string; steps: Step[] }
+/** In the order of their names, with "Step 2" before "Step 10". */
+export const byName = (list: Workflow[]): Workflow[] => [...list].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }));
+
 export const MAX_STEPS = 20;
 export const MAX_NAME = 200;
 

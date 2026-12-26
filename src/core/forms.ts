@@ -50,9 +50,16 @@ export function countLines(text: string, width: number, measure: (text: string) 
   }, 0);
 }
 
+/** Letters of a form are never larger than this, even in a high field. */
+const LARGEST = 12;
+/** The letter size that suits a field with one line, or with several. */
+export const letterSize = (height: number, multiline = false): number => (multiline ? LARGEST : Math.max(6, Math.min(LARGEST, height * 0.62)));
+/** A text place that is this high has room for a second line. */
+export const hasSecondLine = (height: number): boolean => height >= 32;
+
 /** The largest letter size, up to 12, that lets the whole text fit in a field with several lines. */
 export function fitSize(text: string, box: { width: number; height: number }, measure: (text: string, size: number) => number): number {
-  for (let size = 12; size > 4; size -= 0.5) {
+  for (let size = LARGEST; size > 4; size -= 0.5) {
     if (countLines(text, box.width - 6, (part) => measure(part, size)) * size * 1.25 <= box.height - 4) return size;
   }
   return 4;

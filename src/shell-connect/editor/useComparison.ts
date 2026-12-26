@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent } from 'react';
 import { compareLooks } from '../../core/compare/comparison.ts';
 import { comparisonName, currentResult, type CompareOptions } from '../../core/compare/options.ts';
-import { Problem } from '../../core/errors.ts';
+import { asProblem } from '../../core/errors.ts';
 import type { Area } from '../../core/layout/page.ts';
 import type { Pair } from '../../core/compare/pairs.ts';
 import { view } from '../../engines/viewClient.ts';
@@ -13,7 +13,10 @@ export function useComparison({ docs, options, set, send }: PairProps<CompareOpt
   const { mode } = options;
   const isKnown = useEffectEvent(() => currentResult(docs, options) !== null);
   const give = useEffectEvent((patch: Partial<CompareOptions>) => set(patch));
-  const fail = useEffectEvent((error: unknown) => send({ type: 'job-failed', code: error instanceof Problem ? error.code : 'job-failed', detail: error instanceof Problem ? error.detail : String(error) }));
+  const fail = useEffectEvent((error: unknown) => {
+    const { code, detail } = asProblem(error);
+    send({ type: 'job-failed', code, detail });
+  });
   const compare = useEffectEvent(async (isLive: () => boolean) => {
     const of = comparisonName([old, now], mode);
     const words = await view.compare(old.id, now.id);

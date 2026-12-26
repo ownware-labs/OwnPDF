@@ -22,7 +22,7 @@ export function Panel({ options, set, lang, docs }: PanelProps<TextEditOptions>)
           <SelectField label={marks.font} value={chosen.font} onChange={(font) => change({ font })}
             options={[{ value: 'own', text: t.own }, ...(['sans', 'serif', 'mono'] as const).map((value) => ({ value, text: marks.fonts[value] }))]} />
           <div className="pair">
-            <NumberField decimal label={marks.size} value={Math.round(chosen.size * 10) / 10} onChange={(size) => change({ size })} />
+            <NumberField decimal label={marks.size} value={Math.round(chosen.size * 10) / 10 || NaN} onChange={(size) => change({ size: size || 0 })} />
             <ColorField label={marks.color} value={chosen.color ?? chosen.block.color} onChange={(color) => change({ color })} />
           </div>
           {chosen.font !== 'own' && <div className="field"><CheckField checked={chosen.bold} onChange={(bold) => change({ bold })}>{marks.bold}</CheckField></div>}

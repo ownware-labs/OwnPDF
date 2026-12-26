@@ -3,14 +3,12 @@ import 'node-forge/lib/pkcs12.js';
 import 'node-forge/lib/sha256.js';
 import 'node-forge/lib/sha512.js';
 import { Problem } from '../core/errors.ts';
-import { chainOf, readCertificate, type CertificateFacts } from '../core/sign/certificate.ts';
+import { KEY_SIZE, chainOf, isCurrent, lifeFrom, readCertificate, type CertificateFacts } from '../core/sign/certificate.ts';
 import { publicKeyOf, signing, subtle } from './keys.ts';
 import type { OpenKey } from './protocol.ts';
 
 /** Opens certificate files (.p12 and .pfx) and makes new ones. The browser keeps the key, and gives nobody its content. */
 
-const KEY_SIZE = 2048;
-const YEARS = 5;
 const ROUNDS = 100_000;
 
 const der = (value: object): Uint8Array<ArrayBuffer> => forge.util.binary.raw.decode(forge.asn1.toDer(value).getBytes());
@@ -61,9 +59,8 @@ export async function openCertificate(bytes: Uint8Array, password: string): Prom
       stop = new Problem('certificate-not-for-signing');
       continue;
     }
-    const now = new Date().toISOString();
     const { name, issuer, from, to, ownMade } = facts;
-    return { certificate: { name, issuer, from, to, ownMade, current: from <= now && now <= to }, chain: chainOf(own, certificates).map((part) => part.slice()), key };
+    return { certificate: { name, issuer, from, to, ownMade, current: isCurrent(facts, new Date().toISOString()) }, chain: chainOf(own, certificates).map((part) => part.slice()), key };
   }
   throw stop;
 }
@@ -73,13 +70,10 @@ export async function makeCertificate(name: string, password: string): Promise<B
   const { privateKey } = await subtle().generateKey({ name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256', modulusLength: KEY_SIZE, publicExponent: new Uint8Array([1, 0, 1]) }, true, ['sign', 'verify']);
   const key = forge.pki.privateKeyFromAsn1(forge.asn1.fromDer(forge.util.binary.raw.encode(new Uint8Array(await subtle().exportKey('pkcs8', privateKey)))));
   const certificate = forge.pki.createCertificate();
-  const until = new Date();
-  // Another device can have a clock that is a little late.
-  const from = new Date(until.getTime() - 60 * 60 * 1000);
-  until.setFullYear(until.getFullYear() + YEARS);
+  const { from, to } = lifeFrom(Date.now());
   certificate.publicKey = forge.pki.setRsaPublicKey(key.n, key.e);
   certificate.serialNumber = `01${Array.from(crypto.getRandomValues(new Uint8Array(15)), (byte) => byte.toString(16).padStart(2, '0')).join('')}`;
-  certificate.validity = { notBefore: from, notAfter: until };
+  certificate.validity = { notBefore: new Date(from), notAfter: new Date(to) };
   const names = [{ name: 'commonName', value: name, valueTagClass: forge.asn1.Type.UTF8 }];
   certificate.setSubject(names);
   certificate.setIssuer(names);

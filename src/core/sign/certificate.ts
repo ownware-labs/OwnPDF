@@ -82,6 +82,16 @@ export function readCertificate(bytes: Uint8Array): CertificateFacts {
   };
 }
 
+/** "now" is a time such as "2026-03-04T10:15:00.000Z". */
+export const isCurrent = ({ from, to }: Pick<CertificateFacts, 'from' | 'to'>, now: string): boolean => from <= now && now <= to;
+
+/** The size of a new key in bits. */
+export const KEY_SIZE = 2048;
+const HOUR = 60 * 60 * 1000;
+const YEAR = 365.25 * 24 * HOUR;
+/** A new certificate is good for five years. It starts an hour ago, because another device can have a clock that is a little late. Times are in milliseconds. */
+export const lifeFrom = (now: number): { from: number; to: number } => ({ from: now - HOUR, to: now + 5 * YEAR });
+
 /** The certificate of the signer, then the one that vouches for it, and so on. Others are left out. */
 export function chainOf(own: Uint8Array, others: Uint8Array[]): Uint8Array[] {
   const chain = [own];

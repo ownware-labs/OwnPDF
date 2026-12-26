@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import type { Spot } from '../core/placing.ts';
 
 export function TextField({ label, value, onChange, hint, error, inputMode, placeholder }: {
@@ -37,15 +37,14 @@ export function AreaField({ label, value, onChange, rows = 3, placeholder, hint 
   );
 }
 
-/** Keeps the text while the user types, so "0." or an empty field is possible. An empty field counts as zero. */
+/** An empty field is NaN, which means "not a number". So it can stay empty while the user types, and no tool takes it for a zero. */
 export function NumberField({ label, value, onChange, decimal, min = decimal ? 0.1 : 1 }: { label: string; value: number; onChange: (value: number) => void; decimal?: boolean; min?: number }) {
   const id = useId();
-  const [text, setText] = useState(String(value));
   return (
     <div className="field">
       <label htmlFor={id}>{label}</label>
-      <input id={id} type="number" min={min} step={decimal ? 'any' : 1} inputMode={decimal ? 'decimal' : 'numeric'} value={Number(text) === value ? text : String(value)}
-        onChange={(event) => { setText(event.target.value); onChange(event.target.value === '' ? 0 : Number(event.target.value)); }} />
+      <input id={id} type="number" min={min} step={decimal ? 'any' : 1} inputMode={decimal ? 'decimal' : 'numeric'} value={Number.isNaN(value) ? '' : value} placeholder="0"
+        onChange={(event) => onChange(event.target.valueAsNumber)} />
     </div>
   );
 }

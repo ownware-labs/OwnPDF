@@ -2,6 +2,7 @@ import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, 
 import type { BlockEdit, TextBlock } from '../../core/edit/blocks.ts';
 import { changeBlock, choose, chosenEdit, editOf, editsOn, isChanged, patched, redoEdit, undoEdit, type EditPatch, type Said, type TextEditOptions } from '../../core/edit/options.ts';
 import type { Unit } from '../../core/marks.ts';
+import { isPress, keyStep } from '../../core/pointing.ts';
 import { view } from '../../engines/viewClient.ts';
 import { EDITOR_WORDS } from '../../i18n/editor.ts';
 import { blockPlace, blockStyle, layersOf } from '../../shell/blockStyle.ts';
@@ -12,7 +13,6 @@ import type { EditorProps } from './props.ts';
 import { Stage, follow, pointOn } from './Stage.tsx';
 import { usePreview } from './usePreview.ts';
 
-const STEPS: Record<string, Unit> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 /** The name of a text for a screen reader does not need all of its words. */
 const SHORT = 80;
 type Update = (patch: Partial<TextEditOptions>) => void;
@@ -82,13 +82,13 @@ function PageTexts({ lang, doc, options, scale, chosen, typing, read, update, on
   const press = (event: PointerEvent, block: TextBlock) => {
     event.stopPropagation();
     const target = event.currentTarget as HTMLElement;
-    const [x, y] = pointOn(surface.current!, event, scale);
+    const from = pointOn(surface.current!, event, scale);
     const old = editOf(read().edits, page, block);
     let next: BlockEdit | null = null;
     follow(event, (point) => {
-      const [px, py] = pointOn(surface.current!, point, scale);
-      if (!next && Math.hypot(px - x, py - y) * scale < 4) return;
-      next = patched(old, { dx: old.dx + px - x, dy: old.dy + py - y }, facts);
+      const to = pointOn(surface.current!, point, scale);
+      if (!next && isPress(from, to, scale)) return;
+      next = patched(old, { dx: old.dx + to[0] - from[0], dy: old.dy + to[1] - from[1] }, facts);
       setGhost(next);
     }, (done) => {
       setGhost(null);
@@ -101,12 +101,10 @@ function PageTexts({ lang, doc, options, scale, chosen, typing, read, update, on
     });
   };
   const keys = (event: KeyboardEvent, block: TextBlock) => {
-    const step = STEPS[event.key];
+    const step = keyStep(event.key, event.shiftKey);
     const { dx, dy } = editOf(read().edits, page, block);
-    if (step) {
-      const by = event.shiftKey ? 10 : 1;
-      change({ dx: dx + step[0] * by, dy: dy + step[1] * by });
-    } else if (event.key === 'Enter' || event.key === ' ') {
+    if (step) change({ dx: dx + step[0], dy: dy + step[1] });
+    else if (event.key === 'Enter' || event.key === ' ') {
       setSpot(null);
       update(choose({ page, block }, true));
     } else if (event.key === 'Delete' || event.key === 'Backspace') onRemove();

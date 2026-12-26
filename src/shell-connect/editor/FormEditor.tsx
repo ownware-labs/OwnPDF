@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, type CSSProperties } from 'react';
-import { answerOf, type Answer, type FillOptions, type FormField } from '../../core/forms.ts';
+import { answerOf, letterSize, type Answer, type FillOptions, type FormField } from '../../core/forms.ts';
 import { view } from '../../engines/viewClient.ts';
 import { EDITOR_WORDS } from '../../i18n/editor.ts';
 import type { EditorProps } from './props.ts';
@@ -23,7 +23,7 @@ export function FormEditor({ lang, doc, options, set }: EditorProps<FillOptions>
           <div className="surface form">
             {fields?.filter((field) => field.page === page).map((field) => (
               <FieldInput key={field.key} field={field} answer={answerOf(field, answers)} none={EDITOR_WORDS[lang].noAnswer} onAnswer={(answer) => set({ answers: { ...answers, [field.name]: answer } })}
-                style={{ left: `${(field.x / facts.width) * 100}%`, top: `${(field.y / facts.height) * 100}%`, width: field.width * scale, height: field.height * scale, fontSize: Math.min(12, Math.max(6, field.multiline ? 11 : field.height * 0.62)) * scale }} />
+                style={{ left: `${(field.x / facts.width) * 100}%`, top: `${(field.y / facts.height) * 100}%`, width: field.width * scale, height: field.height * scale, fontSize: letterSize(field.height, field.multiline) * scale }} />
             ))}
           </div>
         )}

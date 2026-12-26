@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { WHOLE, boxBetween, boxFor, pull, slide, withBox, type CropOptions } from '../../core/cropping.ts';
+import { keyStep } from '../../core/pointing.ts';
 import type { Box } from '../../core/types.ts';
 import { EDITOR_WORDS } from '../../i18n/editor.ts';
 import type { EditorProps } from './props.ts';
 import { Stage, follow, pointOn } from './Stage.tsx';
 
 const HANDLES = ['tl', 't', 'tr', 'l', 'r', 'bl', 'b', 'br'] as const;
-const STEPS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 const percent = (value: number): string => `${value * 100}%`;
 
 /** A frame over the page. Outside the frame a new one can be drawn; inside, it moves. */
@@ -38,12 +38,11 @@ export function CropEditor({ lang, doc, options, set }: EditorProps<CropOptions>
     });
   };
   const keys = (edges: string | null) => (event: KeyboardEvent) => {
-    const step = STEPS[event.key];
+    const step = keyStep(event.key, event.shiftKey);
     if (!step) return;
     event.preventDefault();
     event.stopPropagation();
-    const by = event.shiftKey ? 10 : 1;
-    const [dx, dy] = [(step[0] * by) / facts.width, (step[1] * by) / facts.height];
+    const [dx, dy] = [step[0] / facts.width, step[1] / facts.height];
     set(withBox(options, edges ? pull(box, edges, dx, dy) : slide(box, dx, dy)));
   };
   const place = { left: percent(box.x), top: percent(box.y), width: percent(box.width), height: percent(box.height) };

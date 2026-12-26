@@ -19,7 +19,8 @@ export interface Usage {
 }
 
 const KNOWN = new Set(`b B b* B* BDC BI BMC BT BX c cm CS cs d d0 d1 Do DP EMC ET EX f F f* G g gs h i j J K k l M m MP n q Q re RG rg ri s S SC sc SCN scn sh T* Tc Td TD Tf Tj TJ TL Tm Tr Ts Tw Tz v w W W* y ' "`.split(' '));
-const INTENTS = new Set(['/RelativeColorimetric', '/AbsoluteColorimetric', '/Perceptual', '/Saturation']);
+/** The ways of a PDF to bring a color into the range of a printer. */
+export const INTENTS = new Set(['/RelativeColorimetric', '/AbsoluteColorimetric', '/Perceptual', '/Saturation']);
 const OWN_COLORS = new Set(['/DeviceGray', '/DeviceRGB', '/DeviceCMYK', '/Pattern', '/G', '/RGB', '/CMYK', '/I', '/Indexed']);
 const PACKED_BADLY = new Set(['/LZW', '/LZWDecode', '/Crypt']);
 const [DEEPEST, LONGEST_TEXT, LARGEST_NUMBER, HIDDEN] = [28, 32_767, 2_147_483_647, 3];

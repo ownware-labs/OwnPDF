@@ -2,7 +2,8 @@ import { PDFDocument, PDFName } from '@cantoo/pdf-lib';
 import { toArchive, type ArchiveNeeds } from '../core/archive/archive.ts';
 import { STEPS, printProfile, screenProfile } from '../core/archive/profiles.ts';
 import { missingStandardFonts } from '../core/archive/standardFonts.ts';
-import { differentAreas } from '../core/compare/look.ts';
+import { VISIBLE, differentAreas } from '../core/compare/look.ts';
+import { inOrder, nextPictures } from '../core/drawnPages.ts';
 import { Problem } from '../core/errors.ts';
 import type { Plan } from '../core/types.ts';
 import { drawPages } from './drawnPages.ts';
@@ -15,9 +16,6 @@ import { standardFonts } from './standardFonts.ts';
 /** Writes PDF/A files. A page that breaks the rules in a way that nobody can correct becomes a picture with hidden text. */
 
 const BASE = '/base.pdf';
-const MOST_ROUNDS = 4;
-/** Print colors get a profile with steps, so a color between two steps can move a little. */
-const COLOR_STEPS = 24;
 
 /** The look of every mix of print colors, as PDFium shows it. */
 async function printColors(): Promise<Uint8Array> {
@@ -43,7 +41,7 @@ async function changedPages(before: PdfiumDoc, bytes: Uint8Array, skip: Readonly
     for (let page = 1; page <= before.pageCount; page += 1) {
       if (skip.has(page)) continue;
       progress(page / before.pageCount);
-      if (differentAreas(await before.render(page, 1, 'comments'), await after.render(page, 1, 'comments'), 1, COLOR_STEPS).length) out.push(page);
+      if (differentAreas(await before.render(page, 1, 'comments'), await after.render(page, 1, 'comments'), 1, VISIBLE).length) out.push(page);
     }
   } finally {
     after.close();
@@ -59,9 +57,9 @@ export async function writeArchive({ outputs, level }: Extract<Plan, { kind: 'ar
     const progress = (share: number) => report.progress(Math.round((start + share) * 1000), outputs.length * 1000);
     const doc = await flatCopy(qpdf, path);
     try {
-      const pictures = new Set<number>();
-      for (let round = 0; round < MOST_ROUNDS; round += 1) {
-        if (pictures.size) qpdf.write(BASE, await drawPages(qpdf, FLAT, doc, [...pictures].sort((a, b) => a - b)));
+      let pictures = new Set<number>();
+      for (let round = 1; ; round += 1) {
+        if (pictures.size) qpdf.write(BASE, await drawPages(qpdf, FLAT, doc, inOrder(pictures)));
         const from = pictures.size ? BASE : FLAT;
         const { objects, pages } = readObjects(qpdf, from);
         const needs: ArchiveNeeds = { level, now, ...profiles, standard: await standardFonts(missingStandardFonts(objects)) };
@@ -70,14 +68,14 @@ export async function writeArchive({ outputs, level }: Extract<Plan, { kind: 'ar
         const bytes = bad.length ? null : writeObjects(qpdf, from, objects, ['--force-version=1.7', '--newline-before-endstream']);
         const next = bytes ? await changedPages(doc, bytes, pictures, progress) : bad;
         if (bytes && !next.length) {
-          if (pictures.size) report.note('pages-drawn', file.name, { pages: [...pictures].sort((a, b) => a - b) });
+          if (pictures.size) report.note('pages-drawn', file.name, { pages: inOrder(pictures) });
           if (droppedFiles) report.note('files-dropped', file.name);
           return await checked(output.name, bytes, doc.pageCount);
         }
-        if (next.every((page) => pictures.has(page))) break;
-        for (const page of next) pictures.add(page);
+        const more = nextPictures(pictures, next, round);
+        if (!more) throw new Problem('archive-failed', file.name);
+        pictures = more;
       }
-      throw new Problem('archive-failed', file.name);
     } finally {
       doc.close();
     }

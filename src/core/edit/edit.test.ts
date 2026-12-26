@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { block as lines, pageOf, typed } from '../../../tests/typed.ts';
 import type { Letter } from '../layout/page.ts';
+import type { TextMark } from '../marks.ts';
 import { blocksOf, groundOf, spaceOf, textOf, type BlockEdit, type TextBlock } from './blocks.ts';
+import { isStuck, judge, replacedWords } from './check.ts';
 import { flowOf, otherWords, type Flow, type Fonts } from './flow.ts';
+import { gapFor, lineToMeasure } from './gap.ts';
 import { changeBlock, choose, chosenEdit, editOf, newTextEditOptions, plainEdit, planTextEdit, redoEdit, resetBlock, undoEdit, type TextEditOptions } from './options.ts';
 import { signsOf } from './signs.ts';
 
@@ -183,5 +186,44 @@ describe('the state of the editor', () => {
     const state = after(start, changeBlock(start, { text: 'Bill' }, page));
     expect(planTextEdit({ ...input, options: state })).toMatchObject({ kind: 'edit-text', outputs: [{ name: 'a edited.pdf', only: null }] });
     expect(() => planTextEdit({ ...input, options: { ...state, said: [{ page: 1, code: 'text-stuck', detail: 'Invoice' }] } })).toThrow('text-stuck');
+  });
+});
+
+describe('the check of a changed page', () => {
+  const page = (...dark: [number, number][]) => {
+    const data = new Uint8ClampedArray(40 * 40 * 4).fill(255);
+    for (const [x, y] of dark) for (let dx = 0; dx < 6; dx += 1) for (let dy = 0; dy < 6; dy += 1) data.set([0, 0, 0], ((y + dy) * 40 + x + dx) * 4);
+    return { width: 40, height: 40, data };
+  };
+  const area = { x: 0, y: 0, right: 12, bottom: 12 };
+  const result = { areas: [area], lines: [{ area, text: 'A' }], fresh: [area] };
+  const letters = typed('A', 2, 10);
+  it('accepts a change that a reader finds, and that touches nothing else', () => expect(judge(page(), page([3, 3]), 1, letters, result)).toBe('fine'));
+  it('calls a letter weak that leaves nothing on the page, or that a reader does not find', () => {
+    expect(judge(page(), page(), 1, letters, result)).toBe('weak');
+    expect(judge(page(), page([3, 3]), 1, [], result)).toBe('weak');
+  });
+  it('sees a change beside the text, and leaves the pictures as they are', () => {
+    const [old, now] = [page([3, 3]), page([3, 3], [25, 25])];
+    expect(judge(old, now, 1, letters, result)).toBe('spoiled');
+    expect(old).toEqual(page([3, 3]));
+  });
+  it('tries the bundled fonts once', () => expect([isStuck('weak', false), isStuck('weak', true), isStuck('spoiled', false), isStuck('fine', true)]).toEqual([false, true, true, false]));
+  it('names some of the words that another font wrote, but not when the user chose it', () => {
+    const marks = 'one two three four five six seven one'.split(' ').map((text) => ({ text }) as TextMark);
+    expect(replacedWords([{ font: 'own' }], [{ marks }])).toBe('one, two, three, four, five, six …');
+    expect(replacedWords([{ font: 'serif' }], [{ marks }])).toBe('');
+  });
+});
+
+describe('the font of the screen', () => {
+  it('gets the width of the longest line, within limits', () => {
+    const block = only(lines(['The longest line of this text stands here', 'and a short one'], 50, 100));
+    const line = lineToMeasure({ ...block, justified: false });
+    expect(line.text).toBe('The longest line of this text stands here');
+    // Justified lines have wide spaces, apart from the last one.
+    expect(lineToMeasure({ ...block, justified: true }).text).toBe('and a short one');
+    expect(gapFor(line, 10, line.text.length * 0.4)).toBeCloseTo(0.1);
+    expect([gapFor(line, 10, 0), gapFor(line, 10, 99), gapFor({ text: 'a', x: 0, right: 9 }, 10, 1)]).toEqual([0.3, -0.15, 0]);
   });
 });

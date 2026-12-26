@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import type { Box } from '../../core/geometry.ts';
 import { moveBox } from '../../core/marks.ts';
+import { keyStep } from '../../core/pointing.ts';
 import { drawnBox, lookOf, resizedBox, shownBox, usualBox, withFacts, type SealOptions } from '../../core/sign/options.ts';
 import type { SignFacts } from '../../core/sign/places.ts';
 import { readableTime, sealMarks } from '../../core/sign/seal.ts';
@@ -14,7 +15,6 @@ import type { EditorProps } from './props.ts';
 import { SignatureDialog } from './SignatureDialog.tsx';
 import { Stage, follow, pointOn } from './Stage.tsx';
 
-const STEPS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 /** A file that nobody can look into here gets its look when it is signed. */
 const UNKNOWN: SignFacts = { fields: [], signed: 0, onlyFields: false, stop: null };
 
@@ -56,12 +56,11 @@ export function SealEditor({ lang, doc, options, set, pickPicture, signer }: Edi
     });
   };
   const keys = (change: (box: Box, dx: number, dy: number, page: typeof size) => Box) => (event: KeyboardEvent) => {
-    const step = STEPS[event.key];
+    const step = keyStep(event.key, event.shiftKey);
     if (!step || !box) return;
     event.preventDefault();
     event.stopPropagation();
-    const by = event.shiftKey ? 10 : 1;
-    place(change(box, step[0] * by, step[1] * by, size));
+    place(change(box, step[0], step[1], size));
   };
   const percent = ({ x, y, width, height }: Box) => ({ left: `${(x / size.width) * 100}%`, top: `${(y / size.height) * 100}%`, width: `${(width / size.width) * 100}%`, height: `${(height / size.height) * 100}%` });
   const look = box && <MarksLayer marks={sealMarks(lookOf(options, t.seal.look), box, now)} page={box} />;

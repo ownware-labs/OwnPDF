@@ -1,3 +1,4 @@
+import type { ProblemCode } from './errors.ts';
 import type { PageFacts } from './geometry.ts';
 
 /** How strongly pictures are made smaller. Text and lines never change. */
@@ -22,6 +23,26 @@ export function shrunkSize(pixels: PageFacts, shown: PageFacts, dpi: number): Pa
   // A very small step costs sharpness and saves nothing.
   if (!(scale < 0.92)) return { width: pixels.width, height: pixels.height };
   return { width: Math.max(1, Math.round(pixels.width * scale)), height: Math.max(1, Math.round(pixels.height * scale)) };
+}
+
+type PictureDict = Record<string, unknown>;
+/** Stencils, pictures with one bit for each pixel, and print colours stay as they are: a JPEG would harm them. */
+export const canShrink = (dict: PictureDict): boolean =>
+  dict['/ImageMask'] !== true && !Array.isArray(dict['/Mask']) && dict['/BitsPerComponent'] !== 1 && dict['/ColorSpace'] !== '/DeviceCMYK';
+
+const KEPT = ['/Type', '/Subtype', '/SMask', '/Mask', '/Interpolate', '/Intent', '/OC', '/StructParent'];
+/** The entries of a picture that is a small JPEG now. */
+export const smallPicture = (dict: PictureDict, { width, height }: PageFacts, grey: boolean): PictureDict => ({
+  ...Object.fromEntries(KEPT.flatMap((name) => (dict[name] === undefined ? [] : [[name, dict[name]]]))),
+  '/Width': width, '/Height': height, '/BitsPerComponent': 8, '/ColorSpace': grey ? '/DeviceGray' : '/DeviceRGB', '/Filter': '/DCTDecode',
+});
+
+/** Which file the user gets, and what they must know about it. "before" and "after" are the sizes in bytes. */
+export function weighFile(before: number, after: number, maxBytes: number | null, guarded: boolean): { isNew: boolean; notes: ProblemCode[] } {
+  const saves = after < before * 0.99;
+  const misses = maxBytes !== null && Math.min(before, after) > maxBytes;
+  // The original of a protected file still has its password, so only an open file can stay as it is.
+  return { isNew: saves || guarded, notes: [...(misses ? ['over-target' as const] : []), ...(saves ? [] : ['already-small' as const])] };
 }
 
 /** A new picture replaces the old one only when it saves enough. */

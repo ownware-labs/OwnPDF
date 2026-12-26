@@ -1,5 +1,5 @@
 import { contentOf } from '../content/prune.ts';
-import { usageOf, type Resource, type Usage } from '../content/usage.ts';
+import { INTENTS, usageOf, type Resource, type Usage } from '../content/usage.ts';
 import type { Colors } from './colors.ts';
 import type { FontCheck } from './fontCheck.ts';
 import { isPlainJpx } from './jpx.ts';
@@ -11,7 +11,6 @@ import { isDict, type Dict, type PdfObjects, type Value } from './objects.ts';
 export type PageFault = 'font' | 'content';
 
 const BLENDS = new Set('Normal Compatible Multiply Screen Overlay Darken Lighten ColorDodge ColorBurn HardLight SoftLight Difference Exclusion Hue Saturation Color Luminosity'.split(' ').map((name) => `/${name}`));
-const INTENTS = new Set(['/RelativeColorimetric', '/AbsoluteColorimetric', '/Perceptual', '/Saturation']);
 const DEVICE_KEYS = ['/TR', '/TR2', '/HT', '/HTO', '/HTP', '/OPM', '/BG', '/UCR'];
 const BAD_FILTERS = new Set(['/LZWDecode', '/Crypt']);
 const KINDS: Resource[] = ['Font', 'XObject', 'ExtGState', 'ColorSpace', 'Pattern', 'Shading', 'Properties'];

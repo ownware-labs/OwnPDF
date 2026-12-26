@@ -2,7 +2,7 @@ import { hasPages } from '../core/fileKinds.ts';
 import { formatBytes, paperName } from '../core/format.ts';
 import { matScale } from '../core/scale.ts';
 import { sessionDocs } from '../core/session.ts';
-import { fitsTool, type Lang } from '../core/tool.ts';
+import { canAnswer, canMend, fitsTool, kindsOf, type Lang } from '../core/tool.ts';
 import { REQUEST_WORDS } from '../i18n/request.ts';
 import type { Words } from '../i18n/words.ts';
 import { EmptyHero, FileHero, ToolIndex } from '../shell/Home.tsx';
@@ -19,19 +19,17 @@ export function HomePage({ t, lang, tools: all, work, query, over, phone, onChoo
   const { session, send, unlock } = work;
   const { files } = session;
   const docs = sessionDocs(session);
-  // A file with a problem is most often a locked PDF, so it counts as one here.
-  const kinds = new Set(files.map((file) => file.facts?.kind ?? 'pdf'));
+  const kinds = kindsOf(files);
   const tools = files.length ? all.filter((tool) => fitsTool(tool.logic.manifest, kinds)) : all;
   const bad = files.find((file) => file.status === 'problem');
-  const mender = all.find((tool) => tool.logic.manifest.mends);
+  const mender = all.find((tool) => canMend(tool.logic.manifest, bad?.problem ?? null));
   const first = docs[0];
   const sheet = first?.pages[0];
   const scale = matScale(sheet ? [sheet] : [], 45, phone ? 176 : 300);
   const pages = docs.reduce((sum, doc) => sum + doc.pages.length, 0);
   const paged = docs.every((doc) => hasPages(doc.kind));
   const size = files.reduce((sum, file) => sum + file.size, 0);
-  /** A file that asks for signatures most likely came for that. */
-  const signs = docs.length === 1 && first?.request ? all.find((tool) => tool.logic.manifest.editor?.kind === 'answer') : null;
+  const signs = all.find((tool) => canAnswer(tool.logic.manifest, docs));
   const other = <button type="button" className="plain" onClick={() => { send({ type: 'clear' }); onChoose(); }}>{t.otherFile}</button>;
   return (
     <main className="wrap">
@@ -42,7 +40,7 @@ export function HomePage({ t, lang, tools: all, work, query, over, phone, onChoo
             <div className="hero-problem">
               <FileProblem t={t} problem={bad.problem ?? 'damaged'} onPassword={(password) => unlock(bad.id, password)}
                 actions={<>
-                  {mender && bad.problem === 'needs-repair' && <button type="button" className="go" onClick={() => onOpen(mender.logic.manifest.id)}>{mender.words[lang].name}</button>}
+                  {mender && <button type="button" className="go" onClick={() => onOpen(mender.logic.manifest.id)}>{mender.words[lang].name}</button>}
                   <button type="button" className="plain" onClick={() => send({ type: 'remove-file', id: bad.id })}>{t.remove}</button>
                 </>} />
             </div>

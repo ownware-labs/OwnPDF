@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
-import { Problem, type ProblemCode } from '../core/errors.ts';
+import { asProblem, type ProblemCode } from '../core/errors.ts';
 import { safeName } from '../core/fileNames.ts';
+import { mustRepeat } from '../core/password.ts';
 import type { Certificate } from '../core/sign/certificate.ts';
 import type { Lang } from '../core/tool.ts';
 import { saveFile } from '../engines/saveFile.ts';
@@ -28,7 +29,7 @@ export default function CertificateDialog({ t, lang, last, onOpen, onDone, onClo
   const ready = !busy && (how === 'open' ? file !== null : name.trim() !== '' && password !== '');
   const work = async (): Promise<Certificate> => {
     if (how === 'open') return onOpen(file!, password);
-    if (password !== repeat) throw new Problem('password-mismatch');
+    mustRepeat(password, repeat);
     const made = await view.makeKey(name.trim(), password);
     const certificate = await onOpen(made, password);
     saveFile(`${safeName(name)}.p12`, made);
@@ -40,7 +41,7 @@ export default function CertificateDialog({ t, lang, last, onOpen, onDone, onClo
     setBusy(true);
     setProblem(null);
     work().then(onDone, (error: unknown) => {
-      setProblem(error instanceof Problem ? error.code : 'job-failed');
+      setProblem(asProblem(error).code);
       setBusy(false);
     });
   };

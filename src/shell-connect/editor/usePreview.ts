@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { BlockEdit } from '../../core/edit/blocks.ts';
 import { planPreview, type Said } from '../../core/edit/options.ts';
-import { Problem } from '../../core/errors.ts';
+import { asProblem } from '../../core/errors.ts';
 import type { Doc } from '../../core/types.ts';
 import { startJob } from '../../engines/jobClient.ts';
 import { jobFile } from '../../engines/jobFile.ts';
@@ -40,7 +40,8 @@ export function usePreview(doc: Doc, page: number, edits: BlockEdit[], isBusy: b
         setPictures((old) => [...old.filter((picture) => picture.drawn).slice(-1), { id, edits: now, drawn: false }]);
         tell(out.notes.map(({ code, detail }) => ({ page, code, detail })));
       }, (error: unknown) => {
-        if (live) tell([{ page, code: error instanceof Problem ? error.code : 'job-failed', detail: error instanceof Problem ? error.detail : '' }]);
+        const { code, detail } = asProblem(error);
+        if (live) tell([{ page, code, detail }]);
       });
     }, DELAY);
     return () => {

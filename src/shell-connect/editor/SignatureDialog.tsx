@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type PointerEvent } from 'react';
+import { INK } from '../../core/editing.ts';
 import { boxAround, fitText, thinOut, type FontName, type InkMark, type Mark, type Picture, type Signature, type Unit } from '../../core/marks.ts';
 import type { Lang } from '../../core/tool.ts';
 import { EDITOR_WORDS } from '../../i18n/editor.ts';
@@ -9,7 +10,6 @@ import { follow, pointOn } from './Stage.tsx';
 
 const PAD = { width: 480, height: 180 };
 const FONTS: FontName[] = ['hand', 'script', 'brush'];
-const BLUE = '#1b3a8f';
 const inkMark = (strokes: Unit[][], color: string): InkMark => ({ kind: 'ink', id: '', page: 1, ...boxAround(strokes), color, line: 3, opacity: 1 });
 const textMark = (text: string, font: FontName, color: string): Mark =>
   fitText({ kind: 'text', id: '', page: 1, x: 0, y: 0, width: 0, height: 0, text, font, bold: false, size: 40, color, opacity: 1, angle: 0, align: 'left' });
@@ -34,7 +34,7 @@ export function SignatureDialog({ lang, kind, name: known = '', last, pickPictur
   const [now, setNow] = useState<Unit[]>([]);
   const [name, setName] = useState(known);
   const [font, setFont] = useState<FontName>('hand');
-  const [color, setColor] = useState(BLUE);
+  const [color, setColor] = useState(INK);
   useEffect(() => dialog.current!.showModal(), []);
 
   const press = (event: PointerEvent) => {

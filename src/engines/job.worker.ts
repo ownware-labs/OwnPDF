@@ -1,3 +1,4 @@
+import { asProblem } from '../core/errors.ts';
 import type { Plan } from '../core/types.ts';
 import { writeArchive } from './archive.ts';
 import { assemble, imagesToPdf, splitSize } from './assemble.ts';
@@ -5,7 +6,6 @@ import { writeReport } from './compareReport.ts';
 import { compress } from './compress.ts';
 import { editTexts } from './editText.ts';
 import { exportFiles } from './export.ts';
-import { asProblem } from './failure.ts';
 import { fillForms } from './fill.ts';
 import { flatten } from './flatten.ts';
 import { readScans } from './ocr.ts';

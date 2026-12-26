@@ -1,6 +1,6 @@
 import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Change } from '../../core/compare/comparison.ts';
-import { currentResult, type CompareOptions } from '../../core/compare/options.ts';
+import { currentResult, nextChange, type CompareOptions } from '../../core/compare/options.ts';
 import type { Pair } from '../../core/compare/pairs.ts';
 import type { Lang } from '../../core/tool.ts';
 import type { Doc } from '../../core/types.ts';
@@ -114,11 +114,7 @@ export function CompareEditor(props: PairProps<CompareOptions>) {
   }, [at, changes, above]);
 
   const [pick] = useState(() => (id: number) => set({ at: id }));
-  const move = (by: -1 | 1) => {
-    const place = changes.findIndex((change) => change.id === at);
-    const next = place < 0 ? (by > 0 ? 0 : changes.length - 1) : (place + by + changes.length) % changes.length;
-    set({ at: changes[next]!.id });
-  };
+  const move = (by: -1 | 1) => set({ at: nextChange(changes, at, by) });
   return (
     <div className="editor compare" data-above={above || undefined}>
       <CompareBar lang={lang} count={changes.length} at={at} above={above} zoom={ZOOMS[step]!} canOut={step > 0} canIn={step < ZOOMS.length - 1} onStep={move} onAbove={setAbove} onSwap={() => send({ type: 'shift-file', id: now.id, by: -1 })} onZoom={(by) => setStep(step + by)} />

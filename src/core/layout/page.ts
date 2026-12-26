@@ -13,6 +13,8 @@ export interface Area { x: number; y: number; right: number; bottom: number }
 export type Rule = Area;
 
 export interface Link extends Area { url: string }
+/** Other addresses lead to a place in the file, or to a file on the computer of the author. */
+export const leadsOut = (url: string): boolean => /^(https?|mailto|tel):/i.test(url);
 
 /** "spot" is the number of the picture in the list that the engine gives for this page. */
 export interface PlacedPicture extends Area { spot: number }

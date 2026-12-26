@@ -103,6 +103,13 @@ describe('settings', () => {
     expect(state.styles.text).not.toHaveProperty('text');
     expect(state.styles.shape).not.toHaveProperty('size');
   });
+  it('keep a line and a letter at a size that somebody can see', () => {
+    const state = armed('rect');
+    const line = (value: number) => changeSettings(state, { line: value }).styles.shape.line;
+    expect([line(0.5), line(900), line(0), line(NaN)]).toEqual([0.5, 60, 2, 2]);
+    const size = (value: number) => changeSettings(armed('text'), { size: value }).styles.text.size;
+    expect([size(1), size(900), size(0.5), size(NaN)]).toEqual([1, 400, 14, 14]);
+  });
 });
 
 describe('signatures and pictures', () => {

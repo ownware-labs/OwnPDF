@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { isHint } from '../core/errors.ts';
+import { PAGE_PICTURES } from '../core/fileKinds.ts';
 import type { Picture } from '../core/marks.ts';
 import { CATEGORIES, type Lang } from '../core/tool.ts';
 import { changeDraft, draftChecks, draftOf, draftProblem, emptyDraft, fitsNext, type DraftAction } from '../core/workflow/draft.ts';
@@ -12,10 +14,8 @@ import { SidePanel } from '../shell/SidePanel.tsx';
 import { SavedWorkflows, StepSettings, StepsMat } from '../shell/WorkflowDesk.tsx';
 import { TOOLS, logicById, toolById } from '../tools/registry.ts';
 import { SavedIcon } from '../tools/workflow/Icon.tsx';
-import { PICTURES, chooseFile } from './chooseFile.ts';
+import { chooseFile } from './chooseFile.ts';
 import type { Workflows } from './useWorkflows.ts';
-
-const WAITING = new Set(['step-missing', 'name-missing', 'pick-pages', 'write-text', 'pick-picture']);
 
 /** Makes, changes and keeps workflows. */
 export function WorkflowPage({ t, lang, workflows, onOpen }: { t: Words; lang: Lang; workflows: Workflows; onOpen: (id: string) => void }) {
@@ -36,7 +36,7 @@ export function WorkflowPage({ t, lang, workflows, onOpen }: { t: Words; lang: L
   };
   const show = (next: typeof kept) => { setFailure(null); setRemoved(null); setDraft(next); };
   const open = () => chooseFile('.json,application/json', (file) => void workflows.importFile(file));
-  const pickPicture = (done: (picture: Picture) => void) => chooseFile(PICTURES, (file) => {
+  const pickPicture = (done: (picture: Picture) => void) => chooseFile(PAGE_PICTURES, (file) => {
     void workflows.attempt(async () => {
       const { blob, width, height } = await readPicture(file);
       done({ asset: 'picture', src: await pictureData(blob), width, height });
@@ -91,7 +91,7 @@ export function WorkflowPage({ t, lang, workflows, onOpen }: { t: Words; lang: L
             ))}
           </section>
         </div>
-        <SidePanel t={t} action={w.save} disabled={problem !== null} job={null} isError={problem !== null && !WAITING.has(problem)} message={problem && t.problem[problem].title} onRun={save} onCancel={() => undefined}>
+        <SidePanel t={t} action={w.save} disabled={problem !== null} job={null} isError={problem !== null && !isHint(problem)} message={problem && t.problem[problem].title} onRun={save} onCancel={() => undefined}>
           {step && tool && (
             <StepSettings key={`${draft.at} ${step.tool}`} w={w} lang={lang} tool={tool} step={step} number={draft.at + 1} set={(patch) => act({ type: 'set', patch })} pickPicture={pickPicture}
               onPages={(pages) => act({ type: 'pages', pages })} onTurn={(turn) => act({ type: 'turn', turn })} />

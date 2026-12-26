@@ -37,6 +37,9 @@ export const ENDINGS: Record<FileKind, string> = {
   slides: '.pptx,.ppt,.pptm,.ppsx,.pps,.potx,.odp,.otp,.fodp,.key', web: '.html,.htm,.xhtml,.epub',
 };
 
+/** The pictures that a page can take. No browser but Safari can read a TIFF by itself. */
+export const PAGE_PICTURES = '.jpg,.jpeg,.png,.webp,.gif,.bmp';
+
 const starts = (bytes: Uint8Array, signature: number[], at = 0) => signature.every((value, i) => bytes[at + i] === value);
 const ascii = (text: string) => Array.from(text, (char) => char.charCodeAt(0));
 

@@ -1,6 +1,6 @@
 import { Problem } from '../core/errors.ts';
 import { padPage, withExtension } from '../core/fileNames.ts';
-import { fingerprint, jpegChannels } from '../core/jpeg.ts';
+import { fingerprint, isPlainJpeg } from '../core/jpeg.ts';
 import type { Plan } from '../core/types.ts';
 import { bytesOf } from './bytes.ts';
 import { encode } from './images.ts';
@@ -30,8 +30,7 @@ export async function renderPages(plan: Extract<Plan, { kind: 'render' }>, files
 
 /** A grey or colour JPEG is saved exactly as it is stored. Everything else becomes a PNG. */
 async function save(picture: Picture): Promise<{ blob: Blob; extension: string }> {
-  const channels = picture.jpeg ? jpegChannels(picture.jpeg) : 0;
-  if (picture.jpeg && (channels === 1 || channels === 3)) return { blob: new Blob([picture.jpeg], { type: 'image/jpeg' }), extension: 'jpg' };
+  if (picture.jpeg && isPlainJpeg(picture.jpeg)) return { blob: new Blob([picture.jpeg], { type: 'image/jpeg' }), extension: 'jpg' };
   return { blob: await encode(picture.pixels(), 'image/png'), extension: 'png' };
 }
 

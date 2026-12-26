@@ -1,4 +1,4 @@
-import { Problem, type ProblemCode } from '../errors.ts';
+import { Problem, type ProblemCode, type StepPlace } from '../errors.ts';
 import type { Picture } from '../marks.ts';
 import { parseRanges, rangesToPages } from '../ranges.ts';
 import { pagesOf, type Note } from '../session.ts';
@@ -42,6 +42,9 @@ export interface StepJob { docs: Doc[]; plan: JobPlan | null }
 /** The files can go on only when they are already what the step makes. A picture without words does not become a PDF by itself. */
 export const passes = ({ step }: Manifest, code: ProblemCode, docs: Pick<Doc, 'kind'>[]): boolean =>
   Boolean(step?.passes?.includes(code)) && docs.every((doc) => doc.kind === step!.makes);
+
+/** Only the last step adds its ending to a name. The files between two steps are nobody's result. */
+export const suffixAt = ({ at, of }: StepPlace, suffix: string): string => (at === of ? suffix : '');
 
 /** The jobs of one step. A tool for one file runs once for each file. */
 export function stepJobs(tool: AnyTool, step: Step, docs: Doc[], suffix: string, lang: Lang): StepJob[] {

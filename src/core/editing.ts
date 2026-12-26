@@ -3,6 +3,7 @@ import {
   NOTE_SIZE, addMarks, boxAround, changeMark, emptyDrawing, isEmpty, moveBox, removeMark, selectMark, selectedMark, thinOut, usedMarks,
   type Drawing, type FieldName, type Mark, type MarkPatch, type NewMark, type Picture, type PlaceKind, type ShapeName, type Signature, type Unit,
 } from './marks.ts';
+import { isPress } from './pointing.ts';
 import type { MarkTool, PlanInput } from './tool.ts';
 import { pdfName } from './tool.ts';
 import type { Box, PageFacts, Plan } from './types.ts';
@@ -22,7 +23,8 @@ export interface EditState {
   styles: Record<Group, MarkPatch>;
 }
 
-const INK = '#1b3a8f';
+/** The usual color of a pen. */
+export const INK = '#1b3a8f';
 export const newEditState = (armed: MarkTool | null = null): EditState => ({
   page: 1, armed, typing: null, drawing: emptyDrawing,
   styles: {
@@ -69,7 +71,7 @@ export function drawnMark(state: EditState, page: PageFacts, points: Unit[], wor
   const { armed, styles, drawing } = state;
   const [from, to] = [points[0], points[points.length - 1]];
   if (!armed || !from || !to) return null;
-  const isClick = Math.hypot(to[0] - from[0], to[1] - from[1]) < 4;
+  const isClick = isPress(from, to);
   const box: Box = { x: Math.min(from[0], to[0]), y: Math.min(from[1], to[1]), width: Math.abs(to[0] - from[0]), height: Math.abs(to[1] - from[1]) };
   const sized = (size: PageFacts): Box => (isClick ? moveBox({ x: from[0] - size.width / 2, y: from[1] - size.height / 2, ...size }, 0, 0, page) : box);
   const make = (group: Group, place: Box, rest: object): NewMark => ({ ...styles[group], ...rest, ...place, page: state.page }) as NewMark;
@@ -123,6 +125,8 @@ export function placeMark(state: EditState, ...marks: NewMark[]): EditState {
   return { ...state, drawing: stays ? selectMark(drawing, null) : drawing, armed: stays ? state.armed : null, typing: mark.kind === 'text' && !mark.text ? drawing.selected : null };
 }
 
+export const signatureWidth = (kind: 'signature' | 'initials'): number => PLACE_SIZE[kind].width;
+
 /** Puts a picture or a signature on the open page, below the middle, where most people sign. */
 export function placeSignature(state: EditState, page: PageFacts, signature: Signature, width: number): EditState {
   const base = { page: state.page, x: 0, y: 0, width: 0, height: 0, opacity: 1, angle: 0 };
@@ -153,11 +157,21 @@ export function placePicture(state: EditState, page: PageFacts, picture: Picture
 /** Text, names and answers belong to one mark. The other settings are kept for the next mark of the group. */
 const OWN = new Set(['text', 'name', 'options', 'asset', 'src', 'label']);
 
+/** A larger line or letter covers the whole page. */
+const [WIDEST_LINE, LARGEST_LETTER] = [60, 400];
+/** Null: with this change nobody could see the mark, as while a number field is empty. */
+function inLimits(patch: MarkPatch): MarkPatch | null {
+  const { line, size } = patch;
+  if ((line !== undefined && !(line > 0)) || (size !== undefined && !(size >= 1))) return null;
+  return { ...patch, ...(line !== undefined && { line: Math.min(line, WIDEST_LINE) }), ...(size !== undefined && { size: Math.min(size, LARGEST_LETTER) }) };
+}
+
 /** Changes the selected mark, or the settings of the tool that is ready. */
-export function changeSettings(state: EditState, patch: MarkPatch): EditState {
+export function changeSettings(state: EditState, wanted: MarkPatch): EditState {
+  const patch = inLimits(wanted);
   const mark = selectedMark(state.drawing);
   const group = mark ? groupOf(mark) : state.armed && toolGroup(state.armed);
-  if (!group) return state;
+  if (!group || !patch) return state;
   const kept = Object.fromEntries(Object.entries(patch).filter(([name]) => !OWN.has(name)));
   const styles = { ...state.styles, [group]: { ...state.styles[group], ...kept } };
   return { ...state, styles, drawing: mark ? changeMark(state.drawing, mark.id, patch, Object.keys(patch).join()) : state.drawing };

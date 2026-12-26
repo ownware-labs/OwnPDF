@@ -1,12 +1,10 @@
 import { missingStandardFonts } from '../core/archive/standardFonts.ts';
-import { differentAreas } from '../core/compare/look.ts';
 import type { BlockEdit } from '../core/edit/blocks.ts';
 import { changePage, keyOf, type PageResult } from '../core/edit/change.ts';
-import { isAsWritten, isEmptyPlace } from '../core/edit/check.ts';
+import { isStuck, judge, replacedWords } from '../core/edit/check.ts';
 import { Problem } from '../core/errors.ts';
 import { wholeArgs } from '../core/qpdfArgs.ts';
 import type { Plan } from '../core/types.ts';
-import { cover } from '../core/redact/look.ts';
 import { drawMarks } from './draw.ts';
 import { measureWords } from './fonts.ts';
 import { layOver } from './layOver.ts';
@@ -22,20 +20,6 @@ import { standardFonts } from './standardFonts.ts';
 const [WHOLE, EDITED] = ['/whole.pdf', '/edited.pdf'];
 /** Two pixels for one point: the check must see a small dot. */
 const LOOK = 2;
-/** More words than this do not help in a message. */
-const MOST_WORDS = 6;
-
-type Verdict = 'fine' | 'weak' | 'spoiled';
-
-/** "weak": the font of the document did not write a new letter. "spoiled": something else on the page changed. */
-async function judge(before: PdfiumDoc, after: PdfiumDoc, page: number, { areas, lines, fresh }: PageResult): Promise<Verdict> {
-  const [old, now] = [await before.render(page, LOOK, 'comments'), await after.render(page, LOOK, 'comments')];
-  const { letters } = after.text(page);
-  if (fresh.some((area) => isEmptyPlace(now, area, LOOK)) || !lines.every((line) => isAsWritten(line, letters))) return 'weak';
-  for (const image of [old, now]) cover(image, areas, LOOK, '#ffffff', 1);
-  return differentAreas(old, now, LOOK).length ? 'spoiled' : 'fine';
-}
-
 async function write(qpdf: Qpdf, before: PdfiumDoc, pages: ReadonlyMap<number, BlockEdit[]>, plain: ReadonlySet<number>): Promise<{ bytes: Uint8Array<ArrayBuffer>; results: Map<number, PageResult> }> {
   const { objects, pages: refs } = readObjects(qpdf, WHOLE);
   const standard = await standardFonts(missingStandardFonts(objects));
@@ -71,9 +55,8 @@ export function editTexts({ outputs }: Extract<Plan, { kind: 'edit-text' }>, fil
         const weak: number[] = [];
         try {
           for (const [page, result] of results) {
-            const verdict = await judge(before, after, page, result);
-            // With the bundled fonts there is nothing more to try.
-            if (verdict === 'spoiled' || (verdict === 'weak' && plain.has(page))) throw new Problem('text-stuck', pages.get(page)![0]!.block.text);
+            const verdict = judge(await before.render(page, LOOK, 'comments'), await after.render(page, LOOK, 'comments'), LOOK, after.text(page).letters, result);
+            if (isStuck(verdict, plain.has(page))) throw new Problem('text-stuck', pages.get(page)![0]!.block.text);
             if (verdict === 'weak') weak.push(page);
           }
         } finally {
@@ -83,9 +66,8 @@ export function editTexts({ outputs }: Extract<Plan, { kind: 'edit-text' }>, fil
           for (const page of weak) plain.add(page);
           continue;
         }
-        const kept = output.edits.some((edit) => edit.font === 'own');
-        const others = kept ? [...new Set([...results.values()].flatMap((result) => result.marks.map((mark) => mark.text)))] : [];
-        if (others.length) report.note('font-replaced', others.slice(0, MOST_WORDS).join(', ') + (others.length > MOST_WORDS ? ' …' : ''));
+        const others = replacedWords(output.edits, results.values());
+        if (others) report.note('font-replaced', others);
         return await checked(output.name, bytes, before.pageCount);
       }
     } finally {

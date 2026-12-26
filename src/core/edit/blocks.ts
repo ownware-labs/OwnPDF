@@ -44,7 +44,7 @@ const STEP = 1.2;
 /** The edge that text keeps free on the page, and beside other things, in points. */
 const [EDGE, BESIDE] = [10, 4];
 
-const textOfLine = (line: BlockLine): string => line.pieces.map((piece) => piece.text).join('');
+export const textOfLine = (line: BlockLine): string => line.pieces.map((piece) => piece.text).join('');
 /** The text as one line for each paragraph, as a person would write it. */
 export const textOf = (lines: BlockLine[]): string => lines.map((line, i) => {
   const text = textOfLine(line);

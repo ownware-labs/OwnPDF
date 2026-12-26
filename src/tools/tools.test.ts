@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fitsTool, makePlan, nextTools, type ToolLogic } from '../core/tool.ts';
+import { canAnswer, canMend, fitsTool, kindsOf, makePlan, nextTools, type ToolLogic } from '../core/tool.ts';
 import type { Doc, PageItem, Plan } from '../core/types.ts';
 import { anyToPdf } from './any-to-pdf/tool.ts';
 import { deletePages } from './delete/tool.ts';
@@ -9,7 +9,9 @@ import { imagesToPdf } from './images-to-pdf/tool.ts';
 import { merge } from './merge/tool.ts';
 import { organize } from './organize/tool.ts';
 import { pdfToImages } from './pdf-to-images/tool.ts';
+import { repair } from './repair/tool.ts';
 import { rotate } from './rotate/tool.ts';
+import { signRequest } from './sign-request/tool.ts';
 import { split } from './split/tool.ts';
 
 const doc = (id: string, pages: number, extra: Partial<Doc> = {}): Doc => ({ id, name: `${id}.pdf`, size: 1, kind: 'pdf', format: 'pdf', guard: 'none', printable: true, pages: Array.from({ length: pages }, () => ({ width: 595, height: 842 })), ...extra });
@@ -125,5 +127,11 @@ describe('tools for open files', () => {
     expect(fitsTool(anyToPdf.manifest, new Set(['pdf', 'image']))).toBe(false);
     expect(fitsTool(anyToPdf.manifest, new Set(['pdf', 'text']))).toBe(true);
     expect(fitsTool(merge.manifest, new Set(['pdf', 'text']))).toBe(false);
+  });
+  it('come from what the files need', () => {
+    expect(kindsOf([{ facts: null }, { facts: doc('a', 1, { kind: 'image' }) }])).toEqual(new Set(['pdf', 'image']));
+    const asks = doc('a', 1, { request: {} as Doc['request'] });
+    expect([canAnswer(signRequest.manifest, [asks]), canAnswer(signRequest.manifest, [asks, asks]), canAnswer(signRequest.manifest, [doc('b', 1)]), canAnswer(repair.manifest, [asks])]).toEqual([true, false, false, false]);
+    expect([canMend(repair.manifest, 'needs-repair'), canMend(repair.manifest, 'locked'), canMend(split.manifest, 'needs-repair')]).toEqual([true, false, false]);
   });
 });

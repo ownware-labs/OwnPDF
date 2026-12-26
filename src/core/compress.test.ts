@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { findStep, isGrey, isWorthIt, shrinkPixels, shrunkSize } from './compress.ts';
-import { answerOf, changedAnswers, countLines, fitSize, type FormField } from './forms.ts';
+import { canShrink, findStep, isGrey, isWorthIt, shrinkPixels, shrunkSize, smallPicture, weighFile } from './compress.ts';
+import { answerOf, changedAnswers, countLines, fitSize, letterSize, type FormField } from './forms.ts';
 import { savedPercent } from './format.ts';
 
 describe('pictures', () => {
@@ -13,6 +13,10 @@ describe('pictures', () => {
     const pixels = new Uint8ClampedArray([0, 0, 0, 255, 100, 0, 0, 255, 0, 200, 0, 255, 100, 200, 0, 255]);
     expect([...shrinkPixels(pixels, 2, 2, { width: 1, height: 1 })]).toEqual([50, 100, 0, 255]);
     expect([...shrinkPixels(pixels, 2, 2, { width: 2, height: 1 })]).toEqual([0, 100, 0, 255, 100, 100, 0, 255]);
+  });
+  it('stay as they are when a JPEG would harm them', () => {
+    expect([{}, { '/ImageMask': true }, { '/Mask': [0, 1] }, { '/BitsPerComponent': 1 }, { '/ColorSpace': '/DeviceCMYK' }].map(canShrink)).toEqual([true, false, false, false, false]);
+    expect(smallPicture({ '/SMask': '9 0 R', '/Decode': [1, 0], '/Width': 900 }, { width: 30, height: 20 }, true)).toEqual({ '/SMask': '9 0 R', '/Width': 30, '/Height': 20, '/BitsPerComponent': 8, '/ColorSpace': '/DeviceGray', '/Filter': '/DCTDecode' });
   });
   it('are grey when no pixel has a colour', () => {
     expect(isGrey(new Uint8ClampedArray([9, 10, 11, 255]))).toBe(true);
@@ -62,4 +66,20 @@ describe('answers', () => {
     expect(size).toBeLessThan(12);
     expect(size).toBeGreaterThan(3);
   });
+});
+
+describe('the smaller file', () => {
+  it('replaces the original only when it is smaller', () => {
+    expect(weighFile(1000, 500, null, false)).toEqual({ isNew: true, notes: [] });
+    expect(weighFile(1000, 995, null, false)).toEqual({ isNew: false, notes: ['already-small'] });
+  });
+  it('replaces a protected original always, because that one still has its password', () => expect(weighFile(1000, 1200, null, true)).toEqual({ isNew: true, notes: ['already-small'] }));
+  it('says when it is over the size that the user wants', () => {
+    expect(weighFile(1000, 500, 400, false).notes).toEqual(['over-target']);
+    expect(weighFile(300, 500, 400, false).notes).toEqual(['already-small']);
+  });
+});
+
+describe('the letters of a field', () => {
+  it('fit its height, within limits', () => expect([letterSize(5), letterSize(16), letterSize(50), letterSize(5, true)]).toEqual([6, 9.92, 12, 12]));
 });

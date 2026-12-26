@@ -1,4 +1,6 @@
 import { Problem } from '../core/errors.ts';
+import { readStored } from '../core/workflow/file.ts';
+import type { FindTool } from '../core/workflow/steps.ts';
 import type { Workflow } from '../core/workflow/workflow.ts';
 
 /** Keeps the workflows in the browser, with their settings and watermark pictures. Documents and passwords are never here. */
@@ -35,8 +37,8 @@ async function withStore<T>(mode: IDBTransactionMode, work: (store: IDBObjectSto
   }
 }
 
-/** As they were stored. The caller checks them, because another version of OwnPDF may have made them. */
-export const loadWorkflows = (): Promise<unknown[]> => withStore<unknown[]>('readonly', (store) => store.getAll());
+/** Another version of OwnPDF may have made them, so each one is checked. */
+export const loadWorkflows = async (find: FindTool): Promise<Workflow[]> => readStored(await withStore<unknown[]>('readonly', (store) => store.getAll()), find);
 export const storeWorkflow = (workflow: Workflow): Promise<unknown> => withStore('readwrite', (store) => store.put(workflow));
 export const removeWorkflow = (id: string): Promise<unknown> => withStore('readwrite', (store) => store.delete(id));
 

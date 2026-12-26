@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
-import { drawnMark, placeMark, placePicture, placeSignature, stopTyping, type EditState } from '../../core/editing.ts';
+import { drawnMark, placeMark, placePicture, placeSignature, signatureWidth, stopTyping, type EditState } from '../../core/editing.ts';
 import {
   LINE_HEIGHT, changeMark, copyMark, moveBox, redo, removeMark, replaceMark, resizeMark, selectMark, selectedMark, undo, type Mark, type NewMark, type Signature, type TextMark, type Unit,
 } from '../../core/marks.ts';
+import { isPress, keyStep } from '../../core/pointing.ts';
 import type { MarkTool } from '../../core/tool.ts';
 import { EDITOR_WORDS } from '../../i18n/editor.ts';
 import { HTML_LANG } from '../../i18n/languages.ts';
@@ -14,7 +15,6 @@ import type { EditorProps } from './props.ts';
 import { SignatureDialog } from './SignatureDialog.tsx';
 import { Stage, follow, pointOn } from './Stage.tsx';
 
-const STEPS: Record<string, Unit> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 const DRAFT = 'draft';
 /** Small marks, such as lines, need a larger area to press. */
 const GRIP = 5;
@@ -71,8 +71,7 @@ export function MarksEditor({ lang, doc, options, set, tools, pickPicture, snap,
   };
   /** A click on a marked word selects the mark, so that it can be removed. */
   const putWords = async (from: Unit, to: Unit) => {
-    const isClick = Math.hypot(to[0] - from[0], to[1] - from[1]) < 3;
-    const known = isClick && latest.current.drawing.marks.findLast((mark) => mark.page === page && from[0] >= mark.x && from[0] <= mark.x + mark.width && from[1] >= mark.y && from[1] <= mark.y + mark.height);
+    const known = isPress(from, to) && latest.current.drawing.marks.findLast((mark) => mark.page === page && from[0] >= mark.x && from[0] <= mark.x + mark.width && from[1] >= mark.y && from[1] <= mark.y + mark.height);
     if (known) return sheet.current!.querySelector<SVGElement>(`[data-mark="${known.id}"]`)?.focus({ preventScroll: true });
     const marks = await snap!(from, to);
     update(placeMark(latest.current, ...marks));
@@ -123,13 +122,13 @@ export function MarksEditor({ lang, doc, options, set, tools, pickPicture, snap,
   };
   const change = (event: PointerEvent, mark: Mark, scale: number, next: (dx: number, dy: number) => Mark) => {
     event.stopPropagation();
-    const [x, y] = pointOn(sheet.current!, event, scale);
+    const from = pointOn(sheet.current!, event, scale);
     if (latest.current.typing !== mark.id) select(mark.id);
     let moved: Mark | null = null;
     follow(event, (point) => {
-      const [px, py] = pointOn(sheet.current!, point, scale);
-      if (!moved && Math.hypot(px - x, py - y) * scale < 3) return;
-      moved = next(px - x, py - y);
+      const to = pointOn(sheet.current!, point, scale);
+      if (!moved && isPress(from, to, scale)) return;
+      moved = next(to[0] - from[0], to[1] - from[1]);
       setGhost(moved);
     }, (done) => {
       setGhost(null);
@@ -158,11 +157,10 @@ export function MarksEditor({ lang, doc, options, set, tools, pickPicture, snap,
       return update({ armed: null });
     }
     if (!selected || !(event.target instanceof SVGElement)) return;
-    const step = STEPS[event.key];
+    const step = keyStep(event.key, event.shiftKey);
     if (step) {
       event.preventDefault();
-      const by = event.shiftKey ? 10 : 1;
-      const { x, y } = moveBox(selected, step[0] * by, step[1] * by, facts);
+      const { x, y } = moveBox(selected, step[0], step[1], facts);
       update({ drawing: changeMark(latest.current.drawing, selected.id, { x, y }, 'move') });
     } else if (event.key === 'Delete' || event.key === 'Backspace') {
       event.preventDefault();
@@ -203,7 +201,7 @@ export function MarksEditor({ lang, doc, options, set, tools, pickPicture, snap,
         <SignatureDialog lang={lang} kind={asking} last={last[asking] ?? null} pickPicture={pickPicture} onClose={() => setAsking(null)} onDone={(signature) => {
           setLast({ ...last, [asking]: signature });
           setAsking(null);
-          updateInView(placeSignature(latest.current, facts, signature, asking === 'signature' ? 170 : 70));
+          updateInView(placeSignature(latest.current, facts, signature, signatureWidth(asking)));
         }} />
       )}
     </div>

@@ -3,11 +3,11 @@ import { describe, expect, it } from 'vitest';
 import { Problem } from '../errors.ts';
 import type { Doc } from '../types.ts';
 import type { AnyTool, FindTool } from './steps.ts';
-import { assumeSecrets, canFollow, chainNotes, checkSteps, hideSecrets, newStep, stepJobs, stepProblem } from './steps.ts';
+import { assumeSecrets, canFollow, chainNotes, checkSteps, hideSecrets, newStep, stepJobs, stepProblem, suffixAt } from './steps.ts';
 import { chainLogic, type RunOptions } from './chain.ts';
 import { changeDraft, draftChecks, draftOf, draftProblem, emptyDraft, finishDraft, fitsNext, type DraftAction } from './draft.ts';
-import { readWorkflow, workflowFileName, writeWorkflow } from './file.ts';
-import type { Step, Workflow } from './workflow.ts';
+import { readStored, readWorkflow, workflowFileName, writeWorkflow } from './file.ts';
+import { byName, type Step, type Workflow } from './workflow.ts';
 
 const tools = new Map<string, AnyTool>();
 for (const entry of readdirSync('src/tools', { withFileTypes: true }).filter((item) => item.isDirectory())) {
@@ -162,6 +162,11 @@ describe('the file of a workflow', () => {
     expect(read).toEqual({ name: saved.name, steps: saved.steps.map((item, i) => (i === 1 ? { ...item, options: { ...item.options, picture: { ...picture, asset: 'picture' } } } : hideSecrets(item, find))) });
     expect(workflowFileName(saved.name)).toBe('每月 报告.workflow.json');
   });
+  it('is not shown when this version cannot read it from the store', () => {
+    const good: Workflow = { id: 'a', name: 'Step 10', steps: [step('merge')] };
+    const values = [good, { ...good, id: 'b', name: 'step 2' }, { ...good, id: 'c', steps: [{ ...step('merge'), tool: 'shred' }] }, { ...good, id: 4 }, null];
+    expect(byName(readStored(values, find)).map(({ id }) => id)).toEqual(['b', 'a']);
+  });
   it('gets the usual value for a setting that is new, and loses a setting that is unknown', () => {
     const read = readWorkflow(change(({ steps }) => { delete steps[1]!.options.angle; steps[1]!.options.extra = 1; }), find);
     expect(read.steps[1]!.options).toMatchObject({ angle: 45 });
@@ -182,3 +187,5 @@ describe('the file of a workflow', () => {
   ])('refuses %s', (_, edit) => expect(() => readWorkflow(change(edit), find)).toThrow(code('workflow-broken')));
   it.each(['', '{', 'null', '[]', '"x"'])('refuses the text %j', (wrong) => expect(() => readWorkflow(wrong, find)).toThrow(Problem));
 });
+
+it('only the last step adds its ending to the names', () => expect([suffixAt({ at: 1, of: 2 }, 'small'), suffixAt({ at: 2, of: 2 }, 'small')]).toEqual(['', 'small']));

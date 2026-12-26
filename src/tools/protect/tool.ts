@@ -1,5 +1,6 @@
 import { Problem } from '../../core/errors.ts';
 import { withExtension } from '../../core/fileNames.ts';
+import { mustRepeat } from '../../core/password.ts';
 import { eachPdfName, type ToolLogic } from '../../core/tool.ts';
 import type { Lock } from '../../core/types.ts';
 
@@ -21,7 +22,7 @@ export function makeLock({ ask, password, repeat, limit, owner, print, copy, cha
   if (!ask && !limit) throw new Problem('password-missing');
   if (ask) {
     if (!password) throw new Problem('password-missing');
-    if (password !== repeat) throw new Problem('password-mismatch');
+    mustRepeat(password, repeat);
   }
   const open = ask ? password : '';
   if (limit) {

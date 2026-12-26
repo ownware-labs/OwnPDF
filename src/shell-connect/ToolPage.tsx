@@ -1,6 +1,6 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
-import { Problem } from '../core/errors.ts';
-import { hasPages } from '../core/fileKinds.ts';
+import { Problem, asProblem, isHint } from '../core/errors.ts';
+import { PAGE_PICTURES, hasPages } from '../core/fileKinds.ts';
 import type { Mark, Picture } from '../core/marks.ts';
 import { matScale } from '../core/scale.ts';
 import { pickFieldProblem, pickFieldText, sessionDocs } from '../core/session.ts';
@@ -12,19 +12,13 @@ import { Mat } from '../shell/Mat.tsx';
 import { SidePanel } from '../shell/SidePanel.tsx';
 import { PageBar, ToolHead, type PageAct } from '../shell/ToolBars.tsx';
 import type { ToolDef } from '../shell/toolDef.ts';
-import { PICTURES, chooseFile } from './chooseFile.ts';
+import { chooseFile } from './chooseFile.ts';
 import { FilesMat, PagesMat } from './MatTiles.tsx';
 import type { Work } from './useWork.ts';
 
 const CameraDialog = lazy(() => import('./CameraDialog.tsx'));
 const CertificateDialog = lazy(() => import('./CertificateDialog.tsx'));
 const EditorView = lazy(() => import('./editor/EditorView.tsx'));
-/** Things that the user simply has not done yet. They are hints and not errors. */
-const QUIET = new Set([
-  'nothing-turned', 'nothing-changed', 'pick-pages', 'no-cuts', 'one-more-file', 'files-opening', 'no-files', 'files-need-attention', 'password-missing', 'owner-missing', 'limits-missing', 'not-protected',
-  'write-text', 'pick-picture', 'nothing-added', 'nothing-cropped', 'reading-fields', 'nothing-filled', 'comparing', 'no-changes', 'nothing-marked', 'no-text-changed', 'certificate-missing', 'signature-place',
-  'person-name', 'person-place', 'choose-person', 'places-left',
-]);
 const NO_MARKS: ReadonlyMap<string, Mark[]> = new Map();
 
 export function StartMat({ t, title, over, onChoose, onCamera = null }: { t: Words; title: string; over: boolean; onChoose: () => void; onCamera?: (() => void) | null }) {
@@ -71,8 +65,8 @@ export function ToolPage({ t, lang, tool, work, phone, over, onChoose }: { t: Wo
   const View = pages ? PagesMat : FilesMat;
 
   const set = (patch: object) => send({ type: 'options', patch });
-  const pickPicture = (done: (picture: Picture) => void) => chooseFile(PICTURES, (file) => {
-    work.addPicture(file).then(done, (error: unknown) => send({ type: 'job-failed', code: error instanceof Problem ? error.code : 'job-failed', detail: file.name }));
+  const pickPicture = (done: (picture: Picture) => void) => chooseFile(PAGE_PICTURES, (file) => {
+    work.addPicture(file).then(done, (error: unknown) => send({ type: 'job-failed', code: asProblem(error).code, detail: file.name }));
   });
   const pickCertificate = (done: (certificate: Certificate) => void) => setCertify({ done });
   const act = (name: PageAct) => {
@@ -101,8 +95,8 @@ export function ToolPage({ t, lang, tool, work, phone, over, onChoose }: { t: Wo
               <div inert={session.job !== null}><Suspense fallback={<p role="status">{t.opening}</p>}><EditorView editor={manifest.editor} lang={lang} docs={docs} options={options} set={set} send={send} pickPicture={pickPicture} signer={work.signer} /></Suspense></div>
             ) : <View t={t} manifest={manifest} work={work} docs={docs} marks={marks} drawn={drawn} phone={phone} over={over} />}
           </div>
-          <SidePanel t={t} action={w.action(counts)} disabled={!plan || pickProblem !== null} job={session.job} isError={session.failure !== null || Boolean(shown && !QUIET.has(shown.code))}
-            message={text ? (session.failure ? `${session.failure.step ? `${t.stepOf(session.failure.step)}: ` : ''}${text.title}. ${text.help}${session.failure.detail && ` (${session.failure.detail})`}` : QUIET.has(shown!.code) ? text.title : `${text.title}. ${text.help}`) : null}
+          <SidePanel t={t} action={w.action(counts)} disabled={!plan || pickProblem !== null} job={session.job} isError={session.failure !== null || Boolean(shown && !isHint(shown.code))}
+            message={text ? (session.failure ? `${session.failure.step ? `${t.stepOf(session.failure.step)}: ` : ''}${text.title}. ${text.help}${session.failure.detail && ` (${session.failure.detail})`}` : isHint(shown!.code) ? text.title : `${text.title}. ${text.help}`) : null}
             onRun={() => plan && work.run(plan, docs)} onCancel={work.cancel}>
             {manifest.pageMode === 'pick' && (
               <TextField label={t.whichPages} value={pickFieldText(session)} hint={t.pagesHint} error={pickProblem && t.problem[pickProblem.code].title} onChange={(value) => send({ type: 'pick-text', text: value })} />

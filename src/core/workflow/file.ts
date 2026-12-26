@@ -68,6 +68,20 @@ export function readParts(value: unknown, find: FindTool): Omit<Workflow, 'id'> 
   return { name: value.name, steps: value.steps.map((step) => readStep(step, find)) };
 }
 
+/** The workflows from the store of the browser. One that this version cannot read stays in the store and is not shown. */
+export function readStored(values: unknown[], find: FindTool): Workflow[] {
+  return values.flatMap((value) => {
+    try {
+      const parts = readParts(value, find);
+      const { id } = value as { id?: unknown };
+      return typeof id === 'string' ? [{ id, ...parts }] : [];
+    } catch (error) {
+      if (error instanceof Problem) return [];
+      throw error;
+    }
+  });
+}
+
 export function readWorkflow(text: string, find: FindTool): Omit<Workflow, 'id'> {
   let value: unknown;
   try {

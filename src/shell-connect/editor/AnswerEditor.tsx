@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState, type CSSProperties, type RefObject } from 'react';
+import { hasSecondLine, letterSize } from '../../core/forms.ts';
 import type { Signature } from '../../core/marks.ts';
 import { answerOf, asPerson, handOf, isFilled, nextPlace, ownPlaces, requestOf, shownPage, signerOf, withAnswer, withHand, withLastHand, type AnswerOptions } from '../../core/request/answer.ts';
 import { answerMarks, type Answer } from '../../core/request/looks.ts';
@@ -11,10 +12,6 @@ import { MarksLayer } from '../../shell/MarksLayer.tsx';
 import type { EditorProps } from './props.ts';
 import { SignatureDialog } from './SignatureDialog.tsx';
 import { Stage } from './Stage.tsx';
-
-/** A text place that is this high has room for a second line. */
-const TWO_LINES = 32;
-const LARGEST = 12;
 
 /** The places of one person, as things to click and to write in. */
 export function AnswerEditor({ lang, doc, options, set, pickPicture }: EditorProps<AnswerOptions>) {
@@ -58,7 +55,7 @@ export function AnswerEditor({ lang, doc, options, set, pickPicture }: EditorPro
         {(scale) => (
           <div className="surface">
             {request && signer && places.filter((place) => place.page === page).map((place) => (
-              <PlaceInput key={place.id} lang={lang} place={place} answer={answerOf(request, place, options)} letters={Math.min(LARGEST, place.height * 0.62) * scale} onPress={() => press(place)} onAnswer={(answer) => set(withAnswer(options, place, answer))}
+              <PlaceInput key={place.id} lang={lang} place={place} answer={answerOf(request, place, options)} letters={letterSize(place.height) * scale} onPress={() => press(place)} onAnswer={(answer) => set(withAnswer(options, place, answer))}
                 style={{ left: `${(place.x / size.width) * 100}%`, top: `${(place.y / size.height) * 100}%`, width: place.width * scale, height: place.height * scale, borderColor: personColor(request.people, signer), color: personColor(request.people, signer) }} />
             ))}
             {goal && <Visit goal={goal} sheet={sheet} />}
@@ -102,7 +99,7 @@ function PlaceInput({ lang, place, answer, letters, style, onPress, onAnswer }: 
     case 'check': return <input type="checkbox" {...common} className="answer" aria-label={label} aria-required={required || undefined} checked={answer === true} onChange={(event) => onAnswer(event.target.checked)} />;
     default: {
       const text = { ...common, className: 'answer', style: { ...common.style, color: undefined }, 'aria-label': label, 'aria-required': required || undefined, value: String(answer ?? ''), maxLength: 500, placeholder: label };
-      return height >= TWO_LINES ? <textarea {...text} onChange={(event) => onAnswer(event.target.value)} /> : <input type="text" autoComplete="off" {...text} onChange={(event) => onAnswer(event.target.value)} />;
+      return hasSecondLine(height) ? <textarea {...text} onChange={(event) => onAnswer(event.target.value)} /> : <input type="text" autoComplete="off" {...text} onChange={(event) => onAnswer(event.target.value)} />;
     }
   }
 }

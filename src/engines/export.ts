@@ -8,7 +8,8 @@ import { flowText, placedText } from '../core/export/text.ts';
 import { missingText, usedPages, type ExportFormat, type ExportTarget } from '../core/export/target.ts';
 import { sheetsOf, xlsxParts } from '../core/export/xlsx.ts';
 import type { Parts } from '../core/export/xml.ts';
-import { fingerprint, jpegChannels } from '../core/jpeg.ts';
+import { fingerprint, isPlainJpeg } from '../core/jpeg.ts';
+import { othersGoOn } from '../core/lists.ts';
 import { rowsOf } from '../core/layout/lines.ts';
 import type { PageText } from '../core/layout/page.ts';
 import { flowOf, storyOf, type Story } from '../core/layout/story.ts';
@@ -54,7 +55,7 @@ async function storyPictures(doc: PdfiumDoc, story: Story, step: (page: number) 
       const seen = doc.seenPicture(spot, scale);
       if (!seen) continue;
       const jpeg = seen.upright && isSolid(seen.image) ? doc.jpegHead(spot) : new Uint8Array();
-      const stored = [1, 3].includes(jpegChannels(jpeg));
+      const stored = isPlainJpeg(jpeg);
       const bytes = stored ? jpeg : await bytesOf(await encode(seen.image, 'image/png'));
       const mark = fingerprint(bytes);
       const name = known.get(mark) ?? `image${known.size + 1}.${stored ? 'jpg' : 'png'}`;
@@ -114,8 +115,6 @@ async function exportFile(target: ExportTarget, doc: PdfiumDoc, name: string, pr
   return { name, blob: new Blob([body], { type: TYPES[target.format] }), pages: null };
 }
 
-const SKIPPED: ReadonlySet<ProblemCode> = new Set(['no-text', 'no-tables']);
-
 export async function exportFiles(plan: Extract<Plan, { kind: 'export' }>, files: JobFile[], report: JobReport): Promise<OutputFile[]> {
   const total = plan.outputs.length;
   const out: OutputFile[] = [];
@@ -127,9 +126,8 @@ export async function exportFiles(plan: Extract<Plan, { kind: 'export' }>, files
     try {
       out.push(await exportFile(plan.target, doc, name, (share) => report.progress(Math.round((i + share) * 1000), total * 1000), note));
     } catch (error) {
-      // One scan among many files does not stop the others.
-      if (!(error instanceof Problem) || !SKIPPED.has(error.code)) throw error;
-      first ??= new Problem(error.code, total > 1 ? source : '');
+      if (!othersGoOn('export', error, total)) throw error;
+      first ??= new Problem(error.code, source);
       note(error.code);
     } finally {
       doc.close();

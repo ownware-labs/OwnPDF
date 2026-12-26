@@ -1,4 +1,5 @@
 import { Problem, type ProblemCode } from '../core/errors.ts';
+import { othersGoOn } from '../core/lists.ts';
 import { toGrey } from '../core/ocr/greyMap.ts';
 import { isDoubtful } from '../core/ocr/turning.ts';
 import { pagesToRead } from '../core/ocr/words.ts';
@@ -59,7 +60,8 @@ export async function readScans(plan: OcrPlan, files: JobFile[], report: JobRepo
         const read = [...found.values()].filter(({ lines }) => lines.length);
         const problem: ProblemCode | null = !found.size ? 'has-text' : !read.length ? 'nothing-read' : null;
         if (problem) {
-          if (outputs.length === 1) throw new Problem(problem);
+          const error = new Problem(problem);
+          if (!othersGoOn('read', error, outputs.length)) throw error;
           report.note(problem, file.name);
           return await checked(output.name, qpdf.read(path), doc.pageCount);
         }

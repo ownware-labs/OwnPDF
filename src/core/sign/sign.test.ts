@@ -4,7 +4,7 @@ import { PdfObjects, type Dict } from '../archive/objects.ts';
 import { Problem } from '../errors.ts';
 import type { QpdfJson } from '../qpdfArgs.ts';
 import type { Doc } from '../types.ts';
-import { chainOf, readCertificate, type Certificate } from './certificate.ts';
+import { chainOf, isCurrent, lifeFrom, readCertificate, type Certificate } from './certificate.ts';
 import { roomFor, signatureOf, signedFacts } from './cms.ts';
 import { der, id, idText, partAt, partsOf, setOf, whole } from './der.ts';
 import { drawnBox, newSealOptions, planSeal, resizedBox, shownBox, usualBox, withFacts, type SealOptions } from './options.ts';
@@ -50,6 +50,13 @@ describe('a certificate', () => {
   it('says who has it, who gave it, and how long it is good', () => {
     expect(readCertificate(open(RSA_PERSON))).toMatchObject({ name: 'Aminah Yusof', issuer: 'Test Office', ownMade: false, signs: true, key: { kind: 'rsa' }, from: expect.stringMatching(/^2026-12-\d\dT[\d:]{8}Z$/), to: expect.stringMatching(/^2051-/) });
     expect(readCertificate(open(EC_PERSON))).toMatchObject({ name: '陈小明', key: { kind: 'ec', curve: 'P-256' } });
+  });
+  it('is good between its two times, and a new one for five years', () => {
+    const now = Date.UTC(2026, 2, 4, 10);
+    const life = lifeFrom(now);
+    const { from, to } = { from: new Date(life.from).toISOString(), to: new Date(life.to).toISOString() };
+    expect([from, to.slice(0, 7)]).toEqual(['2026-03-04T09:00:00.000Z', '2031-03']);
+    expect([isCurrent({ from, to }, new Date(now).toISOString()), isCurrent({ from, to }, '2026-03-04T08:59:59.000Z'), isCurrent({ from, to }, '2031-04-01T00:00:00.000Z')]).toEqual([true, false, false]);
   });
   it('that is made for other work does not sign', () => expect(readCertificate(open(OFFICE)).signs).toBe(false));
   it('comes with those that vouch for it, in order', () => {

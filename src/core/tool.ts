@@ -45,6 +45,8 @@ export interface Manifest {
   views: MatView[];
   /** What a click on a page does. "order": only whole files move. */
   pageMode: 'arrange' | 'order' | 'turn' | 'pick' | 'cut' | 'show';
+  /** The pages that the user selects go away. Without it, they are the ones to keep. */
+  drops?: boolean;
   /** Opens one large page to work on, instead of the mat with all pages. */
   editor?: Editor;
   /** False only for the reader. */
@@ -60,6 +62,12 @@ export interface Manifest {
   /** Without it, the tool needs a person for each file and cannot be part of a workflow. */
   step?: StepRule;
 }
+
+/** The kinds of the open files. A file with a problem is most often a locked PDF, so it counts as one here. */
+export const kindsOf = (files: Pick<FileEntry, 'facts'>[]): Set<FileKind> => new Set(files.map((file) => file.facts?.kind ?? 'pdf'));
+/** A file that asks for signatures most likely came for that. */
+export const canAnswer = ({ editor }: Manifest, docs: Doc[]): boolean => editor?.kind === 'answer' && docs.length === 1 && Boolean(docs[0]!.request);
+export const canMend = ({ mends }: Manifest, problem: ProblemCode | null): boolean => Boolean(mends) && problem === 'needs-repair';
 
 export interface Counts { files: number; pages: number; picked: number; outputs: number }
 

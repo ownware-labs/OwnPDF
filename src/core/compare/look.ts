@@ -4,6 +4,9 @@ import type { Area } from '../layout/page.ts';
 
 export interface Pixels { width: number; height: number; data: Uint8ClampedArray }
 
+/** Colors move a little when a picture is stored again, or when print colors go through a profile. An eye sees a difference from here on. */
+export const VISIBLE = 24;
+
 /** A smaller difference in one color is not a change. */
 const LEAST = 12;
 /** Pixels are counted in small squares. Squares with less than this many empty ones between them belong together. */

@@ -1,5 +1,6 @@
 import { missingStandardFonts } from '../core/archive/standardFonts.ts';
-import { differentAreas } from '../core/compare/look.ts';
+import { VISIBLE, differentAreas } from '../core/compare/look.ts';
+import { inOrder, nextPictures } from '../core/drawnPages.ts';
 import { Problem } from '../core/errors.ts';
 import type { Area } from '../core/layout/page.ts';
 import type { Mark } from '../core/marks.ts';
@@ -25,9 +26,6 @@ const [BASE, CLEAN] = ['/base.pdf', '/clean.pdf'];
 const LOOK = 2;
 /** The two engines can place a letter a little differently. */
 const [NEARLY, AROUND] = [0.8, 2];
-const MOST_ROUNDS = 3;
-/** Pictures are stored again, so their colors can change by a few steps. */
-const COLOR_STEPS = 24;
 
 /** The pages with a letter or a drawing in an area, and the pages that look different elsewhere. */
 async function badPages(before: PdfiumDoc, bytes: Uint8Array, areas: ReadonlyMap<number, Area[]>, gone: Redacted['gone'], skip: ReadonlySet<number>, progress: (share: number) => void): Promise<number[]> {
@@ -45,7 +43,7 @@ async function badPages(before: PdfiumDoc, bytes: Uint8Array, areas: ReadonlyMap
         cover(image, holes, scale, '#ffffff', AROUND);
         cover(image, gone.get(page) ?? [], scale, '#ffffff', AROUND);
       }
-      if (isLeft || differentAreas(old, now, scale, COLOR_STEPS).length) out.push(page);
+      if (isLeft || differentAreas(old, now, scale, VISIBLE).length) out.push(page);
     }
   } finally {
     after.close();
@@ -64,7 +62,7 @@ async function mustBeEmpty(bytes: Uint8Array, areas: ReadonlyMap<number, Area[]>
 }
 
 async function withBoxes(qpdf: Qpdf, bytes: Uint8Array, doc: PdfiumDoc, areas: ReadonlyMap<number, Area[]>, drawn: ReadonlySet<number>, color: string): Promise<Uint8Array<ArrayBuffer>> {
-  const pages = [...areas.keys()].filter((page) => !drawn.has(page)).sort((a, b) => a - b);
+  const pages = inOrder(areas.keys()).filter((page) => !drawn.has(page));
   if (!pages.length) return new Uint8Array(bytes);
   const boxes = pages.flatMap((page) => areas.get(page)!.map(({ x, y, right, bottom }, n): Mark => ({
     id: `${page}-${n}`, page, kind: 'shape', shape: 'rect', x, y, width: right - x, height: bottom - y, color, line: 0, fill: color, opacity: 1, from: [0, 0], to: [1, 1],
@@ -89,10 +87,10 @@ export function redactFiles({ outputs, color, keepBookmarks }: Extract<Plan, { k
       words: (page, text) => ({ ...text, letters: text.letters.filter((letter) => !isIn(letter, areas.get(page) ?? [])) }),
     };
     try {
-      const drawn = new Set<number>();
-      for (let round = 0; round < MOST_ROUNDS; round += 1) {
+      let drawn = new Set<number>();
+      for (let round = 1; ; round += 1) {
         const from = drawn.size ? BASE : FLAT;
-        if (drawn.size) qpdf.write(BASE, await drawPages(qpdf, FLAT, doc, [...drawn].sort((a, b) => a - b), change));
+        if (drawn.size) qpdf.write(BASE, await drawPages(qpdf, FLAT, doc, inOrder(drawn), change));
         const { objects, pages } = readObjects(qpdf, from);
         const { faults, gone, pictures } = redact(objects, pages, { areas, drawn, keepBookmarks, standard: await standardFonts(missingStandardFonts(objects)) });
         const bad = [...new Set([...faults, ...(await paintPictures(qpdf, from, objects, pictures, color))])];
@@ -101,13 +99,13 @@ export function redactFiles({ outputs, color, keepBookmarks }: Extract<Plan, { k
         if (bytes && !next.length) {
           const done = await withBoxes(qpdf, bytes, doc, areas, drawn, color);
           await mustBeEmpty(done, areas, file.name);
-          if (drawn.size) report.note('redact-drawn', file.name, { pages: [...drawn].sort((a, b) => a - b) });
+          if (drawn.size) report.note('redact-drawn', file.name, { pages: inOrder(drawn) });
           return await checked(output.name, done, doc.pageCount);
         }
-        if (next.every((page) => drawn.has(page))) break;
-        for (const page of next) drawn.add(page);
+        const more = nextPictures(drawn, next, round);
+        if (!more) throw new Problem('redact-failed', file.name);
+        drawn = more;
       }
-      throw new Problem('redact-failed', file.name);
     } finally {
       doc.close();
     }

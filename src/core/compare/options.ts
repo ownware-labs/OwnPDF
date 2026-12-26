@@ -1,5 +1,5 @@
 import type { Doc } from '../types.ts';
-import type { CompareMode, Comparison } from './comparison.ts';
+import type { Change, CompareMode, Comparison } from './comparison.ts';
 
 /** The state of the compare tool. */
 
@@ -12,3 +12,10 @@ export const comparisonName = (docs: Pick<Doc, 'id'>[], mode: CompareMode): stri
 
 /** The result, when it belongs to the files and the way of comparing that are chosen now. */
 export const currentResult = (docs: Pick<Doc, 'id'>[], { mode, found }: CompareOptions): Comparison | null => (found?.of === comparisonName(docs, mode) ? found.result : null);
+
+/** The change after the chosen one, or before it. The first one follows the last one. */
+export function nextChange(changes: Pick<Change, 'id'>[], at: number | null, by: -1 | 1): number | null {
+  const place = changes.findIndex((change) => change.id === at);
+  const next = place < 0 ? (by > 0 ? 0 : changes.length - 1) : (place + by + changes.length) % changes.length;
+  return changes[next]?.id ?? null;
+}

@@ -1,11 +1,11 @@
 import { blocksOf, groundOf, type TextBlock } from '../core/edit/blocks.ts';
-import { Problem } from '../core/errors.ts';
-import { documentPage, fileFormat, hasPages, kindOf } from '../core/fileKinds.ts';
+import { asProblem } from '../core/errors.ts';
+import { documentPage, hasPages, kindOf } from '../core/fileKinds.ts';
+import { knownFormat, mustHaveSize } from '../core/intake.ts';
 import type { Letter } from '../core/layout/page.ts';
 import type { FileFacts } from '../core/types.ts';
 import { bytesOf } from './bytes.ts';
 import { comparePictures, compareText } from './compare.ts';
-import { asProblem } from './failure.ts';
 import { imageFacts, openImage, type OpenImage } from './images.ts';
 import type { PdfiumDoc } from './pdfium.ts';
 import type { OpenRequest, Unpacked, ViewReply, ViewRequest, ViewValue } from './protocol.ts';
@@ -28,13 +28,9 @@ function close(id: string): void {
 }
 
 async function open({ id, name, blob, password }: OpenRequest): Promise<FileFacts | Unpacked> {
-  if (!blob.size) throw new Problem('empty-file');
-  if (blob.size > 2_000_000_000) throw new Problem('too-large');
+  mustHaveSize(blob.size);
   const bytes = await bytesOf(blob);
-  const format = fileFormat(bytes, name);
-  if (!format) throw new Problem('unsupported');
-  if (format === 'damaged') throw new Problem('damaged');
-  if (format === 'locked') throw new Problem('office-locked');
+  const format = knownFormat(bytes, name);
   if (format === 'zip') return unpackFiles(bytes);
   if (format === 'pdf') {
     // The old copy stays open until the new one works: a wrong owner password must not lose the file.

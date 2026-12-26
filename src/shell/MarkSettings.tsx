@@ -32,13 +32,13 @@ export function MarkSettings({ lang, state, pages, set }: { lang: Lang; state: E
   const strength = <RangeField label={m.opacity} value={Math.round(now.opacity * 100)} min={10} max={100} step={5} unit="%" onChange={(value) => change({ opacity: value / 100 })} />;
   const angle = <RangeField label={m.angle} value={now.angle} min={-180} max={180} step={5} unit="°" onChange={(value) => change({ angle: value })} />;
   const color = <ColorField label={m.color} value={now.color} onChange={(value) => change({ color: value })} />;
-  const line = <NumberField label={t.line} value={now.line} decimal onChange={(value) => { if (value > 0) change({ line: Math.min(value, 60) }); }} />;
+  const line = <NumberField label={t.line} value={now.line} decimal onChange={(value) => change({ line: value })} />;
   return (
     <div key={mark?.id ?? state.armed}>
       <p className="help">{mark ? `${t.selected}: ${markName(lang, mark)}` : t.place}</p>
       {group === 'text' && (
         <>
-          <TextStyle t={m} style={now} set={(patch) => { if (patch.size === undefined || patch.size >= 1) change(patch.size === undefined ? patch : { size: Math.min(patch.size, 400) }); }} />
+          <TextStyle t={m} style={now} set={change} />
           <SelectField label={m.align} value={now.align} onChange={(align) => change({ align })} options={(['left', 'center', 'right'] as const).map((value) => ({ value, text: m.aligns[value] }))} />
           {strength}{angle}
         </>

@@ -3,6 +3,7 @@ import {
   type PDFImage, type PDFOperator, type PDFPage,
 } from '@cantoo/pdf-lib';
 import { NOTE_LINES, NOTE_PATH, markPath, paintOf, rgbParts } from '../core/markShapes.ts';
+import { letterSize } from '../core/forms.ts';
 import { BASELINE, LINE_HEIGHT, NOTE_SIZE, type FieldMark, type InkMark, type Mark, type NoteMark, type PictureMark, type ShapeMark, type TextMark } from '../core/marks.ts';
 import type { PageFacts } from '../core/types.ts';
 import { bytesOf } from './bytes.ts';
@@ -83,7 +84,7 @@ async function addField(pdf: PDFDocument, page: PDFPage, mark: FieldMark, fonts:
       const field = form.createTextField(mark.name);
       if (mark.multiline) field.enableMultiline();
       field.addToPage(page, { x, y, width, height, ...LOOK });
-      field.setFontSize(mark.multiline ? 12 : Math.max(6, Math.min(12, height * 0.62)));
+      field.setFontSize(letterSize(height, mark.multiline));
       return require(field);
     }
     case 'check': {
@@ -95,7 +96,7 @@ async function addField(pdf: PDFDocument, page: PDFPage, mark: FieldMark, fonts:
       const field = form.createDropdown(mark.name);
       field.setOptions(mark.options);
       field.addToPage(page, { x, y, width, height, ...LOOK });
-      field.setFontSize(Math.max(6, Math.min(12, height * 0.62)));
+      field.setFontSize(letterSize(height));
       return require(field);
     }
     case 'radio': {

@@ -3,6 +3,7 @@ import type { Letter, PageText, Rule } from '../layout/page.ts';
 import { compareWords, type Change } from './comparison.ts';
 import { diff } from './diff.ts';
 import { differentAreas, type Pixels } from './look.ts';
+import { nextChange } from './options.ts';
 import { pairPages } from './pairs.ts';
 
 const style = { size: 10, font: 'Helvetica', bold: false, italic: false, color: '#000000', hidden: false };
@@ -185,5 +186,12 @@ describe('looks', () => {
   });
   it('shows the part that only a larger page has', () => {
     expect(differentAreas(sheet(() => null, 100, 100), sheet(box(150, 20, 8), 200, 120), 1)).toHaveLength(1);
+  });
+});
+
+describe('the chosen change', () => {
+  it('moves on, and the first one follows the last one', () => {
+    const list = [{ id: 4 }, { id: 7 }, { id: 9 }];
+    expect([nextChange(list, null, 1), nextChange(list, null, -1), nextChange(list, 4, 1), nextChange(list, 9, 1), nextChange(list, 4, -1), nextChange([], null, 1)]).toEqual([4, 9, 7, 4, 9, null]);
   });
 });

@@ -16,7 +16,7 @@ export function Panel({ options, set, lang, docs }: PanelProps<CropOptions>) {
       {page && margins && (
         <fieldset className="field">
           <legend>{t.cut}</legend>
-          <div className="pair four">{SIDES.map((side) => <NumberField key={side} label={t.sides[side]} value={margins[side]} decimal min={0} onChange={(value) => set(withBox(options, boxFromMargins({ ...margins, [side]: Math.max(0, value) }, page)))} />)}</div>
+          <div className="pair four">{SIDES.map((side) => <NumberField key={side} label={t.sides[side]} value={margins[side] || NaN} decimal min={0} onChange={(value) => set(withBox(options, boxFromMargins({ ...margins, [side]: Math.max(0, value || 0) }, page)))} />)}</div>
         </fieldset>
       )}
       <div className="stack-buttons"><button type="button" className="plain" onClick={() => set({ box: null, own: {} })}>{t.reset}</button></div>

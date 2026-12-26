@@ -11,6 +11,9 @@ export function jpegChannels(bytes: Uint8Array): number {
   return 0;
 }
 
+/** A grey or colour JPEG can stay as it is stored. Print colours look different in each program. */
+export const isPlainJpeg = (bytes: Uint8Array): boolean => [1, 3].includes(jpegChannels(bytes));
+
 /** A short fingerprint, to find the same picture on many pages. Not for security. */
 export function fingerprint(bytes: Uint8Array): string {
   let a = 0xdeadbeef;

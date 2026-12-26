@@ -65,7 +65,7 @@ const ConnectedPage = memo(function ConnectedPage({ t, item, facts, index, last,
 }) {
   const turns = manifest.pageMode === 'turn';
   return (
-    <PageTile t={t} id={item.id} number={index + 1} detail={detail} mode={manifest.pageMode} tone={manifest.id === 'delete' ? 'drop' : 'take'} last={last}
+    <PageTile t={t} id={item.id} number={index + 1} detail={detail} mode={manifest.pageMode} tone={manifest.drops ? 'drop' : 'take'} last={last}
       picked={item.picked} cut={marks?.cuts.has(item.id) ?? false} canCut={marks?.canCut ?? false} left={marks?.left.has(item.id) ?? false}
       drop={drop} drag={manifest.pageMode === 'arrange' ? propsFor(item.id) : null}
       onPress={(id, extend) => send(turns ? { type: 'turn-page', id, by: 90 } : { type: 'pick', id, extend })} onCut={(id) => send({ type: 'cut', id })}

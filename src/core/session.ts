@@ -165,6 +165,9 @@ function settle(session: Session, id: string, facts: FileFacts): Session {
 const settleAll = (session: Session): Session =>
   session.files.reduce((next, file) => (file.facts && file.status !== 'opening' ? settle(next, file.id, file.facts) : next), session);
 
+/** The files that the tool takes when several come at once. */
+export const taken = <T>(files: T[], { maxFiles }: Pick<ToolRules, 'maxFiles'>): T[] => files.slice(0, maxFiles ?? undefined);
+
 /** A tool with a limit keeps the first files, in mat order. Files that could not open come last. */
 function limitFiles(session: Session): Session {
   const { maxFiles } = session.rules;
@@ -182,7 +185,7 @@ function change(session: Session, action: Action): Session {
   switch (action.type) {
     case 'add': {
       const { fresh, maxFiles } = session.rules;
-      const added = action.files.map(opening).slice(0, maxFiles ?? undefined);
+      const added = taken(action.files.map(opening), session.rules);
       if (!added.length) return session;
       const notice = added.length < action.files.length ? 'too-many-files' : null;
       if (maxFiles === 1) return { ...session, options: fresh ?? session.options, files: added, items: [], outName: null, pickText: null, anchor: null, notice };

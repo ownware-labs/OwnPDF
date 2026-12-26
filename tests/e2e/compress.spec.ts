@@ -45,6 +45,41 @@ test('compress: a size that the user chooses', async ({ app }) => {
   await expect(app.page.getByText('The file is still larger than your limit')).toBeVisible();
 });
 
+test('a number field can be empty, and takes its number sign by sign', async ({ app }) => {
+  const { page } = app;
+  const type = async (label: string, text: string) => {
+    const field = page.getByLabel(label, { exact: true });
+    await field.press('ControlOrMeta+a');
+    await field.press('Backspace');
+    await expect(field).toHaveValue('');
+    await field.pressSequentially(text);
+    await expect(field).toHaveValue(text);
+  };
+  await app.open('compress', pdf('small'));
+  await page.getByLabel(/Below a size that I choose/).check();
+  await type('Largest size in MB', '');
+  await expect(app.button('Compress')).toBeDisabled();
+  await type('Largest size in MB', '0.05');
+  await expect(app.button('Compress')).toBeEnabled();
+  await app.open('crop');
+  await type('Left', '12.5');
+  await expect(app.button('Crop')).toBeEnabled();
+  await type('Left', '');
+  await expect(app.button('Crop')).toBeDisabled();
+  await app.open('edit-text');
+  await page.locator('.text-block').first().click();
+  await page.keyboard.press('Escape');
+  // The text takes the focus back one frame later. Nobody types that fast.
+  await expect(page.locator('.text-block').first()).toBeFocused();
+  await type('Letter size', '20.5');
+  await app.open('edit');
+  await app.button('Rectangle').click();
+  // A line without a width is no line, so this field never becomes empty.
+  await page.getByLabel('Line width').press('End');
+  await page.getByLabel('Line width').pressSequentially('.5');
+  await expect(page.getByLabel('Line width')).toHaveValue('2.5');
+});
+
 test('compress: a file that is small already stays the same', async ({ app }, info) => {
   await app.open('compress', pdf('small'));
   await app.run('Compress');

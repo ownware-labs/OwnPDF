@@ -1,6 +1,7 @@
 import { holds } from '../content/areas.ts';
 import { clean, rowsOf, type Line } from '../layout/lines.ts';
 import { around, isWide, type Area, type Letter } from '../layout/page.ts';
+import { isPress } from '../pointing.ts';
 import { letterArea } from './touch.ts';
 
 /** Finds text on a page and gives the areas to remove. */
@@ -117,7 +118,7 @@ export function wordsBetween(letters: Letter[], from: readonly [number, number],
     return Math.hypot(across * 0.5, down * 3);
   };
   const nearest = (point: readonly [number, number]): Line => lines.reduce((best, line) => (distance(line, point) < distance(best, point) ? line : best));
-  const isClick = Math.hypot(to[0] - from[0], to[1] - from[1]) < 3;
+  const isClick = isPress(from, to);
   const [start, end] = [nearest(from), nearest(to)];
   // A click or a drag far away from all text marks nothing.
   if (distance(start, from) > (isClick ? 1 : 3 * start.size) && (isClick || distance(end, to) > 3 * end.size)) return [];

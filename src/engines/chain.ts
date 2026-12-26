@@ -2,7 +2,7 @@ import { Problem, type StepPlace } from '../core/errors.ts';
 import { uniqueNames } from '../core/fileNames.ts';
 import type { Note } from '../core/session.ts';
 import type { Doc, JobPlan, Plan } from '../core/types.ts';
-import { chainNotes, passes, picturesOf, stepJobs, type FindTool } from '../core/workflow/steps.ts';
+import { chainNotes, passes, picturesOf, stepJobs, suffixAt, type FindTool } from '../core/workflow/steps.ts';
 import type { Step } from '../core/workflow/workflow.ts';
 import { startJob, type RunningJob } from './jobClient.ts';
 import { jobFile } from './jobFile.ts';
@@ -44,7 +44,7 @@ export function startChain({ steps, suffix, lang }: ChainPlan, docs: Doc[], find
   };
 
   const runStep = async (step: Step, files: Doc[], place: StepPlace): Promise<OutputFile[] | null> => {
-    const jobs = stepJobs(find(step.tool)!, step, files, place.at === place.of ? suffix : '', lang);
+    const jobs = stepJobs(find(step.tool)!, step, files, suffixAt(place, suffix), lang);
     const out: OutputFile[] = [];
     for (const [i, { docs: own, plan }] of jobs.entries()) {
       const progress = (share: number) => onProgress(Math.round((i + share) * 1000), jobs.length * 1000, place);

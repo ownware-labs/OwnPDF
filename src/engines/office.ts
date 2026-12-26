@@ -2,6 +2,7 @@ import hanUrl from '../../node_modules/@embedpdf/fonts-sc/fonts/NotoSansHans-Reg
 import { readBook } from '../core/epub.ts';
 import { Problem } from '../core/errors.ts';
 import { hasPages } from '../core/fileKinds.ts';
+import { othersGoOn } from '../core/lists.ts';
 import { baseName, withExtension } from '../core/fileNames.ts';
 import { openOptions, saveOptions } from '../core/officeOptions.ts';
 import { PACK_FOLDER } from '../core/officePack.ts';
@@ -126,9 +127,9 @@ export async function documentsToPdf(plan: Extract<Plan, { kind: 'office' }>, fi
           if (blank && !hasPages(file.kind)) report.note('office-blank', file.name);
           parts.push({ bytes, pages });
         } catch (error) {
-          // One bad file must not stop a long list. A joined PDF without one of its parts would be wrong.
-          if (!(error instanceof Problem) || error.code === 'office-start' || fileIds.length > 1 || total === 1) throw error;
-          refused = error;
+          // A joined PDF without one of its parts would be wrong.
+          if (fileIds.length > 1 || !othersGoOn('office', error, total)) throw error;
+          refused ??= error;
           report.note('office-refused', file.name);
         }
         done += 1;

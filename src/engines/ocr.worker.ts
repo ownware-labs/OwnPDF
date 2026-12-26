@@ -4,12 +4,12 @@ import chineseUrl from '@tesseract.js-data/chi_sim/4.0.0_best_int/chi_sim.traine
 import englishUrl from '@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz?url';
 import malayUrl from '@tesseract.js-data/msa/4.0.0_best_int/msa.traineddata.gz?url';
 import { gunzipSync } from 'fflate';
+import { asProblem } from '../core/errors.ts';
 import type { Turn } from '../core/geometry.ts';
 import { cleanPaper, hasInk } from '../core/ocr/clean.ts';
 import { halfGrey, pgmFile, turnGrey, type GreyMap } from '../core/ocr/greyMap.ts';
 import { bestTurn, isDoubtful, readScore, turnsToTry } from '../core/ocr/turning.ts';
 import { sureLines, type OcrLanguage, type ReadLine } from '../core/ocr/words.ts';
-import { asProblem } from './failure.ts';
 import type { OcrReply, OcrRequest } from './ocrProtocol.ts';
 
 /** Reads the text in pictures of pages. Each worker holds one Tesseract engine. */

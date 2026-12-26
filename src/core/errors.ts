@@ -40,5 +40,21 @@ export class Problem extends Error {
   }
 }
 
+/** Turns any thrown value into a Problem that the screen can explain. */
+export function asProblem(error: unknown): Problem {
+  if (error instanceof Problem) return error;
+  const text = error instanceof Error ? error.message : String(error);
+  if (/out of memory|memory access|allocation failed|Cannot enlarge|Array buffer allocation|Invalid typed array length/i.test(text)) return new Problem('out-of-memory', text);
+  return new Problem('job-failed', text);
+}
+
+const HINTS = new Set<ProblemCode>([
+  'nothing-turned', 'nothing-changed', 'pick-pages', 'no-cuts', 'one-more-file', 'files-opening', 'no-files', 'files-need-attention', 'password-missing', 'owner-missing', 'limits-missing', 'not-protected',
+  'write-text', 'pick-picture', 'nothing-added', 'nothing-cropped', 'reading-fields', 'nothing-filled', 'comparing', 'no-changes', 'nothing-marked', 'no-text-changed', 'certificate-missing', 'signature-place',
+  'step-missing', 'name-missing', 'person-name', 'person-place', 'choose-person', 'places-left',
+]);
+/** Things that the user simply has not done yet. They are hints and not errors. */
+export const isHint = (code: ProblemCode): boolean => HINTS.has(code);
+
 export const isProblemCode = (value: unknown): value is ProblemCode =>
   typeof value === 'string' && (PROBLEMS as readonly string[]).includes(value);

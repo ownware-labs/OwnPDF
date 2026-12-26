@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useReducer, useRef } from 'react';
-import { Problem } from '../core/errors.ts';
+import { Problem, asProblem } from '../core/errors.ts';
 import type { Picture } from '../core/marks.ts';
-import { OPEN_RULES, emptySession, reduce, type ResultFile } from '../core/session.ts';
+import { OPEN_RULES, emptySession, reduce, taken, type ResultFile } from '../core/session.ts';
 import type { Certificate } from '../core/sign/certificate.ts';
 import { picturesIn } from '../core/stamp.ts';
 import type { Doc, Plan } from '../core/types.ts';
@@ -37,13 +37,13 @@ export function useWork() {
         // The files from a ZIP file take its place. A tool for one file keeps only the first of them.
         const files = opened.files.map((file) => ({ id: `f${nextId.current++}`, ...file }));
         send({ type: 'unpacked', id, files: files.map((file) => ({ id: file.id, name: file.name, size: file.blob.size })), skipped: opened.skipped });
-        for (const file of files.slice(0, rules.current.maxFiles ?? files.length)) {
+        for (const file of taken(files, rules.current)) {
           view.register(file.id, file.name, file.blob, '');
           known.current.add(file.id);
           open(file.id);
         }
       }, (error: unknown) => {
-        if (known.current.has(id)) send({ type: 'open-failed', id, problem: error instanceof Problem ? error.code : 'job-failed' });
+        if (known.current.has(id)) send({ type: 'open-failed', id, problem: asProblem(error).code });
       });
     };
     open(first);
@@ -54,7 +54,7 @@ export function useWork() {
     if (!files.length) return;
     const added = files.map((file, i) => ({ id: `f${nextId.current++}`, file, password: passwords[i] ?? '' }));
     send({ type: 'add', files: added.map(({ id, file }) => ({ id, name: file.name, size: file.size })) });
-    for (const { id, file, password } of added.slice(0, rules.current.maxFiles ?? undefined)) {
+    for (const { id, file, password } of taken(added, rules.current)) {
       view.register(id, file.name, file, password);
       known.current.add(id);
       load(id);
@@ -98,7 +98,7 @@ export function useWork() {
       });
       send({ type: 'job-done', result: { files: made, archive: plan.archive, notes: out.notes } });
     }, (error: unknown) => {
-      const problem = error instanceof Problem ? error : new Problem('job-failed', String(error));
+      const problem = asProblem(error);
       if (job.current === running) send({ type: 'job-failed', code: problem.code, detail: problem.detail, step: problem.step });
     });
   }, []);
