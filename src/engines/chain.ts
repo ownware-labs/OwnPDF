@@ -44,6 +44,8 @@ export function startChain({ steps, suffix, lang }: ChainPlan, docs: Doc[], find
   };
 
   const runStep = async (step: Step, files: Doc[], place: StepPlace): Promise<OutputFile[] | null> => {
+    // The user can also stop between two steps, while no job runs.
+    if (stopped) return null;
     const jobs = stepJobs(find(step.tool)!, step, files, suffixAt(place, suffix), lang);
     const out: OutputFile[] = [];
     for (const [i, { docs: own, plan }] of jobs.entries()) {
@@ -58,8 +60,17 @@ export function startChain({ steps, suffix, lang }: ChainPlan, docs: Doc[], find
     return out.map(({ before: _, ...file }, i) => ({ ...file, name: names[i]! }));
   };
 
+  /** The files between two steps, by their id. */
+  const between = new Set<string>();
+  const forget = (ids: string[]) => {
+    for (const id of ids) {
+      view.forget(id);
+      between.delete(id);
+    }
+  };
   const open = async ({ name, blob, password = '' }: OutputFile): Promise<Doc> => {
     const id = `step-file-${(made += 1)}`;
+    between.add(id);
     view.register(id, name, blob, password);
     const facts = await view.open(id);
     if ('files' in facts) throw new Problem('job-failed', name);
@@ -68,7 +79,6 @@ export function startChain({ steps, suffix, lang }: ChainPlan, docs: Doc[], find
 
   const runAll = async (): Promise<{ files: OutputFile[]; notes: Note[] } | null> => {
     let files = docs;
-    const forget = () => { for (const file of files) if (!docs.includes(file)) view.forget(file.id); };
     try {
       for (const [i, step] of steps.entries()) {
         const place = { at: i + 1, of: steps.length };
@@ -76,17 +86,21 @@ export function startChain({ steps, suffix, lang }: ChainPlan, docs: Doc[], find
           const out = await runStep(step, files, place);
           if (!out) return null;
           if (place.at === place.of) return { files: out, notes: chainNotes(steps, find, notes) };
-          const next: Doc[] = [];
-          for (const file of out) next.push(await open(file));
-          forget();
+          const [old, next]: [string[], Doc[]] = [[...between], []];
+          for (const file of out) {
+            if (stopped) return null;
+            next.push(await open(file));
+          }
+          forget(old);
           files = next;
         } catch (error) {
+          if (stopped) return null;
           throw error instanceof Problem ? new Problem(error.code, error.detail, place) : error;
         }
       }
       return null;
     } finally {
-      forget();
+      forget([...between]);
     }
   };
 

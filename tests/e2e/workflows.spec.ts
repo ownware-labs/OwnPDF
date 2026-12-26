@@ -37,6 +37,27 @@ test('several files go through several tools, and the password is asked for at e
   await expect(readPdf(bytes)).rejects.toThrow('password');
 });
 
+test('a stop between two steps starts no other job', async ({ app }) => {
+  const { page } = app;
+  await build(app, 'Two steps', 'Merge', 'Compress');
+  await app.add(pdf('small'), pdf('other'));
+  // That moment is short, so the page itself presses "Cancel" when the file of the first step opens.
+  await page.evaluate(() => {
+    const post = Worker.prototype.postMessage as (this: Worker, ...rest: unknown[]) => void;
+    document.body.dataset.jobs = '0';
+    Worker.prototype.postMessage = function (this: Worker, ...rest: unknown[]) {
+      const { type, id } = rest[0] as { type?: string; id?: string };
+      if (type === 'run') document.body.dataset.jobs = String(Number(document.body.dataset.jobs) + 1);
+      if (type === 'open' && id?.startsWith('step-file')) [...document.querySelectorAll('button')].find((button) => button.textContent === 'Cancel')!.click();
+      post.apply(this, rest);
+    };
+  });
+  await app.button(RUN).click();
+  await expect(app.button('Cancel')).toBeHidden();
+  await expect(app.button(RUN)).toBeEnabled();
+  await expect(page.locator('body')).toHaveAttribute('data-jobs', '1');
+});
+
 test('it stays after a reload, and can be changed, deleted and brought back', async ({ app }) => {
   const { page } = app;
   await build(app, 'Upright', 'Rotate', () => page.getByLabel('Turn').selectOption('Upside down'));
