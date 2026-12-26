@@ -7,7 +7,7 @@ import type { Doc } from '../types.ts';
 import { chainOf, isCurrent, lifeFrom, readCertificate, type Certificate } from './certificate.ts';
 import { roomFor, signatureOf, signedFacts } from './cms.ts';
 import { der, id, idText, partAt, partsOf, setOf, whole } from './der.ts';
-import { drawnBox, newSealOptions, planSeal, resizedBox, shownBox, usualBox, withFacts, type SealOptions } from './options.ts';
+import { drawnBox, newSealOptions, pageToSign, planSeal, resizedBox, shownBox, usualBox, withFacts, type SealOptions } from './options.ts';
 import { addSignature, signFacts } from './places.ts';
 import { readableTime, sealMarks, type SealLook } from './seal.ts';
 import { closeUpdate, endingOf, openSignature, updateOf, valueText } from './update.ts';
@@ -222,8 +222,17 @@ describe('the choices', () => {
   });
   it('start with the first field of the file', () => {
     const facts = { ...none, fields: [{ name: 'A', page: 2, area: { x: 1, y: 2, right: 11, bottom: 7 } }] };
-    const options = { ...newSealOptions(), ...withFacts(facts) };
+    const options = { ...newSealOptions(), ...withFacts(facts, newSealOptions()) };
     expect([options.page, options.field, shownBox(options)]).toEqual([2, 'A', { page: 2, box: { x: 1, y: 2, width: 10, height: 5 } }]);
+  });
+  it('start on the last page, but never move a choice that is there', () => {
+    const facts = { fields: [], signed: 0, onlyFields: false, stop: null };
+    const waiting = { ...facts, fields: [{ name: 'A', page: 2, area: null }] };
+    const start = newSealOptions();
+    expect([pageToSign(start, 5), pageToSign({ ...start, ...withFacts(facts, start) }, 5), pageToSign({ ...start, page: 2 }, 5)]).toEqual([5, 5, 2]);
+    // The editor opens again when somebody comes back from the result.
+    expect(withFacts(waiting, { ...start, facts: waiting, field: 'B', page: 3 })).toEqual({ facts: waiting });
+    expect(withFacts(waiting, { ...start, place: { page: 1, box: { x: 1, y: 2, width: 90, height: 50 } } })).toEqual({ facts: waiting });
   });
   it('keep each box on the page', () => {
     for (const page of [PAGE, { width: 100, height: 60 }, { width: 50, height: 2000 }]) {

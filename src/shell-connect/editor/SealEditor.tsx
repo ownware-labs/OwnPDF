@@ -2,7 +2,7 @@ import { useEffect, useEffectEvent, useRef, useState, type KeyboardEvent, type P
 import type { Box } from '../../core/geometry.ts';
 import { moveBox } from '../../core/marks.ts';
 import { keyStep } from '../../core/pointing.ts';
-import { drawnBox, lookOf, resizedBox, shownBox, usualBox, withFacts, type SealOptions } from '../../core/sign/options.ts';
+import { drawnBox, lookOf, pageToSign, resizedBox, shownBox, usualBox, withFacts, type SealOptions } from '../../core/sign/options.ts';
 import type { SignFacts } from '../../core/sign/places.ts';
 import { readableTime, sealMarks } from '../../core/sign/seal.ts';
 import { localTime } from '../../engines/clock.ts';
@@ -21,7 +21,8 @@ const UNKNOWN: SignFacts = { fields: [], signed: 0, onlyFields: false, stop: nul
 /** The place of the signature on the page, with its real look. */
 export function SealEditor({ lang, doc, options, set, pickPicture, signer }: EditorProps<SealOptions>) {
   const t = EDITOR_WORDS[lang];
-  const { page, facts, field, shown, signature } = options;
+  const { facts, field, shown, signature } = options;
+  const page = pageToSign(options, doc.pages.length);
   const size = doc.pages[page - 1]!;
   const sheet = useRef<HTMLDivElement>(null);
   const [moving, setMoving] = useState<Box | null>(null);
@@ -29,7 +30,7 @@ export function SealEditor({ lang, doc, options, set, pickPicture, signer }: Edi
   const [placed, setPlaced] = useState(0);
   const frame = useRef<HTMLDivElement>(null);
   const [now] = useState(() => readableTime(localTime()));
-  const found = useEffectEvent((next: SignFacts) => set({ ...withFacts(next), certificate: options.certificate ?? signer() }));
+  const found = useEffectEvent((next: SignFacts) => set({ ...withFacts(next, options), certificate: options.certificate ?? signer() }));
   useEffect(() => {
     let live = true;
     void view.signatures(doc.id, doc.guard !== 'none').catch(() => UNKNOWN).then((next) => { if (live) found(next); });

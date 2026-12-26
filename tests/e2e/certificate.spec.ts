@@ -22,6 +22,8 @@ test('a certificate signs a file, and another program confirms it', async ({ app
   await chosen(app, 'rsa', 'Aminah Yusof');
   await expect(app.page.getByText('From Test Office')).toBeVisible();
   await expect(app.button(RUN)).toBeDisabled();
+  // Most people sign on the last page.
+  await expect(app.page.getByLabel('Page', { exact: true })).toHaveValue('5');
   await app.button(HERE).click();
   await app.page.getByLabel('Reason (optional)').fill('I agree /Contents <');
   await app.page.getByLabel('Place (optional)').fill('Ipoh (Perak) 怡保');
@@ -32,7 +34,7 @@ test('a certificate signs a file, and another program confirms it', async ({ app
   expect(tags(await expectSound(bytes))).toEqual(['SMALL-1', 'SMALL-2', 'SMALL-3', 'SMALL-4', 'SMALL-5']);
   const [signature, ...others] = await signaturesOf(bytes);
   expect(others).toEqual([]);
-  expect(signature).toMatchObject({ field: 'Signature1', name: 'Aminah Yusof', reason: 'I agree /Contents <', location: 'Ipoh (Perak) 怡保', form: '/ETSI.CAdES.detached', whole: true, page: 1 });
+  expect(signature).toMatchObject({ field: 'Signature1', name: 'Aminah Yusof', reason: 'I agree /Contents <', location: 'Ipoh (Perak) 怡保', form: '/ETSI.CAdES.detached', whole: true, page: 5 });
   expect(signature!.date).toMatch(/^D:20\d{12}([+-]\d\d'\d\d|Z)$/);
 });
 

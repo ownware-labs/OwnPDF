@@ -258,7 +258,7 @@ Phase 1 was tested on 2026-12-23, Phases 2 and 3 on 2026-12-24, and Phases 4 and
 72. Signatures that are already in the file stay valid. A file with a password or with damage must be written again before it can be signed, so the tool refuses it when it already has a signature. All other tools write a new file, and a signature in the original no longer counts there.
 73. The tool counts the signatures of a file, but it does not check them. It respects a signature that forbids later changes. It does not read special wishes of a signature field, such as a fixed reason or a list of fields to lock.
 74. A visible signature can break the rules of PDF/A, because its font may not be part of the file. Turn off "Show the signature on a page" for a PDF/A file.
-75. OpenSSL confirms the signatures in the tests, with RSA keys and with the elliptic curves P-256, P-384 and P-521. They were not opened in Adobe Reader.
+75. OpenSSL confirms the signatures in the tests, with RSA keys and with the elliptic curves P-256, P-384 and P-521. pyHanko, a separate checker for PDF signatures, confirmed 24 signed files on 2026-12-27, with up to three signatures in one file, and refused the changed copies. They were not opened in Adobe Reader.
 
 **Request signatures and Sign a request**
 

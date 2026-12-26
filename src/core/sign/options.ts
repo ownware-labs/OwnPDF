@@ -10,7 +10,8 @@ import type { SealLook, SealWords } from './seal.ts';
 /** What the user chooses before a file is signed with a certificate. */
 
 export interface SealOptions {
-  page: number;
+  /** Null: nobody has chosen a page yet. */
+  page: number | null;
   certificate: Certificate | null;
   /** What the file says about signatures. Null: nobody has looked yet. */
   facts: SignFacts | null;
@@ -23,7 +24,7 @@ export interface SealOptions {
   date: boolean; reason: string; location: string;
 }
 
-export const newSealOptions = (): SealOptions => ({ page: 1, certificate: null, facts: null, shown: true, place: null, field: null, signature: null, date: true, reason: '', location: '' });
+export const newSealOptions = (): SealOptions => ({ page: null, certificate: null, facts: null, shown: true, place: null, field: null, signature: null, date: true, reason: '', location: '' });
 
 const USUAL: PageFacts = { width: 220, height: 70 };
 const LEAST: PageFacts = { width: 40, height: 16 };
@@ -51,9 +52,13 @@ export function drawnBox(from: readonly [number, number], to: readonly [number, 
 export const resizedBox = (box: Box, dx: number, dy: number, page: PageFacts): Box =>
   ({ ...box, width: between(box.width + dx, LEAST.width, page.width - box.x), height: between(box.height + dy, LEAST.height, page.height - box.y) });
 
+/** Most people sign on the last page. */
+export const pageToSign = ({ page }: SealOptions, pages: number): number => page ?? pages;
+
 /** The first look at a file: a field that waits for a signature is most likely the right place. */
-export function withFacts(facts: SignFacts): Partial<SealOptions> {
-  const first = facts.fields[0];
+export function withFacts(facts: SignFacts, old: SealOptions): Partial<SealOptions> {
+  // The editor also looks again when somebody comes back from the result. Then the choices stay.
+  const first = old.facts || old.place ? undefined : facts.fields[0];
   return first ? { facts, field: first.name, page: first.page } : { facts };
 }
 
