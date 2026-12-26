@@ -1,0 +1,5 @@
+<resources>
+    <string name="old_webview">此手机的 Android System WebView 版本较旧，部分工具可能无法使用。请在 Play 商店中更新。</string>
+    <string name="started_again">OwnPDF 不得不重新启动，最常见的原因是可用内存不足。原文件没有改变。</string>
+    <string name="ok">确定</string>
+</resources>

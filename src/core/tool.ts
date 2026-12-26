@@ -1,7 +1,7 @@
 import { fileOrder } from './arrange.ts';
 import { Problem, type ProblemCode } from './errors.ts';
 import type { ExportTarget } from './export/target.ts';
-import { hasPages } from './fileKinds.ts';
+import { FILE_KINDS, hasPages } from './fileKinds.ts';
 import { baseName, uniqueNames, withExtension } from './fileNames.ts';
 import type { Mark, PlaceKind, ShapeName } from './marks.ts';
 import type { FileEntry, MatView } from './session.ts';
@@ -182,6 +182,11 @@ export function isUntouched(items: PageItem[], docs: Doc[]): boolean {
     const own = items.slice(at, (at += count));
     return own.every((item, i) => item.fileId === id && item.page === i + 1 && item.turn === 0);
   });
+}
+
+/** The kinds of files that at least one of the tools takes. */
+export function kindsTaken(tools: { logic: { manifest: Manifest } }[]): FileKind[] {
+  return FILE_KINDS.filter((kind) => tools.some(({ logic }) => logic.manifest.accepts.includes(kind)));
 }
 
 /** A tool for one file is also offered for several: it then keeps the first one and says so. */

@@ -70,6 +70,8 @@ Each step ends with tests, a commit and a demo.
 **Step 1: The shell.** App starts offline, files can be opened and saved, back button, icon. Office tools hidden.
 Done when: merge, split and OCR work on the virtual phone, and the saved files pass `qpdf --check`.
 
+Done on 2026-12-27. Found on the way: Android does not ask the shell for the files of a worker inside a worker, so the app has a small service worker that passes requests on. The build tools rename ".gz" files, so the shell gives them without that ending. The plan's "Saver" is `Downloads.kt`; `SavedName.kt` was not needed, because Android finds a free name itself.
+
 **Step 2: Part of the phone.** Share, open with, print, camera.
 Done when: a PDF from another app can be opened, changed, shared and printed.
 

@@ -1,0 +1,5 @@
+<resources>
+    <string name="old_webview">Android System WebView pada telefon ini sudah lama, jadi sesetengah alat mungkin gagal. Kemas kini di Play Store.</string>
+    <string name="started_again">OwnPDF terpaksa bermula semula. Sebab yang paling biasa ialah memori kosong tidak mencukupi. Fail asal anda tidak berubah.</string>
+    <string name="ok">OK</string>
+</resources>

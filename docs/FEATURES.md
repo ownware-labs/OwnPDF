@@ -279,3 +279,11 @@ Phase 1 was tested on 2026-12-23, Phases 2 and 3 on 2026-12-24, and Phases 4 and
 84. The app is tested in current versions of Chromium, Firefox and WebKit, the engine of Safari. Browsers that are more than about two years old may fail. Images, Scan, PDF to Word, PDF to PowerPoint, Redact, Edit text, Cancel, printing and workflows with pictures were not run in WebKit, because its Windows build lacks a function that Safari has. Nothing was tested on a real iPhone or Mac.
 85. The Chinese screen text uses the font of the device.
 86. The size of a file is limited by the memory of the browser. On a desktop PC, a PDF of 990 MB with 660 pages opened in 1.4 seconds and was rotated in 32 seconds. Phones have much less memory and were not measured.
+
+**Android app (in work, not released yet)**
+
+87. The app has no permission for the internet, so Android itself stops every connection. The page, all tools, the fonts and the OCR data are in the APK.
+88. Word, Excel, PowerPoint and web pages to PDF and "Any file to PDF" are not in the app: they need LibreOffice, and Android's WebView has no shared memory for it. PDF to Word, Excel and PowerPoint are there.
+89. Files are saved in the Downloads folder of the phone. The app sees only the files that a person picks.
+90. When Android updates its WebView, it stops every app that shows a page, also this one. An unfinished job is then lost. The original files are unchanged.
+91. Tested on a virtual phone with Android 16 and WebView 133 and 159: merge, split, OCR and saving. The other tools, printing, sharing, the camera and a real phone were not tested yet.

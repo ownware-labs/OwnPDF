@@ -28,7 +28,7 @@ const pure = (files, ...patterns) => ({
 });
 
 export default tseslint.config(
-  { ignores: ['dist/', 'release/', 'public/', 'node_modules/', '.spike/', '.cache/', 'licenses/', 'docs/', 'test-results/', 'playwright-report/', 'build/sw.template.js', 'build/office.worker.js'] },
+  { ignores: ['dist/', 'dist-android/', 'android/', 'release/', 'public/', 'node_modules/', '.spike/', '.cache/', 'licenses/', 'docs/', 'test-results/', 'playwright-report/', 'build/sw.template.js', 'build/office.worker.js'] },
   js.configs.recommended,
   tseslint.configs.recommended,
   { files: ['src/**/*.{ts,tsx}'], plugins: { 'react-hooks': reactHooks }, rules: { ...reactHooks.configs.recommended.rules, 'max-lines': ['error', 400] } },

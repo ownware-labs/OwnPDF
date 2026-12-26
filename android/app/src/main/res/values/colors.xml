@@ -1,0 +1,6 @@
+<resources>
+    <!-- The same as "bg" in src/shell/styles.css. -->
+    <color name="page">#F3F7F5</color>
+    <color name="page_dark">#14201B</color>
+    <color name="mat">#1D6652</color>
+</resources>

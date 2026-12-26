@@ -151,5 +151,6 @@ export const zh: Words = {
   },
   camera: { open: '打开相机', title: '拍摄页面', starting: '相机正在启动…', tip: '将相机举在纸张上方，让四个角都在画面中。', taken: (n) => `已拍摄 ${n} 张照片`, which: '相机', shoot: '拍照', done: '完成', close: '关闭', page: (n) => `第 ${n} 页` },
   stepOf: ({ at, of }) => `第 ${at} 步，共 ${of} 步`,
+  saved: (name) => `已保存到“下载”文件夹：${name}`, saveFailed: '无法保存文件。请检查此设备的可用空间。',
   updateReady: '新版本已就绪。', reload: '重新加载', errorTitle: '此页面的某部分停止工作', errorHelp: '原文件没有改变。请重新加载页面后再开始。',
 };

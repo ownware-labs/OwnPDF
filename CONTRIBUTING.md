@@ -45,6 +45,21 @@ A job runs like this:
 2. `src/engines/job.worker.ts` carries out the plan in its own worker. Cancel ends the worker.
 3. A second engine opens each new PDF and counts its pages before the user gets it.
 
+## The Android app
+
+`android/` is a thin shell: one window with the same web app in it. It uses only Android itself and the Kotlin standard library. You need JDK 21 and the Android SDK with platform 36.
+
+```sh
+npm run android:web                          # the page, without the Office tools, in dist-android/
+cd android
+./gradlew testDebugUnitTest assembleDebug    # the APK, in app/build/outputs/apk/debug/
+```
+
+- `AppFiles.kt` is Logic, `MainActivity.kt` is a UI connector, and the other files are Connectors.
+- `src/engines/device.ts` is the only door between the page and the shell. In a browser it is closed, and nothing else changes.
+- `tests/e2e/android.spec.ts` checks the page's side in every browser, with a stand-in for the shell.
+- The test app has its own name, so it can stand beside the real one on a phone.
+
 ## Add a tool
 
 Make a folder `src/tools/<id>/` with these files:

@@ -151,5 +151,6 @@ export const ms: Words = {
   },
   camera: { open: 'Buka kamera', title: 'Ambil foto halaman', starting: 'Kamera sedang dihidupkan…', tip: 'Pegang kamera di atas kertas supaya keempat-empat bucu kelihatan dalam gambar.', taken: (n) => `${n} foto diambil`, which: 'Kamera', shoot: 'Ambil foto', done: 'Selesai', close: 'Tutup', page: (n) => `Halaman ${n}` },
   stepOf: ({ at, of }) => `Langkah ${at} daripada ${of}`,
+  saved: (name) => `Disimpan dalam folder Muat Turun: ${name}`, saveFailed: 'Fail tidak dapat disimpan. Semak ruang kosong pada peranti ini.',
   updateReady: 'Versi baharu sudah sedia.', reload: 'Muat semula', errorTitle: 'Sesuatu pada skrin ini berhenti berfungsi', errorHelp: 'Fail asal anda tidak berubah. Muat semula halaman untuk bermula lagi.',
 };

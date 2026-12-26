@@ -1,6 +1,7 @@
 docs/research/
 node_modules/
 dist/
+dist-android/
 release/
 public/vendor/
 tests/fixtures/files/

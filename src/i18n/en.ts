@@ -154,5 +154,6 @@ export const en: Words = {
   },
   camera: { open: 'Open the camera', title: 'Take photos of the pages', starting: 'The camera starts…', tip: 'Hold the camera above the paper, so that all four corners are in the picture.', taken: (n) => `${n} ${n === 1 ? 'photo' : 'photos'} taken`, which: 'Camera', shoot: 'Take photo', done: 'Done', close: 'Close', page: (n) => `Page ${n}` },
   stepOf: ({ at, of }) => `Step ${at} of ${of}`,
+  saved: (name) => `Saved in the Downloads folder: ${name}`, saveFailed: 'The file could not be saved. Check the free space on this device.',
   updateReady: 'A new version is ready.', reload: 'Reload', errorTitle: 'Something on this screen stopped working', errorHelp: 'Your original files are unchanged. Reload the page to start again.',
 };

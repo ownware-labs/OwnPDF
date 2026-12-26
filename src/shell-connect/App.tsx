@@ -1,6 +1,6 @@
 import { Component, Suspense, lazy, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ENDINGS, FILE_KINDS } from '../core/fileKinds.ts';
-import type { Lang } from '../core/tool.ts';
+import { ENDINGS } from '../core/fileKinds.ts';
+import { kindsTaken, type Lang } from '../core/tool.ts';
 import { RUN } from '../core/workflow/workflow.ts';
 import { HTML_LANG, WORDS, pickLang } from '../i18n/languages.ts';
 import type { Words } from '../i18n/words.ts';
@@ -15,6 +15,7 @@ import { HomePage } from './HomePage.tsx';
 import { ResultPage } from './ResultPage.tsx';
 import { ToolPage } from './ToolPage.tsx';
 import { useOfficePack } from './useOfficePack.ts';
+import { useSaveNote, useShell } from './useShell.ts';
 import { useWork } from './useWork.ts';
 import { useWorkflows } from './useWorkflows.ts';
 
@@ -92,6 +93,15 @@ export function App() {
     goTo(next);
   };
   const choose = () => chooser.current?.click();
+  const saveNote = useSaveNote();
+  useShell({
+    dark: theme === 'dark', tool: id, session,
+    act: (step) => {
+      if (step === 'stop-job') work.cancel();
+      else if (step === 'to-pages') work.send({ type: 'back-to-edit' });
+      else if (step === 'home') open(null);
+    },
+  });
   const search = (text: string) => {
     if (id) open(null);
     setQuery(text);
@@ -116,8 +126,9 @@ export function App() {
       <TopBar t={t} lang={lang} theme={theme} query={query} offline={offline} onQuery={search} onLang={(next) => change({ lang: next })} onTheme={(next) => change({ theme: next })} onHome={() => open(null)} />
       {update && <div className="wrap no-print"><p className="note update" role="status">{t.updateReady} <button type="button" className="plain" onClick={update}>{t.reload}</button></p></div>}
       <Suspense fallback={<main className="wrap"><p role="status">{t.opening}</p></main>}>{page}</Suspense>
+      {saveNote && <p className="note saved" role="status">{saveNote.name === null ? t.saveFailed : t.saved(saveNote.name)}</p>}
       <input ref={chooser} type="file" hidden multiple={tool?.logic.manifest.maxFiles !== 1} aria-label={t.chooseFiles}
-        accept={[...(tool?.logic.manifest.accepts ?? FILE_KINDS).map((kind) => ENDINGS[kind]), ...(tool?.logic.manifest.maxFiles === 1 ? [] : ['.zip'])].join(',')}
+        accept={[...(tool?.logic.manifest.accepts ?? kindsTaken(TOOLS)).map((kind) => ENDINGS[kind]), ...(tool?.logic.manifest.maxFiles === 1 ? [] : ['.zip'])].join(',')}
         onChange={(event) => { addFiles([...(event.target.files ?? [])]); event.target.value = ''; }} />
     </ErrorScreen>
   );

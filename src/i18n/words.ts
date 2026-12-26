@@ -31,5 +31,6 @@ export interface Words {
   camera: { open: string; title: string; starting: string; tip: string; taken: (n: number) => string; which: string; shoot: string; done: string; close: string; page: (n: number) => string };
   /** Says where a workflow is. */
   stepOf: (step: StepPlace) => string;
+  saved: (name: string) => string; saveFailed: string;
   updateReady: string; reload: string; errorTitle: string; errorHelp: string;
 }
