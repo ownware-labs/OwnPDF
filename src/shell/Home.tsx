@@ -15,7 +15,7 @@ export const ToolButton = ({ tool, lang, onOpen }: { tool: ToolDef; lang: Lang; 
 export function EmptyHero({ t, over, onChoose }: { t: Words; over: boolean; onChoose: () => void }) {
   return (
     <Mat scale={HERO_SCALE} over={over} className="hero">
-      <div className="hero-copy"><h1>{t.headline}</h1><p>{t.intro}</p><button type="button" className="go" onClick={onChoose}>{t.chooseFiles}</button></div>
+      <div className="hero-copy"><h1>{t.headline}</h1><p><span className="for-mouse">{t.introDrop} </span>{t.intro}</p><button type="button" className="go" onClick={onChoose}>{t.chooseFiles}</button></div>
       <div className="hero-sheets">
         <DrawnSheet kind="contract" style={{ left: '6%', top: 36, rotate: '-3deg' }} />
         <DrawnSheet kind="photo" style={{ right: '5%', top: 30, rotate: '2deg' }} />

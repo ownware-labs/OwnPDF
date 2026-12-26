@@ -6,7 +6,7 @@ const pages = (n: number) => `${n} ${n === 1 ? 'page' : 'pages'}`;
 export const en: Words = {
   langName: 'English',
   find: 'Find a tool, such as merge or rotate', offline: 'Works offline', language: 'Language', useLight: 'Use light colors', useDark: 'Use dark colors', home: 'All tools',
-  headline: 'Work on PDFs without uploading them', intro: 'Drop files anywhere on this page. Everything runs on this device, free, with no account.',
+  headline: 'Work on PDFs without uploading them', introDrop: 'Drop files anywhere on this page.', intro: 'Everything runs on this device, free, with no account.',
   chooseFiles: 'Choose files', dropHere: 'You can also drop files on this page.', noTool: 'No tool matches that word. Try a shorter one.',
   legendPage: 'Your page', legendResult: 'What the tool makes or changes', legendAction: 'Where the tool cuts or marks',
   toolsForFile: 'Choose what to do next.', otherFile: 'Choose another file', opening: 'Opening',
@@ -127,7 +127,7 @@ export const en: Words = {
     'request-next': { title: 'Now send this file on', help: 'Others still have to sign it.' },
     'request-done': { title: 'Everybody has signed', help: 'This is a normal PDF now. Send a copy to each person.' },
     'no-paper': { title: 'Some photos stay whole', help: 'No clear edge of the paper was found. A dark table below the paper helps.' },
-    'camera-refused': { title: 'The camera is not allowed', help: 'Allow the camera for this page in your browser, then open it again. You can also choose photos from your device.' },
+    'camera-refused': { title: 'The camera is not allowed', help: 'Allow the camera for OwnPDF in the settings of your browser or phone, then open it again. You can also choose photos from your device.' },
     'camera-missing': { title: 'No camera was found', help: 'Connect a camera, or choose photos from your device.' },
     'camera-busy': { title: 'The camera does not start', help: 'Another program may use it. Close that program, then open the camera again.' },
     'step-missing': { title: 'Choose the first step', help: '' },
@@ -154,6 +154,7 @@ export const en: Words = {
   },
   camera: { open: 'Open the camera', title: 'Take photos of the pages', starting: 'The camera starts…', tip: 'Hold the camera above the paper, so that all four corners are in the picture.', taken: (n) => `${n} ${n === 1 ? 'photo' : 'photos'} taken`, which: 'Camera', shoot: 'Take photo', done: 'Done', close: 'Close', page: (n) => `Page ${n}` },
   stepOf: ({ at, of }) => `Step ${at} of ${of}`,
-  saved: (name) => `Saved in the Downloads folder: ${name}`, saveFailed: 'The file could not be saved. Check the free space on this device.',
+  share: 'Share', saving: 'Writing the file', saved: (name) => `Saved in the Downloads folder: ${name}`, saveFailed: 'The file could not be saved. Check the free space on this device.',
+  unread: (names) => `The other app does not let OwnPDF read ${names}. Save the file on this device, then choose it here.`,
   updateReady: 'A new version is ready.', reload: 'Reload', errorTitle: 'Something on this screen stopped working', errorHelp: 'Your original files are unchanged. Reload the page to start again.',
 };

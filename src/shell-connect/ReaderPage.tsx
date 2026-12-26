@@ -1,8 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
+import { printCopy } from '../core/print.ts';
 import { sessionDocs } from '../core/session.ts';
 import type { Lang } from '../core/tool.ts';
 import type { Doc } from '../core/types.ts';
+import { shell } from '../engines/device.ts';
+import { startJob } from '../engines/jobClient.ts';
+import { jobFile } from '../engines/jobFile.ts';
 import { Reader } from '../engines/reader.ts';
+import { printFile } from '../engines/saveFile.ts';
 import { view } from '../engines/viewClient.ts';
 import type { Words } from '../i18n/words.ts';
 import { ReaderBar, type ReaderAct, type ReaderState } from '../shell/ReaderBar.tsx';
@@ -14,6 +19,15 @@ import type { Work } from './useWork.ts';
 
 interface Props { t: Words; lang: Lang; tool: ToolDef; work: Work; phone: boolean; over: boolean; onChoose: () => void }
 type Sheet = { url: string; width: number; height: number };
+
+/** The Android app prints the PDF itself, not pictures of its pages. */
+async function printInApp(doc: Doc, signal: AbortSignal): Promise<void> {
+  const plan = printCopy(doc);
+  const job = plan && startJob({ type: 'run', plan, files: [jobFile(doc)], pictures: [], keys: [], home: document.baseURI }, () => {});
+  signal.addEventListener('abort', () => job?.cancel());
+  const out = await job?.result;
+  if (!signal.aborted) await printFile(doc.name, out?.files[0]?.blob ?? view.source(doc.id)!.blob);
+}
 
 export default function ReaderPage(props: Props) {
   const { t, lang, tool, work, over, onChoose } = props;
@@ -95,6 +109,10 @@ function OpenReader({ t, lang, doc }: { t: Words; lang: Lang; doc: Doc }) {
     patch({ printing: 1 });
     const { signal } = (printing.current = new AbortController());
     try {
+      if (shell) {
+        await printInApp(doc, signal);
+        return patch({ printing: null });
+      }
       const made = await opened.pictures((page) => patch({ printing: page }), signal);
       if (signal.aborted) return made.forEach(({ url }) => URL.revokeObjectURL(url));
       setSheets(made);

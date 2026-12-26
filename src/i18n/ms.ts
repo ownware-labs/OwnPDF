@@ -3,7 +3,7 @@ import type { Words } from './words.ts';
 export const ms: Words = {
   langName: 'Bahasa Malaysia',
   find: 'Cari alat, contohnya gabung atau putar', offline: 'Berfungsi di luar talian', language: 'Bahasa', useLight: 'Guna warna cerah', useDark: 'Guna warna gelap', home: 'Semua alat',
-  headline: 'Urus PDF tanpa memuat naiknya', intro: 'Lepaskan fail di mana-mana pada halaman ini. Semuanya berjalan pada peranti ini, percuma, tanpa akaun.',
+  headline: 'Urus PDF tanpa memuat naiknya', introDrop: 'Lepaskan fail di mana-mana pada halaman ini.', intro: 'Semuanya berjalan pada peranti ini, percuma, tanpa akaun.',
   chooseFiles: 'Pilih fail', dropHere: 'Anda juga boleh melepaskan fail pada halaman ini.', noTool: 'Tiada alat yang sepadan. Cuba perkataan yang lebih pendek.',
   legendPage: 'Halaman anda', legendResult: 'Hasil atau perubahan oleh alat', legendAction: 'Tempat alat memotong atau menanda',
   toolsForFile: 'Pilih langkah seterusnya.', otherFile: 'Pilih fail lain', opening: 'Sedang dibuka',
@@ -124,7 +124,7 @@ export const ms: Words = {
     'request-next': { title: 'Sekarang hantar fail ini kepada orang seterusnya', help: 'Masih ada orang yang perlu menandatangani.' },
     'request-done': { title: 'Semua orang sudah menandatangani', help: 'Ini PDF biasa sekarang. Hantar satu salinan kepada setiap orang.' },
     'no-paper': { title: 'Sesetengah foto kekal penuh', help: 'Tepi kertas tidak dapat dikesan dengan jelas. Meja yang gelap di bawah kertas dapat membantu.' },
-    'camera-refused': { title: 'Kamera tidak dibenarkan', help: 'Benarkan kamera untuk halaman ini dalam pelayar anda, kemudian buka semula. Anda juga boleh memilih foto daripada peranti.' },
+    'camera-refused': { title: 'Kamera tidak dibenarkan', help: 'Benarkan kamera untuk OwnPDF dalam tetapan pelayar atau telefon anda, kemudian buka semula. Anda juga boleh memilih foto daripada peranti.' },
     'camera-missing': { title: 'Tiada kamera ditemui', help: 'Sambungkan kamera, atau pilih foto daripada peranti anda.' },
     'camera-busy': { title: 'Kamera tidak dapat dihidupkan', help: 'Program lain mungkin sedang menggunakannya. Tutup program itu, kemudian buka kamera semula.' },
     'step-missing': { title: 'Pilih langkah pertama', help: '' },
@@ -151,6 +151,7 @@ export const ms: Words = {
   },
   camera: { open: 'Buka kamera', title: 'Ambil foto halaman', starting: 'Kamera sedang dihidupkan…', tip: 'Pegang kamera di atas kertas supaya keempat-empat bucu kelihatan dalam gambar.', taken: (n) => `${n} foto diambil`, which: 'Kamera', shoot: 'Ambil foto', done: 'Selesai', close: 'Tutup', page: (n) => `Halaman ${n}` },
   stepOf: ({ at, of }) => `Langkah ${at} daripada ${of}`,
-  saved: (name) => `Disimpan dalam folder Muat Turun: ${name}`, saveFailed: 'Fail tidak dapat disimpan. Semak ruang kosong pada peranti ini.',
+  share: 'Kongsi', saving: 'Menulis fail', saved: (name) => `Disimpan dalam folder Muat Turun: ${name}`, saveFailed: 'Fail tidak dapat disimpan. Semak ruang kosong pada peranti ini.',
+  unread: (names) => `Aplikasi lain tidak membenarkan OwnPDF membaca ${names}. Simpan fail pada peranti ini, kemudian pilih di sini.`,
   updateReady: 'Versi baharu sudah sedia.', reload: 'Muat semula', errorTitle: 'Sesuatu pada skrin ini berhenti berfungsi', errorHelp: 'Fail asal anda tidak berubah. Muat semula halaman untuk bermula lagi.',
 };

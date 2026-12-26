@@ -3,7 +3,7 @@ import type { Words } from './words.ts';
 export const zh: Words = {
   langName: '简体中文',
   find: '查找工具，例如合并或旋转', offline: '可离线使用', language: '语言', useLight: '使用浅色', useDark: '使用深色', home: '全部工具',
-  headline: '处理 PDF，无需上传', intro: '把文件拖到本页任意位置。所有处理都在本机完成，免费，无需账号。',
+  headline: '处理 PDF，无需上传', introDrop: '把文件拖到本页任意位置。', intro: '所有处理都在本机完成，免费，无需账号。',
   chooseFiles: '选择文件', dropHere: '也可以把文件拖到本页。', noTool: '没有匹配的工具，请尝试更短的词。',
   legendPage: '你的页面', legendResult: '工具生成或更改的部分', legendAction: '工具裁切或标记的位置',
   toolsForFile: '请选择下一步。', otherFile: '选择其他文件', opening: '正在打开',
@@ -124,7 +124,7 @@ export const zh: Words = {
     'request-next': { title: '现在请把此文件发给下一位', help: '还有人需要签署。' },
     'request-done': { title: '所有人都已签名', help: '这现在是一个普通的 PDF。请给每个人发送一份副本。' },
     'no-paper': { title: '部分照片保持原样', help: '没有找到清晰的纸张边缘。把纸放在深色桌面上会更容易识别。' },
-    'camera-refused': { title: '未获准使用相机', help: '请在浏览器中允许此页面使用相机，然后重新打开。您也可以从设备中选择照片。' },
+    'camera-refused': { title: '未获准使用相机', help: '请在浏览器或手机的设置中允许 OwnPDF 使用相机，然后重新打开。您也可以从设备中选择照片。' },
     'camera-missing': { title: '没有找到相机', help: '请连接相机，或从设备中选择照片。' },
     'camera-busy': { title: '相机无法启动', help: '其他程序可能正在使用相机。请关闭该程序，然后重新打开相机。' },
     'step-missing': { title: '请选择第一个步骤', help: '' },
@@ -151,6 +151,7 @@ export const zh: Words = {
   },
   camera: { open: '打开相机', title: '拍摄页面', starting: '相机正在启动…', tip: '将相机举在纸张上方，让四个角都在画面中。', taken: (n) => `已拍摄 ${n} 张照片`, which: '相机', shoot: '拍照', done: '完成', close: '关闭', page: (n) => `第 ${n} 页` },
   stepOf: ({ at, of }) => `第 ${at} 步，共 ${of} 步`,
-  saved: (name) => `已保存到“下载”文件夹：${name}`, saveFailed: '无法保存文件。请检查此设备的可用空间。',
+  share: '分享', saving: '正在写入文件', saved: (name) => `已保存到“下载”文件夹：${name}`, saveFailed: '无法保存文件。请检查此设备的可用空间。',
+  unread: (names) => `另一个应用不允许 OwnPDF 读取 ${names}。请先把文件保存到此设备，再在这里选择。`,
   updateReady: '新版本已就绪。', reload: '重新加载', errorTitle: '此页面的某部分停止工作', errorHelp: '原文件没有改变。请重新加载页面后再开始。',
 };

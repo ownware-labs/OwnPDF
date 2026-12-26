@@ -75,6 +75,8 @@ Done on 2026-12-27. Found on the way: Android does not ask the shell for the fil
 **Step 2: Part of the phone.** Share, open with, print, camera.
 Done when: a PDF from another app can be opened, changed, shared and printed.
 
+Done on 2026-12-27, on the virtual phone. Found on the way: an app can give a file and still not let OwnPDF read it, so this case has its own message. Every shared file has a folder with a random name, because an app that may read one file must never find a later file at the same address. The print window gets a copy without the password, and the app deletes this copy when the window closes. Not tested: a real printer.
+
 **Step 3: Every tool.** The browser tests drive the app on the virtual phone, with the same sample files (200+ pages, scanned, encrypted, damaged, Chinese). Then the limits of memory are measured on a real phone.
 Done when: every tool in the app passes, and FEATURES.md names the limits.
 

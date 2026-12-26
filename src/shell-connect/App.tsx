@@ -101,6 +101,12 @@ export function App() {
       else if (step === 'to-pages') work.send({ type: 'back-to-edit' });
       else if (step === 'home') open(null);
     },
+    // A file from another app starts on the home page, which shows what can be done with it.
+    take: (files) => {
+      work.send({ type: 'clear' });
+      open(null);
+      addFiles(files);
+    },
   });
   const search = (text: string) => {
     if (id) open(null);
@@ -126,7 +132,7 @@ export function App() {
       <TopBar t={t} lang={lang} theme={theme} query={query} offline={offline} onQuery={search} onLang={(next) => change({ lang: next })} onTheme={(next) => change({ theme: next })} onHome={() => open(null)} />
       {update && <div className="wrap no-print"><p className="note update" role="status">{t.updateReady} <button type="button" className="plain" onClick={update}>{t.reload}</button></p></div>}
       <Suspense fallback={<main className="wrap"><p role="status">{t.opening}</p></main>}>{page}</Suspense>
-      {saveNote && <p className="note saved" role="status">{saveNote.name === null ? t.saveFailed : t.saved(saveNote.name)}</p>}
+      {saveNote && <p className="note saved" role="status">{saveNote.kind === 'saved' ? t.saved(saveNote.name) : saveNote.kind === 'busy' ? t.saving : saveNote.kind === 'unread' ? t.unread(saveNote.names.join(', ')) : t.saveFailed}</p>}
       <input ref={chooser} type="file" hidden multiple={tool?.logic.manifest.maxFiles !== 1} aria-label={t.chooseFiles}
         accept={[...(tool?.logic.manifest.accepts ?? kindsTaken(TOOLS)).map((kind) => ENDINGS[kind]), ...(tool?.logic.manifest.maxFiles === 1 ? [] : ['.zip'])].join(',')}
         onChange={(event) => { addFiles([...(event.target.files ?? [])]); event.target.value = ''; }} />

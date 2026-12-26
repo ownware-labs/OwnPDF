@@ -17,9 +17,9 @@ const ABOUT_PEOPLE = new Set<ProblemCode>(['request-ready', 'request-next']);
 const aboutFile = (t: Words, { code, detail, pages, count }: Note): string =>
   [`${ABOUT_PEOPLE.has(code) ? t.nextPeople : t.forFile}: ${detail}`, count && t.countPages(count), pages && `${t.pages}: ${formatPages(pages)}`].filter(Boolean).join(t.comma);
 
-export function ResultPanel({ t, lang, result, next, zip, onDownload, onDownloadAll, onNext, onBack, onAgain }: {
+export function ResultPanel({ t, lang, result, next, zip, onDownload, onDownloadAll, onShare, onNext, onBack, onAgain }: {
   t: Words; lang: Lang; result: Result; next: ToolDef[]; zip: ReactNode;
-  onDownload: (file: ResultFile) => void; onDownloadAll: () => void; onNext: (id: string) => void; onBack: () => void; onAgain: () => void;
+  onDownload: (file: ResultFile) => void; onDownloadAll: () => void; onShare: (() => void) | null; onNext: (id: string) => void; onBack: () => void; onAgain: () => void;
 }) {
   const { files, notes } = result;
   const only = files.length === 1 ? files[0]! : null;
@@ -47,7 +47,10 @@ export function ResultPanel({ t, lang, result, next, zip, onDownload, onDownload
       {notes.map((note) => (
         <p key={`${note.code} ${note.detail}`} className="note"><strong>{t.problem[note.code].title}.</strong> {t.problem[note.code].help} {note.detail && <span>{aboutFile(t, note)}</span>}</p>
       ))}
-      <div className="side-go">{zip ?? <button type="button" className="go" onClick={() => (only ? onDownload(only) : onDownloadAll())}>{only ? t.download : t.downloadAll}</button>}</div>
+      <div className={onShare ? 'side-go with-share' : 'side-go'}>
+        {zip ?? <button type="button" className="go" onClick={() => (only ? onDownload(only) : onDownloadAll())}>{only ? t.download : t.downloadAll}</button>}
+        {!zip && onShare && <button type="button" className="plain" onClick={onShare}>{t.share}</button>}
+      </div>
       {next.length > 0 && <div className="next"><h3>{t.continueWith}</h3><ul>{next.map((tool) => <ToolButton key={tool.logic.manifest.id} tool={tool} lang={lang} onOpen={onNext} />)}</ul></div>}
       <button type="button" className="plain again" onClick={onBack}>{t.changeSettings}</button>
       <button type="button" className="plain again" onClick={onAgain}>{t.startAgain}</button>

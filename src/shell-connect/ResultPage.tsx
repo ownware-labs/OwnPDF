@@ -5,7 +5,8 @@ import type { Result, ResultFile } from '../core/session.ts';
 import { nextTools, type Lang } from '../core/tool.ts';
 import type { FileFacts } from '../core/types.ts';
 import { startJob, type RunningJob } from '../engines/jobClient.ts';
-import { saveFile } from '../engines/saveFile.ts';
+import { shell } from '../engines/device.ts';
+import { saveFile, shareFiles } from '../engines/saveFile.ts';
 import { view } from '../engines/viewClient.ts';
 import type { Words } from '../i18n/words.ts';
 import { Mat, Paper } from '../shell/Mat.tsx';
@@ -53,6 +54,8 @@ export function ResultPage({ t, lang, tool, work, result, phone, onNext, onAgain
       .finally(() => setZip(null));
   };
 
+  const share = () => void shareFiles(files.flatMap((file) => work.output(file.id) ?? []));
+
   const one = previews.length === 1;
   const scale = matScale(previews.map((entry) => entry.facts.pages[0]!), one && !phone ? 55 : 30, phone ? 200 : one ? 330 : 190);
   const kind = kindOfOwn(files[0]?.name ?? '');
@@ -70,7 +73,7 @@ export function ResultPage({ t, lang, tool, work, result, phone, onNext, onAgain
         </Mat>
         <ResultPanel t={t} lang={lang} result={result} next={nextTools(TOOLS, tool.logic.manifest.id, kind, files.length, 5)}
           zip={zip && <ProgressBar t={t} done={zip.done} total={zip.total} label={t.preparingZip} onCancel={() => zipJob.current?.cancel()} />}
-          onDownload={save} onDownloadAll={saveAll} onNext={onNext} onBack={() => work.send({ type: 'back-to-edit' })} onAgain={onAgain} />
+          onDownload={save} onDownloadAll={saveAll} onShare={shell && share} onNext={onNext} onBack={() => work.send({ type: 'back-to-edit' })} onAgain={onAgain} />
       </div>
     </main>
   );

@@ -24,7 +24,7 @@ const NO_MARKS: ReadonlyMap<string, Mark[]> = new Map();
 export function StartMat({ t, title, over, onChoose, onCamera = null }: { t: Words; title: string; over: boolean; onChoose: () => void; onCamera?: (() => void) | null }) {
   return (
     <Mat scale={matScale([], 30, 200)} over={over} className="start">
-      <div className="start-copy"><p className="lead">{title}</p>{onCamera && <button type="button" className="go" onClick={onCamera}>{t.camera.open}</button>}<button type="button" className={onCamera ? 'plain' : 'go'} onClick={onChoose}>{t.chooseFiles}</button><p>{t.dropHere}</p></div>
+      <div className="start-copy"><p className="lead">{title}</p>{onCamera && <button type="button" className="go" onClick={onCamera}>{t.camera.open}</button>}<button type="button" className={onCamera ? 'plain' : 'go'} onClick={onChoose}>{t.chooseFiles}</button><p className="for-mouse">{t.dropHere}</p></div>
     </Mat>
   );
 }

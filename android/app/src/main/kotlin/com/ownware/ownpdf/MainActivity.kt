@@ -14,6 +14,7 @@ import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.WindowInsets
 import android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
 import android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+import android.webkit.PermissionRequest
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.ServiceWorkerClient
 import android.webkit.ServiceWorkerController
@@ -26,14 +27,21 @@ import android.widget.FrameLayout
 import android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT
 
 private const val PICK = 1
+private const val CAMERA = 2
 
 /** UI connector. One window with the web app in it. */
 class MainActivity : Activity() {
     private lateinit var frame: FrameLayout
     private var page: WebView? = null
-    private val downloads by lazy { Downloads(contentResolver) }
-    private val server by lazy { AppServer(assets) }
+    private val incoming by lazy { Incoming(contentResolver) }
+    private val server by lazy { AppServer(assets, incoming) }
     private val picker by lazy { FilePicker(this, PICK) }
+    private val camera by lazy { CameraDoor(this, CAMERA) }
+    private val handed by lazy { HandedFiles(this) }
+    private val others by lazy { OtherApps(this, handed) }
+    private val outbox by lazy {
+        Outbox(mapOf("save" to { _, name -> Downloads(contentResolver).begin(name) }, "share" to handed::forApp, "print" to handed::forPrinter))
+    }
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
@@ -45,6 +53,9 @@ class MainActivity : Activity() {
         ServiceWorkerController.getInstance().setServiceWorkerClient(object : ServiceWorkerClient() {
             override fun shouldInterceptRequest(request: WebResourceRequest) = server.answer(request.url.toString())
         })
+        // Android starts the app with the same file again when somebody comes back to it later. That is not a new file.
+        if (state == null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) incoming.take(intent)
+        handed.clean(System.currentTimeMillis())
         showPage()
         if (Build.VERSION.SDK_INT >= 33) onBackInvokedDispatcher.registerOnBackInvokedCallback(PRIORITY_DEFAULT, ::goBack)
         if (state == null && isOldWebView(WebView.getCurrentWebViewPackage()?.versionName)) say(R.string.old_webview)
@@ -62,10 +73,12 @@ class MainActivity : Activity() {
             displayZoomControls = false
         }
         view.setBackgroundColor(getColor(android.R.color.transparent))
-        view.addJavascriptInterface(PageDoor(downloads) { dark -> runOnUiThread { look(dark) } }, "OwnPDFShell")
+        view.addJavascriptInterface(PageDoor(outbox, incoming, WindowActs(::look, others::share, others::print)) { act -> runOnUiThread(act) }, "OwnPDFShell")
         view.webViewClient = Client()
         view.webChromeClient = object : WebChromeClient() {
             override fun onShowFileChooser(view: WebView, answer: ValueCallback<Array<Uri>>, wish: FileChooserParams) = picker.open(answer, wish)
+            override fun onPermissionRequest(wish: PermissionRequest) = camera.ask(wish)
+            override fun onPermissionRequestCanceled(wish: PermissionRequest) = camera.forget(wish)
         }
         frame.addView(view, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         page = view
@@ -91,7 +104,7 @@ class MainActivity : Activity() {
         override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
             frame.removeView(view)
             view.destroy()
-            downloads.dropAll()
+            outbox.dropAll()
             showPage()
             say(R.string.started_again)
             return true
@@ -131,12 +144,21 @@ class MainActivity : Activity() {
         if (request == PICK) picker.done(result, data)
     }
 
+    override fun onRequestPermissionsResult(request: Int, names: Array<String>, results: IntArray) {
+        if (request == CAMERA) camera.done()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (incoming.take(intent)) page?.evaluateJavascript("window.ownpdfArrived && window.ownpdfArrived()", null)
+    }
+
     private fun say(text: Int) {
         AlertDialog.Builder(this).setMessage(text).setPositiveButton(R.string.ok, null).show()
     }
 
     override fun onDestroy() {
-        downloads.dropAll()
+        outbox.dropAll()
         page?.destroy()
         page = null
         super.onDestroy()

@@ -55,7 +55,7 @@ cd android
 ./gradlew testDebugUnitTest assembleDebug    # the APK, in app/build/outputs/apk/debug/
 ```
 
-- `AppFiles.kt` is Logic, `MainActivity.kt` is a UI connector, and the other files are Connectors.
+- `AppFiles.kt` and `FileNames.kt` are Logic, `MainActivity.kt` is a UI connector, and the other files are Connectors.
 - `src/engines/device.ts` is the only door between the page and the shell. In a browser it is closed, and nothing else changes.
 - `tests/e2e/android.spec.ts` checks the page's side in every browser, with a stand-in for the shell.
 - The test app has its own name, so it can stand beside the real one on a phone.

@@ -5,7 +5,7 @@ import type { Category } from '../core/tool.ts';
 export interface Words {
   langName: string;
   find: string; offline: string; language: string; useLight: string; useDark: string; home: string;
-  headline: string; intro: string; chooseFiles: string; dropHere: string; noTool: string;
+  headline: string; introDrop: string; intro: string; chooseFiles: string; dropHere: string; noTool: string;
   legendPage: string; legendResult: string; legendAction: string;
   toolsForFile: string; otherFile: string; opening: string;
   files: string; pages: string; addFiles: string; replaceFile: string; sort: string; view: string;
@@ -31,6 +31,6 @@ export interface Words {
   camera: { open: string; title: string; starting: string; tip: string; taken: (n: number) => string; which: string; shoot: string; done: string; close: string; page: (n: number) => string };
   /** Says where a workflow is. */
   stepOf: (step: StepPlace) => string;
-  saved: (name: string) => string; saveFailed: string;
+  share: string; saving: string; saved: (name: string) => string; saveFailed: string; unread: (names: string) => string;
   updateReady: string; reload: string; errorTitle: string; errorHelp: string;
 }

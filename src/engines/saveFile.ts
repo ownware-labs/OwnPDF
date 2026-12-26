@@ -1,47 +1,27 @@
-import { shell, type Shell } from './device.ts';
+import { shell } from './device.ts';
+import { giveToShell } from './shellFiles.ts';
 
-/** Null as "name": the file could not be saved. */
-export interface SaveNote { name: string | null }
+/** What the Android app does with the last file. A browser shows its own downloads, so there it stays null. */
+export type SaveNote = { kind: 'busy' } | { kind: 'saved'; name: string } | { kind: 'failed' } | { kind: 'unread'; names: string[] };
 
-const PIECE = 768 * 1024;
 let note: SaveNote | null = null;
 const watchers = new Set<() => void>();
 const tell = (next: SaveNote | null): void => {
   note = next;
   for (const watcher of watchers) watcher();
 };
-/** What the Android app did with the last file. A browser shows its own downloads, so there it stays null. */
 export const saveNote = {
   get: (): SaveNote | null => note,
   subscribe: (watcher: () => void): (() => void) => { watchers.add(watcher); return () => { watchers.delete(watcher); }; },
   clear: (): void => tell(null),
+  unread: (names: string[]): void => tell({ kind: 'unread', names }),
 };
-
-const base64 = (part: Blob): Promise<string> => new Promise((done, stop) => {
-  const reader = new FileReader();
-  reader.onload = () => done((reader.result as string).split(',')[1] ?? '');
-  reader.onerror = () => stop(reader.error ?? new Error('unreadable'));
-  reader.readAsDataURL(part);
-});
-
-/** Piece by piece, so a large file is never in the memory twice. */
-async function giveToShell(to: Shell, name: string, blob: Blob): Promise<string | null> {
-  const id = to.begin(name);
-  if (!id) return null;
-  try {
-    for (let at = 0; at < blob.size; at += PIECE) if (!to.write(id, await base64(blob.slice(at, at + PIECE)))) throw new Error('not written');
-    return to.finish(id) || null;
-  } catch {
-    to.drop(id);
-    return null;
-  }
-}
 
 /** Hands a finished file to the browser's own download, or to the Android app. */
 export function saveFile(name: string, blob: Blob): void {
   if (shell) {
-    tell(null);
-    void giveToShell(shell, name, blob).then((saved) => tell({ name: saved }));
+    tell({ kind: 'busy' });
+    void giveToShell(shell, 'save', name, blob).then((saved) => tell(saved ? { kind: 'saved', name: saved.name } : { kind: 'failed' }));
     return;
   }
   const url = URL.createObjectURL(blob);
@@ -52,4 +32,26 @@ export function saveFile(name: string, blob: Blob): void {
   link.click();
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+
+/** Opens the list of apps that can take the files. Only the Android app has it. */
+export async function shareFiles(files: { name: string; blob: Blob }[]): Promise<void> {
+  if (!shell) return;
+  tell({ kind: 'busy' });
+  const ids: string[] = [];
+  for (const { name, blob } of files) {
+    const given = await giveToShell(shell, 'share', name, blob);
+    if (!given) return tell({ kind: 'failed' });
+    ids.push(given.id);
+  }
+  tell(null);
+  shell.share(JSON.stringify(ids));
+}
+
+/** Opens Android's print window with the PDF itself. */
+export async function printFile(name: string, blob: Blob): Promise<void> {
+  if (!shell) return;
+  const given = await giveToShell(shell, 'print', name, blob);
+  if (given) shell.print(given.id);
+  else tell({ kind: 'failed' });
 }

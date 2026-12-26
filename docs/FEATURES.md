@@ -284,6 +284,7 @@ Phase 1 was tested on 2026-12-23, Phases 2 and 3 on 2026-12-24, and Phases 4 and
 
 87. The app has no permission for the internet, so Android itself stops every connection. The page, all tools, the fonts and the OCR data are in the APK.
 88. Word, Excel, PowerPoint and web pages to PDF and "Any file to PDF" are not in the app: they need LibreOffice, and Android's WebView has no shared memory for it. PDF to Word, Excel and PowerPoint are there.
-89. Files are saved in the Downloads folder of the phone. The app sees only the files that a person picks.
-90. When Android updates its WebView, it stops every app that shows a page, also this one. An unfinished job is then lost. The original files are unchanged.
-91. Tested on a virtual phone with Android 16 and WebView 133 and 159: merge, split, OCR and saving. The other tools, printing, sharing, the camera and a real phone were not tested yet.
+89. Files are saved in the Downloads folder of the phone. The app sees only the files that a person picks or sends to it with "Open with" or "Share". Such a file takes the place of the open work.
+90. A shared file stays in the cache of the app, because the other app can need it for a while. The app deletes it at its first start after one day. A PDF with a password goes to the print window of Android as a copy without it. The app deletes this copy when the window closes.
+91. When Android updates its WebView, it stops every app that shows a page, also this one. Android can also stop the app when it is in the background for a long time. An unfinished job is then lost. The original files are unchanged.
+92. Tested on a virtual phone with Android 16 and WebView 133 and 159: merge, split, rotate, OCR, saving, sharing, the preview of the print window and the camera. The other tools, a real printer and a real phone were not tested yet.

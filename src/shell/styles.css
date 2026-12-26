@@ -176,6 +176,9 @@ progress{width:100%;height:12px;accent-color:var(--link)}
 .side .note{margin:16px 0 0;font-size:15px}.note span{display:block;overflow-wrap:anywhere}
 .update{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:4px}
 .side .go{width:100%;margin-top:22px}
+.with-share .plain{width:100%;margin-top:10px}
+/* Nobody drops files with a finger. */
+@media (hover:none) and (pointer:coarse){.for-mouse{display:none}}
 .blocked{margin-top:22px;color:var(--ink-2);font-weight:600;overflow-wrap:anywhere}
 .blocked.bad{color:var(--stop)}
 .blocked+.go{margin-top:10px}
@@ -280,6 +283,7 @@ progress{width:100%;height:12px;accent-color:var(--link)}
   .steps{gap:26px 14px}.steps li{width:calc(50% - 7px)}.steps li+li::before{left:-14px;width:14px}.next-step .group{grid-template-columns:minmax(0,1fr)}.next-step .group h3{padding:4px 0 6px}.work .steps-mat{padding:44px 12px 22px}
   .side-go{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--surface);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
   .side-go .go,.working,.blocked{margin-top:0}.blocked+.go{margin-top:6px}
+  .with-share{display:flex;gap:10px}.with-share .plain{width:auto;margin:0;padding:0 22px}
   body:has(.side-go){padding-bottom:128px}
   .page-bar{top:4px;padding:5px 8px}.page-bar button{min-height:44px}.page-bar .square{width:44px}.page-bar .with-text{width:44px;padding:0;justify-content:center}.with-text span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.group-acts{gap:0}
   .reader{height:calc(100dvh - 330px)}

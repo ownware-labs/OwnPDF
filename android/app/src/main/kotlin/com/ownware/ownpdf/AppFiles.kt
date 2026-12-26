@@ -22,6 +22,10 @@ fun appFile(address: String): AppFile? {
     return AppFile(path.removeSuffix(".gz"), TYPES[path.substringAfterLast('.', "").lowercase()] ?: "application/octet-stream")
 }
 
+/** The page reads a file from another app at this address. The answer is its number, or null for every other address. */
+fun arrivedId(address: String): String? =
+    address.removePrefix("${HOME}incoming/").takeIf { it != address && it.isNotEmpty() && it.all { c -> c in '0'..'9' } }
+
 /** A link that a person can open in the browser of the phone. */
 fun isWebLink(address: String): Boolean = address.startsWith("https://") || address.startsWith("http://")
 
