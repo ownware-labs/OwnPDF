@@ -8,7 +8,7 @@ const browsers = { chromium: devices['Desktop Chrome'], firefox: devices['Deskto
 const camera = {
   chromium: { permissions: ['camera'], launchOptions: { args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] } },
   firefox: { launchOptions: { firefoxUserPrefs: { 'media.navigator.streams.fake': true, 'media.navigator.permission.disabled': true } } },
-  webkit: {},
+  webkit: { permissions: ['camera'] },
 };
 
 /** Tests use the built app, as a user gets it. Run "npm run build" first. */

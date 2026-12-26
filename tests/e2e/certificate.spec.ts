@@ -4,7 +4,7 @@ import { KEY_PASSWORD } from '../fixtures/certificates.ts';
 import { OWNER_PASSWORD, USER_PASSWORD } from '../fixtures/make.ts';
 import { qpdf } from '../qpdf.ts';
 import { certificateIn, signaturesOf } from '../signatures.ts';
-import { expect, pdf, test, type App } from './app.ts';
+import { expect, nameOf, pdf, test, type App } from './app.ts';
 
 const RUN = 'Sign the file';
 const HERE = 'Place it on this page';
@@ -147,7 +147,7 @@ test('a person makes a certificate, signs with it, and opens it again later', as
   const waiting = app.page.waitForEvent('download');
   await dialog.getByRole('button', { name: 'Make and save' }).click();
   const download = await waiting;
-  expect(download.suggestedFilename()).toBe('李 Aminah.p12');
+  expect(nameOf(download)).toBe('李 Aminah.p12');
   const own = readFileSync(await download.path());
   await expect(app.page.getByText('Made by its owner.')).toBeVisible();
   await app.button(HERE).click();

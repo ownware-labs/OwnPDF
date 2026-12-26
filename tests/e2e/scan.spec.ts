@@ -59,7 +59,9 @@ test('a photo without a clear edge stays whole, and the user is told', async ({ 
   expect(corner![0], 'the table is still there').toBeLessThan(120);
 });
 
-test('takes pages with the camera', async ({ app }) => {
+test('takes pages with the camera', async ({ app, browserName }) => {
+  const cameras = await app.page.evaluate(async () => (await navigator.mediaDevices.enumerateDevices()).filter(({ kind }) => kind === 'videoinput').length);
+  test.skip(browserName === 'webkit' && !cameras, 'This WebKit build has no camera');
   await app.open('scan');
   await app.button('Open the camera').click();
   await expect(app.button('Take photo')).toBeEnabled();

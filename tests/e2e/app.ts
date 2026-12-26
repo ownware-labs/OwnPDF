@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
-import { expect, test as base, type Page } from '@playwright/test';
+import { expect, test as base, type Download, type Page } from '@playwright/test';
 import { unzipSync } from 'fflate';
 import { KEY_PASSWORD } from '../fixtures/certificates.ts';
 import { CERTIFICATES, FILES, IMAGES } from '../fixtures/make.ts';
@@ -11,6 +11,12 @@ export const image = (name: string) => join(IMAGES, name);
 
 /** PDFium writes this when its start takes more than ten seconds, on a busy computer. A start that never ends still fails the test, at its time limit. */
 const SLOW_START = /^(still waiting on run dependencies:|dependency: wasm-instantiate|\(end of list\))$/;
+
+/** The file name of a download. WebKit for Linux writes "_" for each space in it. The other browsers show the name that the app gave. */
+export function nameOf(download: Download): string {
+  const changed = process.platform === 'linux' && download.page().context().browser()?.browserType().name() === 'webkit';
+  return changed ? download.suggestedFilename().replaceAll('_', ' ') : download.suggestedFilename();
+}
 
 /** The app as a user sees it, after its first visit, with the network off. */
 export class App {
@@ -81,7 +87,7 @@ export class App {
     const waiting = this.page.waitForEvent('download');
     await this.button(button).click();
     const download = await waiting;
-    return { name: download.suggestedFilename(), bytes: new Uint8Array(readFileSync(await download.path())) };
+    return { name: nameOf(download), bytes: new Uint8Array(readFileSync(await download.path())) };
   }
   file() {
     return this.saved('Download');
