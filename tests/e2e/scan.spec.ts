@@ -79,7 +79,8 @@ test('takes pages with the camera', async ({ app, browserName }) => {
 
 test('says what to do when there is no camera', async ({ app }) => {
   await app.open('scan');
-  await app.page.evaluate(() => { navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('no', 'NotAllowedError')); });
+  // On the prototype, because WebKit can forget a change on "navigator.mediaDevices" itself when it cleans up its memory.
+  await app.page.evaluate(() => { MediaDevices.prototype.getUserMedia = () => Promise.reject(new DOMException('no', 'NotAllowedError')); });
   await app.button('Open the camera').click();
   await expect(app.page.getByText('The camera is not allowed')).toBeVisible();
   await app.button('Close').click();
