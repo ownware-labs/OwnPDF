@@ -49,6 +49,8 @@ export interface Manifest {
   drops?: boolean;
   /** Opens one large page to work on, instead of the mat with all pages. */
   editor?: Editor;
+  /** The options of an editor belong to one file. The next file takes over only these. */
+  keeps?: string[];
   /** False only for the reader. */
   writesFile: boolean;
   /** The user can name the new file when there is only one. */

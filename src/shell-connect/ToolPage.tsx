@@ -92,7 +92,7 @@ export function ToolPage({ t, lang, tool, work, phone, over, onChoose }: { t: Wo
           <div className="desk">
             {pages && items.length > 0 && (manifest.pageMode === 'arrange' || manifest.pageMode === 'pick') && <PageBar t={t} picked={counts.picked} arrange={manifest.pageMode === 'arrange'} onAct={act} />}
             {manifest.editor && docs.length >= (manifest.minFiles ?? 1) ? (
-              <div inert={session.job !== null}><Suspense fallback={<p role="status">{t.opening}</p>}><EditorView editor={manifest.editor} lang={lang} docs={docs} options={options} set={set} send={send} pickPicture={pickPicture} signer={work.signer} /></Suspense></div>
+              <div inert={session.job !== null}><Suspense fallback={<p role="status">{t.opening}</p>}><EditorView editor={manifest.editor} lang={lang} docs={docs} options={options} set={set} send={send} pickPicture={pickPicture} /></Suspense></div>
             ) : <View t={t} manifest={manifest} work={work} docs={docs} marks={marks} drawn={drawn} phone={phone} over={over} />}
           </div>
           <SidePanel t={t} action={w.action(counts)} disabled={!plan || pickProblem !== null} job={session.job} isError={session.failure !== null || Boolean(shown && !isHint(shown.code))}

@@ -19,7 +19,7 @@ import { Stage, follow, pointOn } from './Stage.tsx';
 const UNKNOWN: SignFacts = { fields: [], signed: 0, onlyFields: false, stop: null };
 
 /** The place of the signature on the page, with its real look. */
-export function SealEditor({ lang, doc, options, set, pickPicture, signer }: EditorProps<SealOptions>) {
+export function SealEditor({ lang, doc, options, set, pickPicture }: EditorProps<SealOptions>) {
   const t = EDITOR_WORDS[lang];
   const { facts, field, shown, signature } = options;
   const page = pageToSign(options, doc.pages.length);
@@ -30,7 +30,7 @@ export function SealEditor({ lang, doc, options, set, pickPicture, signer }: Edi
   const [placed, setPlaced] = useState(0);
   const frame = useRef<HTMLDivElement>(null);
   const [now] = useState(() => readableTime(localTime()));
-  const found = useEffectEvent((next: SignFacts) => set({ ...withFacts(next, options), certificate: options.certificate ?? signer() }));
+  const found = useEffectEvent((next: SignFacts) => set(withFacts(next, options)));
   useEffect(() => {
     let live = true;
     void view.signatures(doc.id, doc.guard !== 'none').catch(() => UNKNOWN).then((next) => { if (live) found(next); });

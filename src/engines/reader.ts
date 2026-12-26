@@ -25,12 +25,18 @@ export class Reader {
   private readonly task: pdfjs.PDFDocumentLoadingTask;
   private readonly worker = new PdfWorker();
   private query = '';
+  private closed = false;
   readonly ready: Promise<pdfjs.PDFDocumentProxy>;
 
   constructor(box: HTMLDivElement, data: ArrayBuffer, password: string, events: ReaderEvents) {
     this.viewer = new PDFViewer({ container: box, eventBus: this.bus, linkService: this.links, findController: this.finder, annotationEditorMode: -1, annotationMode: 1 });
     this.links.setViewer(this.viewer);
-    this.bus.on('pagesinit', () => { this.viewer.currentScaleValue = 'auto'; events.page(1, this.viewer.pagesCount); });
+    this.bus.on('pagesinit', () => {
+      // The box is gone then, and the viewer cannot scroll in it.
+      if (this.closed) return;
+      this.viewer.currentScaleValue = 'auto';
+      events.page(1, this.viewer.pagesCount);
+    });
     this.bus.on('pagechanging', (event: { pageNumber: number }) => events.page(event.pageNumber, this.viewer.pagesCount));
     this.bus.on('scalechanging', (event: { scale: number }) => events.zoom(event.scale));
     const found = (event: { matchesCount: { current: number; total: number } }) => events.matches(event.matchesCount.current, event.matchesCount.total);
@@ -41,6 +47,7 @@ export class Reader {
       cMapUrl: `${files}cmaps/`, cMapPacked: true, standardFontDataUrl: `${files}standard_fonts/`, wasmUrl: `${files}wasm/`, iccUrl: `${files}iccs/`,
     });
     this.ready = this.task.promise.then((pdf) => {
+      if (this.closed) return pdf;
       this.viewer.setDocument(pdf);
       this.links.setDocument(pdf, null);
       return pdf;
@@ -85,6 +92,7 @@ export class Reader {
 
   /** The viewer asks for all pages at once and reports each one that a closed file cannot give. So it may finish this first. */
   close(): void {
+    this.closed = true;
     const loading: Promise<unknown> = this.viewer.pagesPromise ?? Promise.resolve();
     const limit = new Promise((done) => { setTimeout(done, CLOSE_LIMIT); });
     void Promise.race([loading, limit]).catch(() => {}).then(() => this.task.destroy()).finally(() => this.worker.terminate());

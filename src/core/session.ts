@@ -48,8 +48,12 @@ export interface ToolRules {
   writesFile: boolean; mends: boolean; accepts: FileKind[]; maxFiles: number | null;
   /** The options describe one file, such as marks on its pages. Another file starts with these. Null: the options are settings and stay. */
   fresh: object | null;
+  /** The names of those options that the next file takes over all the same. */
+  kept: string[];
 }
-export const OPEN_RULES: ToolRules = { writesFile: false, mends: false, accepts: FILE_KINDS, maxFiles: null, fresh: null };
+export const OPEN_RULES: ToolRules = { writesFile: false, mends: false, accepts: FILE_KINDS, maxFiles: null, fresh: null, kept: [] };
+/** The options that another file starts with. */
+const nextOptions = ({ options, rules: { fresh, kept } }: Session): object => (fresh ? { ...fresh, ...Object.fromEntries(Object.entries(options).filter(([name]) => kept.includes(name))) } : options);
 
 export type Action =
   | { type: 'add'; files: { id: string; name: string; size: number }[] }
@@ -184,11 +188,11 @@ function change(session: Session, action: Action): Session {
   const setItems = (items: PageItem[]): Session => ({ ...session, items, pickText: null });
   switch (action.type) {
     case 'add': {
-      const { fresh, maxFiles } = session.rules;
+      const { maxFiles } = session.rules;
       const added = taken(action.files.map(opening), session.rules);
       if (!added.length) return session;
       const notice = added.length < action.files.length ? 'too-many-files' : null;
-      if (maxFiles === 1) return { ...session, options: fresh ?? session.options, files: added, items: [], outName: null, pickText: null, anchor: null, notice };
+      if (maxFiles === 1) return { ...session, options: nextOptions(session), files: added, items: [], outName: null, pickText: null, anchor: null, notice };
       // A tool with a limit lets the first files on the mat go, so that the newest ones have a place.
       const order = [...session.files.filter((file) => file.status !== 'ready').map((file) => file.id), ...fileOrder(session.items)];
       const kept = maxFiles === null ? session.files : order.slice(Math.max(0, order.length + added.length - maxFiles)).map((id) => session.files.find((file) => file.id === id)!);
@@ -250,7 +254,7 @@ function change(session: Session, action: Action): Session {
     case 'job-stopped': return { ...session, job: null };
     case 'job-done': return { ...session, job: null, failure: null, result: action.result };
     case 'back-to-edit': return { ...session, result: null };
-    case 'clear': return { ...emptySession, tool: session.tool, rules: session.rules, options: session.rules.fresh ?? session.options, view: session.view };
+    case 'clear': return { ...emptySession, tool: session.tool, rules: session.rules, options: nextOptions(session), view: session.view };
   }
 }
 

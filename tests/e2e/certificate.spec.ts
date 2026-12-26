@@ -173,6 +173,24 @@ test('a person makes a certificate, signs with it, and opens it again later', as
   await expect(app.page.getByRole('group', { name: 'Certificate' }).getByText('李 Aminah')).toBeVisible();
 });
 
+test('the next file has the certificate at once', async ({ app }) => {
+  const { page } = app;
+  await app.open('sign-certificate', pdf('one'));
+  await chosen(app, 'rsa', 'Aminah Yusof');
+  // A button that changes its name also moves, and then a click goes to the wrong place.
+  await page.evaluate(() => {
+    const seen: string[] = [];
+    Object.assign(window, { seen });
+    new MutationObserver(() => {
+      for (const { textContent } of document.querySelectorAll('button')) if (/^Choose (a certificate|another one)$/.test(textContent) && seen.at(-1) !== textContent) seen.push(textContent);
+    }).observe(document.body, { childList: true, subtree: true, characterData: true });
+  });
+  await page.locator('input[type=file]').first().setInputFiles(pdf('long'));
+  await expect(page.getByText('1 file, 240 pages')).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Certificate' }).getByText('Aminah Yusof', { exact: true })).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { seen: string[] }).seen)).toEqual(['Choose another one']);
+});
+
 test('a certificate file that cannot sign gets a clear message', async ({ app }) => {
   await app.open('sign-certificate', pdf('one'));
   const alert = app.page.getByRole('dialog').getByRole('alert');

@@ -170,6 +170,28 @@ const PHASE_4 = ['redact', 'edit-text', 'sign-certificate'];
 const PHASE_5 = ['workflow', 'request-signatures', 'sign-request'];
 const PHASE_3 = ['ocr', 'repair', 'scan', 'compare', 'word-to-pdf', 'any-to-pdf', 'pdf-to-word', 'pdf-to-excel', 'pdf-to-powerpoint', 'pdf-to-text', 'pdf-to-markdown', 'pdf-to-pdfa'];
 
+test('the reader can be closed at any moment while a file opens', async ({ app }) => {
+  const { page } = app;
+  // A slow engine makes each moment long enough. An error in the console stops this test.
+  await page.addInitScript(() => {
+    const listen = Worker.prototype.addEventListener;
+    Worker.prototype.addEventListener = function (this: Worker, type: string, then: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions) {
+      const late = (event: Event) => { setTimeout(() => { if (typeof then === 'function') then.call(this, event); else then.handleEvent(event); }, 40); };
+      listen.call(this, type, type === 'message' ? late : then, options);
+    };
+  });
+  await page.reload();
+  await app.open('read', pdf('mixed'));
+  await expect(page.locator('.pdfViewer .page').first()).toBeVisible();
+  for (let wait = 0; wait <= 600; wait += 30) {
+    await app.open('merge');
+    await app.open('read');
+    await page.waitForTimeout(wait);
+  }
+  await app.open('merge');
+  await page.waitForTimeout(500);
+});
+
 test('phone: no sideways scrolling, in every language', async ({ app }) => {
   const { page } = app;
   test.setTimeout(90_000);

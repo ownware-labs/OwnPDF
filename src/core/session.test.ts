@@ -49,6 +49,9 @@ describe('work that belongs to one file', () => {
     expect(session.options).toEqual({ marks: 3 });
     expect(run(session, add(['b'])).options).toEqual(fresh);
     expect(run(session, { type: 'clear' }).options).toEqual(fresh);
+    const keeping = run(open(['a', 1]), use({ maxFiles: 1, fresh: { marks: 0, pen: 'thin' }, kept: ['pen'] }), { type: 'options', patch: { marks: 3, pen: 'thick' } });
+    expect(run(keeping, add(['b'])).options).toEqual({ marks: 0, pen: 'thick' });
+    expect(run(keeping, { type: 'clear' }).options).toEqual({ marks: 0, pen: 'thick' });
   });
   it('stays when a tool keeps its options for all files', () => {
     const kept = run(open(['a', 1]), use({ maxFiles: 1 }), { type: 'options', patch: { marks: 3 } }, add(['b']));

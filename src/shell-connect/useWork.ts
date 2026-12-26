@@ -76,7 +76,7 @@ export function useWork() {
     signing.current = null;
     visit.current++;
     const manifest = tool?.logic.manifest;
-    rules.current = manifest ? { writesFile: manifest.writesFile, mends: manifest.mends ?? false, accepts: manifest.accepts, maxFiles: manifest.maxFiles, fresh: manifest.editor ? tool.logic.defaults : null } : OPEN_RULES;
+    rules.current = manifest ? { writesFile: manifest.writesFile, mends: manifest.mends ?? false, accepts: manifest.accepts, maxFiles: manifest.maxFiles, fresh: manifest.editor ? tool.logic.defaults : null, kept: manifest.keeps ?? [] } : OPEN_RULES;
     send({ type: 'use-tool', tool: manifest?.id ?? null, options: tool?.logic.defaults ?? {}, view: manifest?.views[0] ?? 'files', rules: rules.current });
   }, []);
 
