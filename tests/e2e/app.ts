@@ -26,6 +26,8 @@ export class App {
   }
   async open(tool: string, ...files: string[]): Promise<void> {
     await this.page.goto(`./#/${tool}`);
+    // A busy page sees two fast changes of the address as one. Then the first tool would never open.
+    await this.page.evaluate(() => new Promise<void>((done) => { setTimeout(() => requestAnimationFrame(() => done())); }));
     if (files.length) await this.add(...files);
   }
   async add(...files: string[]): Promise<void> {
