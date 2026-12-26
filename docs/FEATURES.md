@@ -280,7 +280,7 @@ Phase 1 was tested on 2026-12-23, Phases 2 and 3 on 2026-12-24, and Phases 4 and
 85. The Chinese screen text uses the font of the device.
 86. The size of a file is limited by the memory of the browser. On a desktop PC, a PDF of 990 MB with 660 pages opened in 1.4 seconds and was rotated in 32 seconds. A browser also keeps each result in a part of the free storage. When that part is full, the app says that the result does not fit. Item 93 has the numbers for a phone.
 
-**Android app (in work, not released yet)**
+**Android app (from version 0.2.0)**
 
 87. The app has no permission for the internet, so Android itself stops every connection. The page, all tools, the fonts and the OCR data are in the APK.
 88. Word, Excel, PowerPoint and web pages to PDF and "Any file to PDF" are not in the app: they need LibreOffice, and Android's WebView has no shared memory for it. PDF to Word, Excel and PowerPoint are there.

@@ -85,6 +85,8 @@ Done on 2026-12-27, on the virtual phone, apart from the measurement on a real p
 **Step 4: Release.** Signed APK, checksum, install guide in README, third-party licenses, GitHub workflow.
 Done when: the APK from the release page installs on a real phone and updates an older version.
 
+Prepared on 2026-12-27. `npm run android:release -- <key file>` builds the APK, lets Android's own tool ask for the password, and refuses a key that differs from the first release. Tested on the virtual phone with a test key: 0.1.0 installs, 0.2.0 installs over it, and the language and the colors stay. Open: the key of the owner, the release page, a real phone.
+
 ## What only the owner can do
 
 - **The signing key.** Android accepts an update only when it is signed with the same key. The owner makes the key with one command, types the password, and keeps a copy in a safe place. A lost key means that no installed app can be updated.
@@ -99,9 +101,15 @@ Done when: the APK from the release page installs on a real phone and updates an
 | Google Play | A developer account. A personal account made after 13 November 2023 needs a closed test with 12 people for 14 days. |
 | F-Droid | Free, but it builds the app itself from the source. The ready-made WebAssembly files must be discussed with F-Droid first. |
 
-Google brings in **developer verification**. It started on 30 September 2026 in Brazil, Indonesia, Singapore and Thailand and comes to all countries from 2027. After that, an APK from an unknown developer needs a longer way to install, with a wait of 24 hours, or a PC with ADB. A free account covers 20 devices. An account without this limit costs 25 USD and needs proof of identity. The rules can change, so they are checked again in step 4.
+Google brings in **developer verification**. Checked again on 2026-12-27:
 
-Sources: [Android developer verification](https://developer.android.com/developer-verification/guides), [limited distribution](https://developer.android.com/developer-verification/guides/limited-distribution), [closed tests on Google Play](https://support.google.com/googleplay/android-developer/answer/14151465).
+- Since 30 September 2026 it applies to some app stores in Brazil, Indonesia, Singapore and Thailand. A direct download is not part of this phase.
+- The worldwide start is January 2027, first with seven stores. All ways to install an app follow over several months. Google gives no date for a single country.
+- After that, a phone takes an app of an unregistered developer only when its owner turns on the "advanced flow" once: developer mode, a restart, a wait of 24 hours, and a confirmation. Updates need it too. A PC with ADB works without it.
+- A free account covers 50 devices that agree one by one, so it does not fit a public download. An account without this limit costs 25 USD once and needs proof of identity. Google asks for the package name and the SHA-256 of the signing key.
+- An app that is already published can be registered later with the same key. So the first release does not need an account.
+
+Sources: [the plan for 2027](https://developer.android.com/blog/posts/android-developer-verification-2027), [questions and answers](https://developer.android.com/developer-verification/guides/faq), [open-source apps](https://developer.android.com/developer-verification/guides/open-source-app-registration), [limited distribution](https://developer.android.com/developer-verification/guides/limited-distribution), [closed tests on Google Play](https://support.google.com/googleplay/android-developer/answer/14151465).
 
 ## Risks
 

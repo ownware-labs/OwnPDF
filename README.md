@@ -32,6 +32,20 @@ The launcher only gives the app files to your own browser. On Windows it needs n
 
 You can also put the `app` folder on any static web host. It needs HTTPS there, because browsers allow offline use only over HTTPS or on `localhost`.
 
+## Use it on Android
+
+You need Android 10 or later. The app has every tool except those that turn Office files and web pages into PDF.
+
+1. Download `OwnPDF-<version>.apk` from the Releases page with your phone, and open it.
+2. Android asks once if your browser may install apps. Allow it, and open the file again.
+3. Press Install.
+
+An update installs in the same way, over the old version. The app has no permission for the internet, so it cannot look for updates by itself.
+
+From 2027, Android asks for more steps before it installs an app whose developer is not registered with Google. Google has [a guide](https://developer.android.com/developer-verification/guides/faq) for this.
+
+To check that an APK comes from us, compare the SHA-256 value on the Releases page, and the key with [release-key.sha256](android/release-key.sha256).
+
 ## Build it
 
 You need Node.js 22.18 or later.

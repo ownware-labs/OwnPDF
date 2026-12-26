@@ -80,7 +80,8 @@ export function App() {
   const onRoute = useEffectEvent(enterTool);
   useLayoutEffect(() => onRoute(id), [id]);
 
-  useEffect(() => {
+  // Before the first picture. Later, a person who wants dark colors would see a bright flash.
+  useLayoutEffect(() => {
     document.documentElement.lang = HTML_LANG[lang];
     document.documentElement.dataset.theme = theme;
     document.title = tool ? `${tool.words[lang].name} - OwnPDF` : 'OwnPDF';

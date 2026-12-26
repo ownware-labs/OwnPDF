@@ -30,6 +30,13 @@ const INSIDE: [string, string, string, string][] = [
   ['OpenLibm', 'MIT and ISC and BSD-2-Clause and FDLIBM', 'tesseract.js-core', 'openlibm.txt'],
 ];
 
+/** Libraries that only the Android app has. Gradle brings them. The first one takes its version from the plugin. */
+const kotlin = /org\.jetbrains\.kotlin\.android"\) version "([\d.]+)"/.exec(readFileSync('android/build.gradle.kts', 'utf8'))![1];
+const ANDROID: [string, string, string][] = [
+  [`Kotlin standard library ${kotlin}`, 'Apache-2.0 and BSD-3-Clause and BSL-1.0', 'kotlin.txt'],
+  ['JetBrains annotations 13.0', 'Apache-2.0', 'jetbrains-annotations.txt'],
+];
+
 /** Packages that name a license, but forgot to add its text. Look at the package again when its version changes. */
 const WITHOUT_TEXT: Record<string, string> = {
   'brotli 1.3.3': 'brotli-js.txt', 'dfa 1.2.0': 'dfa.txt',
@@ -87,6 +94,12 @@ ${INSIDE.map(([name, license, where]) => `| ${name} | ${license} | ${where} |`).
 This software is based in part on the work of the Independent JPEG Group.
 Portions of this software are copyright The FreeType Project (www.freetype.org). All rights reserved.
 
+## Libraries in the Android app
+
+| Library | License |
+|---|---|
+${ANDROID.map(([name, license]) => `| ${name} | ${license} |`).join('\n')}
+
 ## Office pack
 
 The full ZIP also has the folder \`app/office\`. It holds LibreOffice 24.8 (MPL-2.0) as a WebAssembly file, with its own libraries and fonts.
@@ -98,7 +111,7 @@ New text in a PDF uses fonts of the list above, and the new file holds the lette
 
 ## License texts
 
-${[...texts, ...INSIDE.map(([name, , , file]) => block(name, read(join('licenses', file)))), ...reader].join('\n')}`;
+${[...texts, ...INSIDE.map(([name, , , file]) => block(name, read(join('licenses', file)))), ...ANDROID.map(([name, , file]) => block(name, read(join('licenses', file)))), ...reader].join('\n')}`;
 
 const target = 'THIRD_PARTY_LICENSES.md';
 if (process.argv.includes('--check')) {

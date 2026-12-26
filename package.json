@@ -1,6 +1,6 @@
 {
   "name": "ownpdf",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Free, open-source PDF tools that run fully on your own device",
   "author": "OwnWare Labs",
@@ -14,6 +14,7 @@
     "build": "tsc --noEmit -p . && vite build",
     "preview": "vite preview",
     "android:web": "tsc --noEmit -p . && vite build --mode android",
+    "android:release": "node scripts/android-release.ts",
     "typecheck": "tsc --noEmit -p .",
     "lint": "eslint .",
     "test": "vitest run",

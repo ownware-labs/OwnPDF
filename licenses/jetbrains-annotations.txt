@@ -1,0 +1,3 @@
+JetBrains annotations
+Copyright 2000-2009 JetBrains s.r.o.
+Licensed under the Apache License, Version 2.0. Its text stands in the file LICENSE of OwnPDF.

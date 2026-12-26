@@ -148,6 +148,22 @@ test('reader: closing a long file while its pages still load leaves no errors', 
   await page.waitForTimeout(500);
 });
 
+test('dark colors are there from the first picture on', async ({ app }) => {
+  const { page } = app;
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.addInitScript(() => {
+    const watcher = new MutationObserver(() => {
+      if (!document.querySelector('main')) return;
+      watcher.disconnect();
+      Object.assign(window, { firstTheme: document.documentElement.dataset.theme ?? 'none' });
+    });
+    watcher.observe(document, { childList: true, subtree: true });
+  });
+  await page.reload();
+  await expect(page.locator('main')).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { firstTheme: string }).firstTheme)).toBe('dark');
+});
+
 test('reader: prints every page', async ({ app }) => {
   test.skip(onPhone, 'The app gives the file to the print window of Android');
   await app.needsPictures();

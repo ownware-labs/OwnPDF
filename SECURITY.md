@@ -19,6 +19,7 @@ Fixes go into the newest release only.
 - **Workflows have no passwords.** A saved workflow keeps the settings of its tools and the pictures for watermarks, never a password or a document. A workflow file or a signature request from somebody else is checked strictly before OwnPDF uses it.
 - **Deleted pages are really gone.** A test searches the new file for the text of the deleted page.
 - **The launcher answers this computer only.** It listens on `localhost` and gives out only the `app` folder.
+- **The Android app has no permission for the internet.** Android itself stops every connection. The app sees only files that you pick or send to it. A file that you share waits in the private storage of the app, which deletes it at its first start after one day. A copy for the print window is deleted when that window closes.
 
 ## What it cannot promise
 
