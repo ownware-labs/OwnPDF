@@ -9,6 +9,9 @@ export { expect };
 export const pdf = (name: string) => join(FILES, `${name}.pdf`);
 export const image = (name: string) => join(IMAGES, name);
 
+/** PDFium writes this when its start takes more than ten seconds, on a busy computer. A start that never ends still fails the test, at its time limit. */
+const SLOW_START = /^(still waiting on run dependencies:|dependency: wasm-instantiate|\(end of list\))$/;
+
 /** The app as a user sees it, after its first visit, with the network off. */
 export class App {
   readonly page: Page;
@@ -97,7 +100,7 @@ export const test = base.extend<{ app: App }>({
       if (/^https?:/.test(request.url()) && !request.url().startsWith(baseURL!)) outside.push(request.url());
     });
     page.on('pageerror', (error) => errors.push(error.message));
-    page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
+    page.on('console', (message) => { if (message.type() === 'error' && !SLOW_START.test(message.text())) errors.push(message.text()); });
     await page.goto('./');
     await expect(page.getByText('Works offline')).toBeVisible({ timeout: 20_000 });
     // In WebKit this switch also blocks the service worker. There, only offline.spec.ts tests the lost network.
