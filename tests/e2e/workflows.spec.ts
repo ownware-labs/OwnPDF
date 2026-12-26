@@ -1,8 +1,8 @@
-import { readFileSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 import { expectSound, readPdf, tags } from '../check.ts';
 import { USER_PASSWORD } from '../fixtures/make.ts';
 import { qpdf } from '../qpdf.ts';
-import { App, expect, image, nameOf, pdf, test } from './app.ts';
+import { App, expect, image, pdf, test } from './app.ts';
 
 /** Workflows: make, run, keep and pass on. */
 
@@ -175,11 +175,9 @@ test('a watermark picture is part of the workflow, also in its file', async ({ a
   await withPicture();
 
   await app.open('workflow');
-  const waiting = page.waitForEvent('download');
-  await app.button('Save as a file: Logo').click();
-  const download = await waiting;
-  expect(nameOf(download)).toBe('Logo.workflow.json');
-  const text = readFileSync(await download.path(), 'utf8');
+  const { name, bytes: made } = await app.saved(() => app.button('Save as a file: Logo').click());
+  expect(name).toBe('Logo.workflow.json');
+  const text = Buffer.from(made).toString('utf8');
   expect(JSON.parse(text).steps.map((step: { tool: string }) => step.tool)).toEqual(['watermark', 'protect']);
   await app.button('Delete: Logo').click();
   await page.reload();

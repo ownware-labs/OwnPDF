@@ -4,7 +4,7 @@ import { KEY_PASSWORD } from '../fixtures/certificates.ts';
 import { OWNER_PASSWORD, USER_PASSWORD } from '../fixtures/make.ts';
 import { qpdf } from '../qpdf.ts';
 import { certificateIn, signaturesOf } from '../signatures.ts';
-import { expect, nameOf, pdf, test, type App } from './app.ts';
+import { expect, pdf, test, type App } from './app.ts';
 
 const RUN = 'Sign the file';
 const HERE = 'Place it on this page';
@@ -93,6 +93,8 @@ test('a box can be drawn, moved and changed in size', async ({ app }) => {
   await app.open('sign-certificate', pdf('one'));
   await chosen(app, 'p384', 'Ravi Kumar');
   const { page } = app;
+  // On a small screen, the settings have moved the page away.
+  await page.evaluate(() => scrollTo(0, 0));
   const sheet = (await page.locator('.page-sheet').boundingBox())!;
   const scale = sheet.width / 595.28;
   const at = (x: number, y: number) => [sheet.x + x * scale, sheet.y + y * scale] as const;
@@ -146,11 +148,9 @@ test('a person makes a certificate, signs with it, and opens it again later', as
   await dialog.getByRole('button', { name: 'Make and save' }).click();
   await expect(dialog.getByRole('alert')).toContainText('The two passwords are different');
   await dialog.getByLabel('Repeat the password').fill('rahsia 秘密');
-  const waiting = app.page.waitForEvent('download');
-  await dialog.getByRole('button', { name: 'Make and save' }).click();
-  const download = await waiting;
-  expect(nameOf(download)).toBe('李 Aminah.p12');
-  const own = readFileSync(await download.path());
+  const { name, bytes: made } = await app.saved(() => dialog.getByRole('button', { name: 'Make and save' }).click());
+  expect(name).toBe('李 Aminah.p12');
+  const own = Buffer.from(made);
   await expect(app.page.getByText('Made by its owner.')).toBeVisible();
   await app.button(HERE).click();
   await app.run(RUN);

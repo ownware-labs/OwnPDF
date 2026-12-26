@@ -1,3 +1,5 @@
+import { stored } from './stored.ts';
+
 /** "share" and "print": the file goes to the shell first, and "share" or "print" below then uses it. */
 export type FileUse = 'save' | 'share' | 'print';
 
@@ -29,16 +31,40 @@ export function onBack(act: () => boolean): () => void {
   return () => { delete outside.ownpdfBack; };
 }
 
-/** Files that came with "Open with" or "Share", now or later. "lost" has the names of those that the other app does not let us read. */
-export function onArrived(take: (files: File[], lost: string[]) => void): () => void {
+const PIECE = 8 * 1024 * 1024;
+
+/** Reads a file in pieces, so that the memory of the page never holds all of it, and full storage shows early. */
+async function receive(answer: Response): Promise<Blob> {
+  const reader = answer.body!.getReader();
+  const pieces: Blob[] = [];
+  let parts: Uint8Array<ArrayBuffer>[] = [];
+  let size = 0;
+  for (let end = false; !end;) {
+    const { done, value } = await reader.read();
+    if (value) {
+      parts.push(value);
+      size += value.length;
+    }
+    end = done;
+    if (size < PIECE && !end) continue;
+    pieces.push(await stored(new Blob(parts)));
+    [parts, size] = [[], 0];
+  }
+  return new Blob(pieces);
+}
+
+/** Files that came with "Open with" or "Share", now or later. "lost" has the names of those that this page cannot read. */
+export function onArrived(start: () => void, take: (files: File[], lost: string[]) => void): () => void {
   const look = async (): Promise<void> => {
     const list = JSON.parse(shell?.arrived() ?? '[]') as { id: string; name: string }[];
+    if (!list.length) return;
+    start();
     const read = async (id: string, name: string): Promise<File | null> => {
       const answer = await fetch(`./incoming/${id}`);
-      return answer.ok ? new File([await answer.blob()], name) : null;
+      return answer.ok ? new File([await receive(answer)], name) : null;
     };
     const files = await Promise.all(list.map(({ id, name }) => read(id, name).catch(() => null)));
-    if (list.length) take(files.filter((file) => file !== null), list.filter((_, i) => !files[i]).map(({ name }) => name));
+    take(files.filter((file) => file !== null), list.filter((_, i) => !files[i]).map(({ name }) => name));
   };
   outside.ownpdfArrived = () => void look();
   void look();

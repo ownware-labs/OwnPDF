@@ -1,7 +1,7 @@
 import { writeFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import { annotations, colorsAt, expectSound, pageDictionaries, tags } from '../check.ts';
-import { expect, image, pdf, test, type App } from './app.ts';
+import { expect, image, pdf, test, viewOf, type App } from './app.ts';
 
 /** A window that shows the whole page, so each point of it can be pressed. */
 test.use({ viewport: { width: 1280, height: 1500 } });
@@ -185,10 +185,12 @@ test('edit: works without a mouse', async ({ app }) => {
   await page.keyboard.press('Escape');
   const mark = page.getByRole('button', { name: 'Text: Keyboard only' });
   await mark.focus();
+  // Two steps are 20 points.
+  const scale = (await page.locator('.page-sheet').boundingBox())!.width / 595.28;
   const before = (await mark.boundingBox())!.y;
   await page.keyboard.press('Shift+ArrowUp');
   await page.keyboard.press('Shift+ArrowUp');
-  expect((await mark.boundingBox())!.y).toBeLessThan(before - 15);
+  expect((await mark.boundingBox())!.y).toBeLessThan(before - 20 * scale * 0.9);
   await app.run('Save the changes');
   expect((await expectSound((await app.file()).bytes)).text[0]).toContain('Keyboard only');
 });
@@ -284,7 +286,7 @@ test.describe('in a small window', () => {
     const { page } = app;
     const inView = async () => {
       const [stage, mark] = [(await page.locator('.stage').boundingBox())!, (await page.locator('.mark').last().boundingBox())!];
-      return mark.y >= stage.y && mark.y + mark.height <= Math.min(stage.y + stage.height, page.viewportSize()!.height);
+      return mark.y >= stage.y && mark.y + mark.height <= Math.min(stage.y + stage.height, (await viewOf(page)).height);
     };
     await app.open('sign', pdf('one'));
     await tool(app, 'Signature').click();

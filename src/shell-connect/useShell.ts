@@ -14,8 +14,9 @@ export function useShell({ dark, tool, session, act, take }: {
   const back = useEffectEvent((): boolean => {
     const dialog = document.querySelector<HTMLDialogElement>('dialog[open]');
     const step = backStep({ dialog: dialog !== null, job: session.job !== null, result: session.result !== null, tool });
-    if (step === 'close-dialog') dialog!.close();
-    else act(step);
+    // The same as the Esc key: a dialog can ask for a moment, for example while it adds photos.
+    if (step !== 'close-dialog') act(step);
+    else if (dialog!.dispatchEvent(new Event('cancel', { cancelable: true }))) dialog!.close();
     return step !== 'leave';
   });
   useEffect(() => onBack(() => back()), []);
@@ -23,14 +24,15 @@ export function useShell({ dark, tool, session, act, take }: {
     // The open work stays when there is nothing to replace it with.
     if (files.length) take(files);
     if (lost.length) saveNote.unread(lost);
+    else saveNote.clear();
   });
-  useEffect(() => onArrived((files, lost) => arrive(files, lost)), []);
+  useEffect(() => onArrived(saveNote.reading, (files, lost) => arrive(files, lost)), []);
 }
 
 export function useSaveNote(): SaveNote | null {
   const note = useSyncExternalStore(saveNote.subscribe, saveNote.get);
   useEffect(() => {
-    if (!note || note.kind === 'busy') return;
+    if (!note || note.kind === 'busy' || note.kind === 'reading') return;
     const timer = setTimeout(saveNote.clear, NOTE_TIME);
     return () => clearTimeout(timer);
   }, [note]);

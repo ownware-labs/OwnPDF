@@ -1,7 +1,7 @@
 import { PDFDocument } from '@cantoo/pdf-lib';
 import { colorsAt, expectSound, rawText } from '../check.ts';
 import { SECRETS } from '../fixtures/secrets.ts';
-import { expect, pdf, test, type App } from './app.ts';
+import { expect, pdf, test, viewOf, type App } from './app.ts';
 
 const RUN = 'Remove what is marked';
 const WIDTH = 595;
@@ -12,7 +12,7 @@ async function drag(app: App, { x, y, width, height }: Place): Promise<void> {
   await app.page.evaluate(() => scrollTo(0, 0));
   const box = (await app.page.locator('.page-sheet').boundingBox())!;
   const scale = box.width / WIDTH;
-  const view = app.page.viewportSize()!;
+  const view = await viewOf(app.page);
   // The page is higher than the window. The place must be in view.
   await app.page.locator('.stage').evaluate((stage, top) => { stage.scrollTop += top; }, box.y + y * scale - view.height / 2);
   const now = (await app.page.locator('.page-sheet').boundingBox())!;

@@ -77,6 +77,29 @@ test('takes pages with the camera', async ({ app, browserName }) => {
   expect((await expectSound((await app.file()).bytes)).sizes).toHaveLength(2);
 });
 
+test('no photo is lost when somebody leaves the camera at once', async ({ app, browserName }) => {
+  const cameras = await app.page.evaluate(async () => (await navigator.mediaDevices.enumerateDevices()).filter(({ kind }) => kind === 'videoinput').length);
+  test.skip(browserName === 'webkit' && !cameras, 'This WebKit build has no camera');
+  await app.open('scan');
+  // A slow phone needs seconds to write a photo. Here it needs as long as the test wants.
+  await app.page.evaluate(() => {
+    const copy = window.createImageBitmap.bind(window) as (source: ImageBitmapSource) => Promise<ImageBitmap>;
+    const wait = new Promise<void>((done) => { Object.assign(window, { writeNow: done }); });
+    window.createImageBitmap = async (source: ImageBitmapSource) => {
+      await wait;
+      return copy(source);
+    };
+  });
+  await app.button('Open the camera').click();
+  await app.button('Take photo').click();
+  await app.button('Take photo').click();
+  await app.button('Done').click();
+  await expect(app.page.getByText('Adding the photos')).toBeVisible();
+  await app.page.evaluate(() => { (window as unknown as { writeNow: () => void }).writeNow(); });
+  await expect(app.page.getByRole('dialog')).toHaveCount(0);
+  await expect(app.page.getByText('2 files, 2 pages')).toBeVisible({ timeout: 1000 });
+});
+
 test('says what to do when there is no camera', async ({ app }) => {
   await app.open('scan');
   // On the prototype, because WebKit can forget a change on "navigator.mediaDevices" itself when it cleans up its memory.

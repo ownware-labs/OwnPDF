@@ -52,7 +52,8 @@ export async function imageFacts(image: OpenImage, format: FileFormat): Promise<
 export async function encode(source: ImageBitmap | ImageData, type: 'image/jpeg' | 'image/png'): Promise<Blob> {
   if (source.width > MAX_SIDE || source.height > MAX_SIDE) throw new Problem('page-too-big');
   const canvas = new OffscreenCanvas(source.width, source.height);
-  const context = canvas.getContext('2d')!;
+  // The picture goes to a file at once, so it stays out of the memory of the graphics chip.
+  const context = canvas.getContext('2d', { willReadFrequently: true })!;
   if (source instanceof ImageData) context.putImageData(source, 0, 0);
   else context.drawImage(source, 0, 0);
   return canvas.convertToBlob({ type, quality: 0.92 });

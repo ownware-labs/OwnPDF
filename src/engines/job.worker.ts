@@ -19,6 +19,7 @@ import { writeAnswers, writeRequests } from './request.ts';
 import { scanPhotos } from './scan.ts';
 import { secure } from './security.ts';
 import { crop, stamp } from './stamp.ts';
+import { stored } from './stored.ts';
 import { zipFiles } from './zip.ts';
 
 /** Runs one job and then ends. A new job gets a new worker, so all memory comes back. */
@@ -62,11 +63,12 @@ self.onmessage = async (event: MessageEvent<JobRequest>) => {
   const notes: Note[] = [];
   try {
     if (request.type === 'zip') {
-      const blob = await zipFiles(request.files, progress);
+      const blob = await stored(await zipFiles(request.files, progress));
       send({ type: 'done', files: [{ name: '', blob, pages: null }], notes });
       return;
     }
     const files = await carryOut(request, { progress, note: (code, detail, about) => void notes.push({ code, detail, ...about }) });
+    for (const { blob } of files) await stored(blob);
     if (losesProtection(request.plan, files)) for (const file of request.files) if (file.guarded) notes.push({ code: 'unprotected', detail: file.name });
     send({ type: 'done', files, notes });
   } catch (error) {

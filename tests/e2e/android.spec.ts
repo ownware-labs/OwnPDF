@@ -121,24 +121,31 @@ test('a file from another app replaces the open work and waits on the home page'
     const { phone, ownpdfArrived } = window as unknown as Phone;
     const ask = window.fetch;
     // In the app, AppServer.kt answers this address.
-    window.fetch = (input, init) => (input === './incoming/7' ? Promise.resolve(new Response(Uint8Array.from(atob(data), (c) => c.charCodeAt(0)))) : ask(input, init));
+    const file = new Promise<Response>((done) => { Object.assign(window, { sendNow: () => done(new Response(Uint8Array.from(atob(data), (c) => c.charCodeAt(0)))) }); });
+    window.fetch = (input, init) => (input === './incoming/7' ? file : ask(input, init));
     phone.arrived.push({ id: '7', name: 'from mail.pdf' });
     ownpdfArrived!();
   }, readFileSync(pdf('one')).toString('base64'));
+  const sign = app.page.getByText('Reading the file from the other app');
+  await expect(sign).toBeVisible();
+  await app.page.evaluate(() => { (window as unknown as { sendNow: () => void }).sendNow(); });
   await expect(app.page.getByRole('heading', { name: 'from mail.pdf' })).toBeVisible();
   await expect(app.page.getByText('1 page, A4')).toBeVisible();
+  await expect(sign).toHaveCount(0);
 });
 
-test('a file that the other app does not let us read gets its own message, and the open work stays', async ({ app }) => {
+test('files that cannot be read from the other app get their own message, and the open work stays', async ({ app }) => {
   await enter(app);
   await app.open('merge', pdf('small'), pdf('other'));
   await app.page.evaluate(() => {
     const { phone, ownpdfArrived } = window as unknown as Phone;
     const ask = window.fetch;
-    window.fetch = (input, init) => (input === './incoming/8' ? Promise.resolve(new Response('Missing', { status: 404 })) : ask(input, init));
-    phone.arrived.push({ id: '8', name: 'from mail.pdf' });
+    const half = new ReadableStream({ start: (stream) => { stream.enqueue(new Uint8Array(100)); }, pull: (stream) => { stream.error(new Error('The other app stopped')); } });
+    const answers: Record<string, Response> = { './incoming/8': new Response('Missing', { status: 404 }), './incoming/9': new Response(half) };
+    window.fetch = (input, init) => (answers[String(input)] ? Promise.resolve(answers[String(input)]!) : ask(input, init));
+    phone.arrived.push({ id: '8', name: 'from mail.pdf' }, { id: '9', name: 'half.pdf' });
     ownpdfArrived!();
   });
-  await expect(app.page.getByText('The other app does not let OwnPDF read from mail.pdf.')).toBeVisible();
+  await expect(app.page.getByText('OwnPDF cannot read from mail.pdf, half.pdf from the other app.')).toBeVisible();
   await expect(app.page.getByText('small.pdf').first()).toBeVisible();
 });

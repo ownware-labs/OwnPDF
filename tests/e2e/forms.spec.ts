@@ -89,7 +89,8 @@ test('create a form: fields that are already in the file stay', async ({ app }) 
   const { page } = app;
   await app.open('create-forms', pdf('questions'));
   await page.locator('.palette').getByRole('button', { name: 'Text field' }).click();
-  await page.locator('.surface').click({ position: { x: 400, y: 80 } });
+  const { width } = (await page.locator('.surface').boundingBox())!;
+  await page.locator('.surface').click({ position: { x: width * 0.7, y: width * 0.14 } });
   await page.getByLabel('Field name').fill('notes');
   await app.run('Save the form');
   const { bytes } = await app.file();

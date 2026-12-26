@@ -59,6 +59,7 @@ cd android
 - `src/engines/device.ts` is the only door between the page and the shell. In a browser it is closed, and nothing else changes.
 - `tests/e2e/android.spec.ts` checks the page's side in every browser, with a stand-in for the shell.
 - The test app has its own name, so it can stand beside the real one on a phone.
+- `PHONE=1 npx playwright test` runs the browser tests inside the test app, on the phone or virtual phone that `adb devices` shows. One page serves all tests, one after the other, so all of them need about 40 minutes. `tests/e2e/phone.ts` has the details. The tests save files in the Downloads folder and delete them there: use a phone for tests.
 
 ## Add a tool
 

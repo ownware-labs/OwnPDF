@@ -1,8 +1,8 @@
 import { shell } from './device.ts';
 import { giveToShell } from './shellFiles.ts';
 
-/** What the Android app does with the last file. A browser shows its own downloads, so there it stays null. */
-export type SaveNote = { kind: 'busy' } | { kind: 'saved'; name: string } | { kind: 'failed' } | { kind: 'unread'; names: string[] };
+/** What the Android app does with the last file, or with files from another app. A browser shows its own downloads, so there it stays null. */
+export type SaveNote = { kind: 'busy' } | { kind: 'reading' } | { kind: 'saved'; name: string } | { kind: 'failed' } | { kind: 'unread'; names: string[] };
 
 let note: SaveNote | null = null;
 const watchers = new Set<() => void>();
@@ -14,6 +14,7 @@ export const saveNote = {
   get: (): SaveNote | null => note,
   subscribe: (watcher: () => void): (() => void) => { watchers.add(watcher); return () => { watchers.delete(watcher); }; },
   clear: (): void => tell(null),
+  reading: (): void => tell({ kind: 'reading' }),
   unread: (names: string[]): void => tell({ kind: 'unread', names }),
 };
 

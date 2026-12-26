@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { strFromU8, unzipSync } from 'fflate';
 import { expectSound } from '../check.ts';
 import { USER_PASSWORD } from '../fixtures/make.ts';
-import { expect, pdf, test } from './app.ts';
+import { expect, onPhone, pdf, test } from './app.ts';
 import { expectOffice } from './officeFiles.ts';
 
 const layout = (name: string) => join('tests/fixtures/layout', `${name}.pdf`);
@@ -126,6 +126,7 @@ test('a long file, a locked file and a file without text', async ({ app }) => {
 });
 
 test('LibreOffice opens the new files and finds the same words', async ({ app, context, browserName }) => {
+  test.skip(onPhone, 'The Android app has no Office tools');
   test.skip(!existsSync('dist/office/pack.json'), 'This build has no Office pack. Run "npm run office" first.');
   await app.needsPictures();
   test.setTimeout(90_000);

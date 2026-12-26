@@ -28,9 +28,9 @@ export interface Words {
     lead: string; help: string; load: (size: string) => string; loading: string; failed: string; restartLead: string; restartHelp: string; restart: string;
     blockedLead: string; blockedHelp: string; missingLead: string; missingHelp: string;
   };
-  camera: { open: string; title: string; starting: string; tip: string; taken: (n: number) => string; which: string; shoot: string; done: string; close: string; page: (n: number) => string };
+  camera: { open: string; title: string; starting: string; tip: string; taken: (n: number) => string; saving: string; which: string; shoot: string; done: string; close: string; page: (n: number) => string };
   /** Says where a workflow is. */
   stepOf: (step: StepPlace) => string;
-  share: string; saving: string; saved: (name: string) => string; saveFailed: string; unread: (names: string) => string;
+  share: string; saving: string; saved: (name: string) => string; saveFailed: string; arriving: string; unread: (names: string) => string;
   updateReady: string; reload: string; errorTitle: string; errorHelp: string;
 }

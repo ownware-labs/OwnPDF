@@ -80,6 +80,8 @@ Done on 2026-12-27, on the virtual phone. Found on the way: an app can give a fi
 **Step 3: Every tool.** The browser tests drive the app on the virtual phone, with the same sample files (200+ pages, scanned, encrypted, damaged, Chinese). Then the limits of memory are measured on a real phone.
 Done when: every tool in the app passes, and FEATURES.md names the limits.
 
+Done on 2026-12-27, on the virtual phone, apart from the measurement on a real phone. `PHONE=1 npx playwright test` runs the browser tests inside the app. Found on the way, and corrected for the web version too: a photo from the camera needed up to ten seconds to become a page, and a person who went on at once lost it. A result that did not fit into the browser's part of the storage was shown as ready, but could not be saved. In the app only: a large file from another app got lost without a message. To check on a real phone: the memory limits, and the time until the first content, which is about 5 seconds on the virtual phone without a graphics chip.
+
 **Step 4: Release.** Signed APK, checksum, install guide in README, third-party licenses, GitHub workflow.
 Done when: the APK from the release page installs on a real phone and updates an older version.
 

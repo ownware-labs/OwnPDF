@@ -4,8 +4,9 @@ import { expect, test as base, type Download, type Page } from '@playwright/test
 import { unzipSync } from 'fflate';
 import { KEY_PASSWORD } from '../fixtures/certificates.ts';
 import { CERTIFICATES, FILES, IMAGES } from '../fixtures/make.ts';
+import { onPhone, phoneTest, type Saved, type Take } from './phone.ts';
 
-export { expect };
+export { expect, onPhone };
 export const pdf = (name: string) => join(FILES, `${name}.pdf`);
 export const image = (name: string) => join(IMAGES, name);
 
@@ -18,11 +19,24 @@ export function nameOf(download: Download): string {
   return changed ? download.suggestedFilename().replaceAll('_', ' ') : download.suggestedFilename();
 }
 
+/** A browser gives the file as a download. */
+const takeDownload: Take = async (page, press) => {
+  const waiting = page.waitForEvent('download');
+  await press();
+  const download = await waiting;
+  return { name: nameOf(download), bytes: new Uint8Array(readFileSync(await download.path())) };
+};
+
+/** The part of the page that is on the screen. Playwright does not know it on a phone. */
+export const viewOf = (page: Page) => page.evaluate(() => ({ width: innerWidth, height: innerHeight }));
+
 /** The app as a user sees it, after its first visit, with the network off. */
 export class App {
   readonly page: Page;
-  constructor(page: Page) {
+  private readonly take: Take;
+  constructor(page: Page, take = takeDownload) {
     this.page = page;
+    this.take = take;
   }
   async open(tool: string, ...files: string[]): Promise<void> {
     await this.page.goto(`./#/${tool}`);
@@ -85,36 +99,54 @@ export class App {
     await expect(ready.or(failed)).toBeVisible({ timeout: 30_000 });
     expect(await failed.allTextContents(), 'error message on the screen').toEqual([]);
   }
-  private async saved(button: string | RegExp): Promise<{ name: string; bytes: Uint8Array }> {
-    const waiting = this.page.waitForEvent('download');
-    await this.button(button).click();
-    const download = await waiting;
-    return { name: nameOf(download), bytes: new Uint8Array(readFileSync(await download.path())) };
+  /** The file that the app saves after somebody presses a button. */
+  saved(press: () => Promise<void>): Promise<Saved> {
+    return this.take(this.page, press);
   }
   file() {
-    return this.saved('Download');
+    return this.saved(() => this.button('Download').click());
   }
   async zip(): Promise<{ name: string; files: Record<string, Uint8Array> }> {
-    const { name, bytes } = await this.saved('Download all as ZIP');
+    const { name, bytes } = await this.saved(() => this.button('Download all as ZIP').click());
     return { name, files: unzipSync(bytes) };
   }
 }
 
-export const test = base.extend<{ app: App }>({
+/** Notes every request to another host and every error in the console. "check" fails the test when there is one. */
+function watch(page: Page, home: string): { check: () => void } {
+  const outside: string[] = [];
+  const errors: string[] = [];
+  page.on('request', (request) => {
+    if (/^https?:/.test(request.url()) && !request.url().startsWith(home)) outside.push(request.url());
+  });
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => { if (message.type() === 'error' && !SLOW_START.test(message.text())) errors.push(message.text()); });
+  return {
+    check: () => {
+      expect(outside, 'requests to other hosts').toEqual([]);
+      expect(errors, 'errors in the browser console').toEqual([]);
+    },
+  };
+}
+
+const inBrowser = base.extend<{ app: App }>({
   app: async ({ page, context, baseURL, browserName }, use) => {
-    const outside: string[] = [];
-    const errors: string[] = [];
-    page.on('request', (request) => {
-      if (/^https?:/.test(request.url()) && !request.url().startsWith(baseURL!)) outside.push(request.url());
-    });
-    page.on('pageerror', (error) => errors.push(error.message));
-    page.on('console', (message) => { if (message.type() === 'error' && !SLOW_START.test(message.text())) errors.push(message.text()); });
+    const seen = watch(page, baseURL!);
     await page.goto('./');
     await expect(page.getByText('Works offline')).toBeVisible({ timeout: 20_000 });
     // In WebKit this switch also blocks the service worker. There, only offline.spec.ts tests the lost network.
     if (browserName !== 'webkit') await context.setOffline(true);
     await use(new App(page));
-    expect(outside, 'requests to other hosts').toEqual([]);
-    expect(errors, 'errors in the browser console').toEqual([]);
+    seen.check();
   },
 });
+
+const inApp = phoneTest.extend<{ app: App }>({
+  app: async ({ page, take }, use) => {
+    const seen = watch(page, 'https://app.ownpdf.invalid/');
+    await use(new App(page, take));
+    seen.check();
+  },
+});
+
+export const test = onPhone ? inApp as unknown as typeof inBrowser : inBrowser;

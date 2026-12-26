@@ -1,7 +1,19 @@
 import { readFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
+import type { Page } from '@playwright/test';
 import { expectSound, tags } from '../check.ts';
-import { expect, image, pdf, test } from './app.ts';
+import { expect, image, onPhone, pdf, test } from './app.ts';
+
+/** Places on the page whose size comes from the document. On a phone they can be small, and a person zooms in. */
+const OF_THE_DOCUMENT = /class="(answer|text-block)\b/;
+
+/** What breaks the rules for accessibility. In the usual way, axe opens a second page, and the Android app cannot do that. */
+async function broken(page: Page, leaveOut: string[] = []) {
+  const axe = new AxeBuilder({ page }).setLegacyMode(onPhone).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']);
+  for (const place of leaveOut) axe.exclude(place);
+  const { violations } = await axe.analyze();
+  return violations.filter(({ id, nodes }) => !(onPhone && id === 'target-size' && nodes.every(({ html }) => OF_THE_DOCUMENT.test(html))));
+}
 
 test('home: search in three languages, and drop files anywhere', async ({ app }) => {
   const { page } = app;
@@ -137,6 +149,7 @@ test('reader: closing a long file while its pages still load leaves no errors', 
 });
 
 test('reader: prints every page', async ({ app }) => {
+  test.skip(onPhone, 'The app gives the file to the print window of Android');
   await app.needsPictures();
   const { page } = app;
   await app.open('read', pdf('mixed'));
@@ -198,6 +211,7 @@ test('phone: no sideways scrolling, in every language', async ({ app }) => {
   // The tools for Office files ask for their pack.
   await page.context().setOffline(false);
   await page.setViewportSize({ width: 360, height: 740 });
+  const width = onPhone ? await page.evaluate(() => screen.width) : 360;
   for (const lang of ['en', 'ms', 'zh']) {
     await page.locator('.top-end select').selectOption(lang);
     for (const tool of ['', 'merge', 'split', 'extract', 'organize', 'rotate', 'pdf-to-images', 'read', 'crop', 'compress', 'edit', 'fill-forms', 'create-forms', 'page-numbers', 'watermark', 'flatten', 'protect', 'unlock', 'sign', ...PHASE_3, ...PHASE_4, ...PHASE_5]) {
@@ -205,7 +219,7 @@ test('phone: no sideways scrolling, in every language', async ({ app }) => {
       if (tool === 'merge') await page.locator('input[type=file]').setInputFiles([pdf('mixed'), pdf('locked')]);
       if (tool === 'crop') await app.add(pdf('questions'));
       await page.waitForTimeout(150);
-      expect(await page.evaluate(() => document.documentElement.scrollWidth), `${lang} ${tool}`).toBeLessThanOrEqual(360);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth), `${lang} ${tool}`).toBeLessThanOrEqual(width);
     }
   }
 });
@@ -215,7 +229,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     const { page } = app;
     await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
     const scan = async (name: string) => {
-      const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).exclude('.pdfViewer').analyze();
+      const violations = await broken(page, ['.pdfViewer']);
       expect(violations.map((found) => `${name}: ${found.id} ${found.nodes.map((node) => node.target.join(' ')).slice(0, 3).join(', ')}`)).toEqual([]);
     };
     await scan('home');
@@ -240,7 +254,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     const { page } = app;
     await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
     const scan = async (name: string) => {
-      const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+      const violations = await broken(page);
       expect.soft(violations.map((found) => `${name}: ${found.id} ${found.nodes.map((node) => node.html.slice(0, 160)).slice(0, 3).join(', ')}`)).toEqual([]);
     };
     await app.open('protect', pdf('questions'));
@@ -264,7 +278,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     const { page } = app;
     await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
     const scan = async (name: string) => {
-      const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+      const violations = await broken(page);
       expect.soft(violations.map((found) => `${name}: ${found.id} ${found.nodes.map((node) => node.html.slice(0, 160)).slice(0, 3).join(', ')}`)).toEqual([]);
     };
     await app.open('redact', pdf('contract-new'));
@@ -289,7 +303,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     const { page } = app;
     await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
     const scan = async (name: string) => {
-      const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+      const violations = await broken(page);
       expect.soft(violations.map((found) => `${name}: ${found.id} ${found.nodes.map((node) => node.html.slice(0, 160)).slice(0, 3).join(', ')}`)).toEqual([]);
     };
     await app.open('workflow');
@@ -312,7 +326,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     const { page } = app;
     await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
     const scan = async (name: string) => {
-      const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+      const violations = await broken(page);
       expect.soft(violations.map((found) => `${name}: ${found.id} ${found.nodes.map((node) => node.html.slice(0, 160)).slice(0, 3).join(', ')}`)).toEqual([]);
     };
     await app.open('request-signatures', pdf('small'));
@@ -346,7 +360,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     const { page } = app;
     await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
     const scan = async (name: string) => {
-      const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+      const violations = await broken(page);
       expect.soft(violations.map((found) => `${name}: ${found.id} ${found.nodes.map((node) => node.html.slice(0, 160)).slice(0, 3).join(', ')}`)).toEqual([]);
     };
     await app.open('sign-certificate', pdf('to-sign'));
@@ -372,7 +386,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
     const scan = async (name: string) => {
       await page.waitForTimeout(200);
-      const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+      const violations = await broken(page);
       expect.soft(violations.map((found) => `${name}: ${found.id} ${found.nodes.map((node) => node.html.slice(0, 160)).slice(0, 3).join(', ')}`)).toEqual([]);
     };
     for (const tool of PHASE_3) {
