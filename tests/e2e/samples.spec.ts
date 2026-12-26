@@ -8,6 +8,9 @@ import { expectOffice } from './officeFiles.ts';
 
 const SAMPLES: [string, number][] = [['small', 5], ['long', 240], ['scanned', 3], ['chinese', 2], ['mixed', 4], ['form', 2], ['wrong-table', 5], ['locked', 5], ['questions', 2], ['boxes', 5], ['shared', 3]];
 
+/** One test opens eleven files. The slowest tools need about ten seconds for each in WebKit on Linux. */
+const EVERY_SAMPLE = 200_000;
+
 /** Opens one sample in an empty tool. */
 async function open(app: App, tool: string, sample: string): Promise<void> {
   await app.open(tool, pdf(sample));
@@ -143,8 +146,7 @@ const PROMISES: Record<string, (bytes: Uint8Array) => Promise<void>> = {
 
 for (const [tool, job] of Object.entries(JOBS)) {
   test(`${tool} works with every sample`, async ({ app }) => {
-    // One test opens eleven files. WebKit on Windows needs about four seconds for each.
-    test.setTimeout(100_000);
+    test.setTimeout(EVERY_SAMPLE);
     for (const [sample, pages] of SAMPLES) {
       await test.step(sample, async () => {
         await open(app, tool, sample);
@@ -167,6 +169,7 @@ const FIRST_WORDS: Record<string, string> = { small: 'SMALL-1', locked: 'SMALL-1
 
 for (const [tool, action, part] of EXPORTS) {
   test(`${tool} works with every sample`, async ({ app }) => {
+    test.setTimeout(EVERY_SAMPLE);
     if (['pdf-to-word', 'pdf-to-powerpoint'].includes(tool)) await app.needsPictures();
     for (const [sample] of SAMPLES) {
       await test.step(sample, async () => {
@@ -191,6 +194,7 @@ for (const [tool, action, part] of EXPORTS) {
 }
 
 test('PDF to images works with every sample', async ({ app }) => {
+  test.setTimeout(EVERY_SAMPLE);
   await app.needsPictures();
   for (const [sample, pages] of SAMPLES) {
     await test.step(sample, async () => {
