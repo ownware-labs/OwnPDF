@@ -22,7 +22,13 @@ export function makeCertificates(folder: string): void {
     writeFileSync(join(folder, `${name}.cnf`), config(title, usage));
     run('req', '-new', '-utf8', '-config', `${name}.cnf`, '-key', `${name}.key`, '-out', `${name}.csr`);
   };
-  const give = (name: string, by: string, days = '9000') => run('x509', '-req', '-in', `${name}.csr`, '-CA', `${by}.pem`, '-CAkey', `${by}.key`, '-days', days, '-extfile', `${name}.cnf`, '-extensions', 'ext', '-out', `${name}.pem`);
+  const give = (name: string, by: string) => run('x509', '-req', '-in', `${name}.csr`, '-CA', `${by}.pem`, '-CAkey', `${by}.key`, '-days', '9000', '-extfile', `${name}.cnf`, '-extensions', 'ext', '-out', `${name}.pem`);
+  /** A certificate of the past. Some versions of "x509" refuse a negative number of days, but "ca" takes exact dates in all of them. */
+  const giveOld = (name: string, by: string) => {
+    writeFileSync(join(folder, 'ca.txt'), '');
+    writeFileSync(join(folder, 'ca.cnf'), '[ca]\ndefault_ca=old\n[old]\ndatabase=ca.txt\nnew_certs_dir=.\ndefault_md=sha256\nrand_serial=yes\npolicy=any\n[any]\ncountryName=optional\norganizationName=optional\ncommonName=supplied\n');
+    run('ca', '-batch', '-notext', '-config', 'ca.cnf', '-in', `${name}.csr`, '-cert', `${by}.pem`, '-keyfile', `${by}.key`, '-startdate', '20200101000000Z', '-enddate', '20210101000000Z', '-extfile', `${name}.cnf`, '-extensions', 'ext', '-out', `${name}.pem`);
+  };
 
   newKey('root', KEYS.ec);
   ask('root', 'Test Root', 'basicConstraints=critical,CA:TRUE\nkeyUsage=critical,keyCertSign');
@@ -34,7 +40,7 @@ export function makeCertificates(folder: string): void {
   for (const who of Object.keys(PEOPLE) as Who[]) {
     newKey(who, KEYS[who]);
     ask(who, PEOPLE[who], `basicConstraints=CA:FALSE\nkeyUsage=critical,${who === 'web' ? 'keyAgreement' : 'digitalSignature,nonRepudiation'}`);
-    give(who, 'office', who === 'expired' ? '-1' : undefined);
+    (who === 'expired' ? giveOld : give)(who, 'office');
     run('pkcs12', '-export', '-inkey', `${who}.key`, '-in', `${who}.pem`, '-certfile', 'chain.pem', '-passout', `pass:${KEY_PASSWORD}`, ...(who === 'legacy' ? OLD : []), '-out', `${who}.p12`);
   }
   run('pkcs12', '-export', '-nokeys', '-in', 'rsa.pem', '-passout', `pass:${KEY_PASSWORD}`, '-out', 'no-key.p12');
