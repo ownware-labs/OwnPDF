@@ -13,7 +13,9 @@ export async function startOffline(events: OfflineEvents): Promise<void> {
     registration.addEventListener('updatefound', () => {
       const worker = registration.installing;
       worker?.addEventListener('statechange', () => {
-        if (worker.state === 'installed' && navigator.serviceWorker.controller) offer(worker);
+        // At the first visit, Safari can report "installed" late, when this worker is already in control. That is not an update.
+        const { controller } = navigator.serviceWorker;
+        if (worker.state === 'installed' && controller && controller !== worker) offer(worker);
       });
     });
     await navigator.serviceWorker.ready;
