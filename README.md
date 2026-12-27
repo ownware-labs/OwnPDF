@@ -4,6 +4,17 @@ Free PDF tools that run fully on your own device. No upload, no account, no limi
 
 You open OwnPDF in a browser, but there is no server behind it. Your files are read and written by the browser itself. After the first visit it also works with the network off.
 
+![Three files in the Merge tool, ready to become one PDF](docs/images/merge.png)
+
+| You want to | Read |
+| --- | --- |
+| Use OwnPDF | [User guide](docs/GUIDE.md) |
+| Know what a tool can and cannot do | [Features and limits](docs/FEATURES.md) |
+| See what is new | [Changes](CHANGELOG.md) |
+| Know how your files stay private, or report a security problem | [Security](SECURITY.md) |
+| Change the code | [Contributing](CONTRIBUTING.md) and [how OwnPDF is built](docs/ARCHITECTURE.md) |
+| Make a release | [Releasing](docs/RELEASING.md) |
+
 ## Tools
 
 | Group | Tools |
@@ -18,13 +29,11 @@ You open OwnPDF in a browser, but there is no server behind it. Your files are r
 | Read | View, search and print |
 | Repeat work | Save several tools with their settings as a workflow, and run them with one click |
 
-[docs/FEATURES.md](docs/FEATURES.md) lists every feature, its status and its known limits.
-
 The screen is available in English, Bahasa Malaysia and Simplified Chinese, in light and dark colors, on computers and phones.
 
 ## Use it
 
-1. Download `OwnPDF-<version>.zip` from the Releases page and extract it.
+1. Download a ZIP file from the [Releases page](https://github.com/ownware-labs/OwnPDF/releases) and extract it. `OwnPDF-<version>-full.zip` has all tools. `OwnPDF-<version>.zip` is much smaller, but cannot turn Office files and web pages into PDF.
 2. Windows: double-click `OwnPDF.cmd`. Mac: right-click `OwnPDF.command` and choose Open. Linux: run `sh OwnPDF.command`.
 3. Your browser opens `http://localhost:5236/`.
 
@@ -36,7 +45,7 @@ You can also put the `app` folder on any static web host. It needs HTTPS there, 
 
 You need Android 10 or later. The app has every tool except those that turn Office files and web pages into PDF.
 
-1. Download `OwnPDF-<version>.apk` from the Releases page with your phone, and open it.
+1. Download `OwnPDF-<version>.apk` from the [Releases page](https://github.com/ownware-labs/OwnPDF/releases) with your phone, and open it.
 2. Android asks once if your browser may install apps. Allow it, and open the file again.
 3. Press Install.
 
@@ -61,15 +70,11 @@ npm run e2e        # browser tests, on the finished app
 npm run release    # ZIP file in release/
 ```
 
-[CONTRIBUTING.md](CONTRIBUTING.md) explains the code and how to add a tool.
-
 ## How your files stay private
 
 - A Content Security Policy in the page lets the browser block every request to another host.
 - The browser tests run with the network off and fail if the app asks for anything from another host.
 - OwnPDF stores only your language, your color choice and the workflows that you save. It never stores documents, their names or passwords.
-
-[SECURITY.md](SECURITY.md) has the details.
 
 ## License
 

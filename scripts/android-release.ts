@@ -15,7 +15,7 @@ const TOOLS = '36.0.0';
 const WINDOWS = process.platform === 'win32';
 
 const [keyFile] = process.argv.slice(2);
-if (!keyFile || !existsSync(keyFile)) throw new Error('Give the file with your key: npm run android:release -- <key file>. CONTRIBUTING.md says how to make one.');
+if (!keyFile || !existsSync(keyFile)) throw new Error('Give the file with your key: npm run android:release -- <key file>. docs/RELEASING.md says how to make one.');
 const certificate = keyFile.endsWith('.pk8') ? keyFile.replace(/\.pk8$/, '.x509.pem') : null;
 if (certificate && !existsSync(certificate)) throw new Error(`The certificate of this key is missing: ${certificate}`);
 const signWith = certificate ? ['--key', resolve(keyFile), '--cert', resolve(certificate)] : ['--ks', resolve(keyFile)];

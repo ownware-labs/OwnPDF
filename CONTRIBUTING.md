@@ -45,6 +45,8 @@ A job runs like this:
 2. `src/engines/job.worker.ts` carries out the plan in its own worker. Cancel ends the worker.
 3. A second engine opens each new PDF and counts its pages before the user gets it.
 
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains the parts, the folders and the engines.
+
 ## The Android app
 
 `android/` is a thin shell: one window with the same web app in it. It uses only Android itself and the Kotlin standard library. You need JDK 21 and the Android SDK with platform 36.
@@ -58,7 +60,7 @@ cd android
 - `AppFiles.kt` and `FileNames.kt` are Logic, `MainActivity.kt` is a UI connector, and the other files are Connectors.
 - `src/engines/device.ts` is the only door between the page and the shell. In a browser it is closed, and nothing else changes.
 - `tests/e2e/android.spec.ts` checks the page's side in every browser, with a stand-in for the shell.
-- `npm run android:release -- <key file>` makes the signed APK in `release/`. Only the owner of the key can do this. A new key: `keytool -genkeypair -keystore <key file> -alias ownpdf -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=OwnWare Labs"`. A key without a password works too: a `.pk8` file with its certificate (`.x509.pem`) beside it. Keep a copy of the key in a safe place, never in this repository: without it, no installed app can be updated.
+- [docs/RELEASING.md](docs/RELEASING.md) tells how the signed APK is made.
 - The test app has its own name, so it can stand beside the real one on a phone.
 - `PHONE=1 npx playwright test` runs the browser tests inside the test app, on the phone or virtual phone that `adb devices` shows. One page serves all tests, one after the other, so all of them need about 40 minutes. `tests/e2e/phone.ts` has the details. The tests save files in the Downloads folder and delete them there: use a phone for tests.
 
@@ -85,6 +87,7 @@ A tool is finished when:
 - each new PDF opens in pdf.js and passes `qpdf --check`
 - a bad file gives a clear message
 - its limits are in `docs/FEATURES.md`
+- `docs/GUIDE.md` explains it under its name (a unit test checks this)
 
 A tool that does not work yet stays out of the app. No placeholder buttons.
 
