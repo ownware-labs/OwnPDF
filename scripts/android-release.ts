@@ -5,7 +5,8 @@ import { join, resolve } from 'node:path';
 
 /**
  * Builds the app for Android and signs it: npm run android:release -- <key file>
- * Android's own tool asks for the password. This script never sees it, and the key stays on the computer of its owner.
+ * The key file is a key store, or a key without a password (.pk8) with its certificate (.x509.pem) beside it.
+ * Android's own tool asks for the password of a key store. This script never sees it, and the key stays on the computer of its owner.
  * A phone takes an update only with the same key, so the first release writes the fingerprint of the key into FINGERPRINT, and later ones compare it.
  */
 
@@ -15,6 +16,9 @@ const WINDOWS = process.platform === 'win32';
 
 const [keyFile] = process.argv.slice(2);
 if (!keyFile || !existsSync(keyFile)) throw new Error('Give the file with your key: npm run android:release -- <key file>. CONTRIBUTING.md says how to make one.');
+const certificate = keyFile.endsWith('.pk8') ? keyFile.replace(/\.pk8$/, '.x509.pem') : null;
+if (certificate && !existsSync(certificate)) throw new Error(`The certificate of this key is missing: ${certificate}`);
+const signWith = certificate ? ['--key', resolve(keyFile), '--cert', resolve(certificate)] : ['--ks', resolve(keyFile)];
 const sdk = process.env.ANDROID_HOME ?? (WINDOWS ? join(process.env.LOCALAPPDATA ?? '', 'Android', 'Sdk') : '');
 const signer = join(sdk, 'build-tools', TOOLS, 'lib', 'apksigner.jar');
 if (!existsSync(signer)) throw new Error(`Android's build tools ${TOOLS} are missing. Set ANDROID_HOME to the folder of the Android SDK.`);
@@ -29,7 +33,7 @@ const name = `OwnPDF-${version}.apk`;
 const target = join('release', name);
 mkdirSync('release', { recursive: true });
 rmSync(target, { force: true });
-execFileSync(java, ['-jar', signer, 'sign', '--ks', resolve(keyFile), '--v4-signing-enabled', 'false', '--out', target, 'android/app/build/outputs/apk/release/app-release-unsigned.apk'], { stdio: 'inherit' });
+execFileSync(java, ['-jar', signer, 'sign', ...signWith, '--v4-signing-enabled', 'false', '--out', target, 'android/app/build/outputs/apk/release/app-release-unsigned.apk'], { stdio: 'inherit' });
 
 const report = execFileSync(java, ['-jar', signer, 'verify', '--print-certs', target], { encoding: 'utf8' });
 const key = /certificate SHA-256 digest: ([0-9a-f]{64})/.exec(report)?.[1];

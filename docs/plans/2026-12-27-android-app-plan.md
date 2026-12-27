@@ -85,7 +85,7 @@ Done on 2026-12-27, on the virtual phone, apart from the measurement on a real p
 **Step 4: Release.** Signed APK, checksum, install guide in README, third-party licenses, GitHub workflow.
 Done when: the APK from the release page installs on a real phone and updates an older version.
 
-Prepared on 2026-12-27. `npm run android:release -- <key file>` builds the APK, lets Android's own tool ask for the password, and refuses a key that differs from the first release. Tested on the virtual phone with a test key: 0.1.0 installs, 0.2.0 installs over it, and the language and the colors stay. Open: the key of the owner, the release page, a real phone.
+Prepared on 2026-12-27. `npm run android:release -- <key file>` builds the APK, lets Android's own tool ask for the password, and refuses a key that differs from the first release. Tested on the virtual phone with a test key: 0.1.0 installs, 0.2.0 installs over it, and the language and the colors stay. The key for the releases was made on the same day, and `android/release-key.sha256` has its fingerprint. The signed 0.2.0 was installed on the virtual phone, where it opened, rotated and saved a PDF. Open: a real phone.
 
 ## What only the owner can do
 

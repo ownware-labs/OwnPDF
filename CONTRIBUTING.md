@@ -58,7 +58,7 @@ cd android
 - `AppFiles.kt` and `FileNames.kt` are Logic, `MainActivity.kt` is a UI connector, and the other files are Connectors.
 - `src/engines/device.ts` is the only door between the page and the shell. In a browser it is closed, and nothing else changes.
 - `tests/e2e/android.spec.ts` checks the page's side in every browser, with a stand-in for the shell.
-- `npm run android:release -- <key file>` makes the signed APK in `release/`. Only the owner of the key can do this. A new key: `keytool -genkeypair -keystore <key file> -alias ownpdf -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=OwnWare Labs"`. Keep a copy of it in a safe place: without it, no installed app can be updated.
+- `npm run android:release -- <key file>` makes the signed APK in `release/`. Only the owner of the key can do this. A new key: `keytool -genkeypair -keystore <key file> -alias ownpdf -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=OwnWare Labs"`. A key without a password works too: a `.pk8` file with its certificate (`.x509.pem`) beside it. Keep a copy of the key in a safe place, never in this repository: without it, no installed app can be updated.
 - The test app has its own name, so it can stand beside the real one on a phone.
 - `PHONE=1 npx playwright test` runs the browser tests inside the test app, on the phone or virtual phone that `adb devices` shows. One page serves all tests, one after the other, so all of them need about 40 minutes. `tests/e2e/phone.ts` has the details. The tests save files in the Downloads folder and delete them there: use a phone for tests.
 

@@ -3,4 +3,7 @@
 build/
 local.properties
 *.jks
+*.keystore
+*.p12
+*.pk8
 keystore.properties
